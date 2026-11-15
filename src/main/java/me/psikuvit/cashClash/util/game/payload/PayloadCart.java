@@ -567,13 +567,14 @@ public class PayloadCart {
      * @return how far to shift the player as the payload moves, or null for not at all
      */
     private Vector takeAlong(Player player, List<BoundingBox> before, List<BoundingBox> hitboxes) {
-        BoundingBox playerBox = player.getBoundingBox().shift(clients.getPendingShift(player)).shift(pendingCarry(player));
+        BoundingBox seenBox = player.getBoundingBox().shift(clients.getPendingShift(player));
+        BoundingBox playerBox = seenBox.clone().shift(pendingCarry(player));
         boolean standing = isStandingOn(playerBox, hitboxes);
         boolean riding = standing || isJumpingOn(player, playerBox, hitboxes);
         if (riding || isAbove(playerBox, hitboxes)) clients.resetFloating(player);
 
         Vector shift = null;
-        Vector along = pushedAlong(player, playerBox, before, hitboxes);
+        Vector along = pushedAlong(player, playerBox, seenBox, before, hitboxes);
         if (along == null && riding) {
             along = carriedBy(playerBox);
             if (standing && along.getY() > 0) shift = new Vector(0, along.getY(), 0);
@@ -751,9 +752,12 @@ public class PayloadCart {
 
     /**
      * How far the sides moving towards a player push them along: exactly as far as those sides
-     * moved, so there's nothing to bounce off.
+     * moved, so there's nothing to bounce off. Someone counts as ahead of a side where the server
+     * last saw them ({@code seenBox}) or where their client already is ({@code playerBox}) - the
+     * push itself moves the latter away a tick early, and going by it alone pushed every other tick.
      */
-    private Vector pushedAlong(Player player, BoundingBox playerBox, List<BoundingBox> before, List<BoundingBox> hitboxes) {
+    private Vector pushedAlong(Player player, BoundingBox playerBox, BoundingBox seenBox, List<BoundingBox> before,
+                               List<BoundingBox> hitboxes) {
         double pushX = 0;
         double pushZ = 0;
         for (int i = 0; i < hitboxes.size(); i++) {
@@ -762,14 +766,14 @@ public class PayloadCart {
             if (playerBox.getMinY() >= to.getMaxY() - OVERLAP_EPSILON || playerBox.getMaxY() <= to.getMinY()) continue;
             Vector moved = to.getCenter().subtract(from.getCenter());
 
-            boolean inLineX = playerBox.getMaxZ() > to.getMinZ() && playerBox.getMinZ() < to.getMaxZ();
-            if (inLineX && isAhead(moved.getX(), playerBox.getMinX() - from.getMaxX(), from.getMinX() - playerBox.getMaxX(),
-                    reach(player, 1, 0, moved.getX()))) {
+            boolean inLineX = playerBox.getMaxZ() > to.getMinZ() + TOUCHING && playerBox.getMinZ() < to.getMaxZ() - TOUCHING;
+            if (inLineX && isOuterFace(before, i, playerBox, true, moved.getX())
+                    && (isAheadX(from, playerBox, moved, player) || isAheadX(from, seenBox, moved, player))) {
                 pushX = Math.abs(moved.getX()) > Math.abs(pushX) ? moved.getX() : pushX;
             }
-            boolean inLineZ = playerBox.getMaxX() > to.getMinX() && playerBox.getMinX() < to.getMaxX();
-            if (inLineZ && isAhead(moved.getZ(), playerBox.getMinZ() - from.getMaxZ(), from.getMinZ() - playerBox.getMaxZ(),
-                    reach(player, 0, 1, moved.getZ()))) {
+            boolean inLineZ = playerBox.getMaxX() > to.getMinX() + TOUCHING && playerBox.getMinX() < to.getMaxX() - TOUCHING;
+            if (inLineZ && isOuterFace(before, i, playerBox, false, moved.getZ())
+                    && (isAheadZ(from, playerBox, moved, player) || isAheadZ(from, seenBox, moved, player))) {
                 pushZ = Math.abs(moved.getZ()) > Math.abs(pushZ) ? moved.getZ() : pushZ;
             }
         }
@@ -779,6 +783,43 @@ public class PayloadCart {
         if (isClear(player, playerBox.clone().shift(push))) return push;
         Messages.debug(DEBUG, player.getName() + " would be pushed by " + fmt(push) + " but a block is in the way - left where they are");
         return null;
+    }
+
+    private boolean isAheadX(BoundingBox from, BoundingBox box, Vector moved, Player player) {
+        return isAhead(moved.getX(), box.getMinX() - from.getMaxX(), from.getMinX() - box.getMaxX(), reach(player, 1, 0, moved.getX()));
+    }
+
+    private boolean isAheadZ(BoundingBox from, BoundingBox box, Vector moved, Player player) {
+        return isAhead(moved.getZ(), box.getMinZ() - from.getMaxZ(), from.getMinZ() - box.getMaxZ(), reach(player, 0, 1, moved.getZ()));
+    }
+
+    /**
+     * Whether the side of hitbox {@code i} that's moving ({@code moved} along X or Z) is the
+     * payload's outside where the player is, not a face buried in a neighbouring hitbox -
+     * overlapping parts have those all through the payload, and one near a player standing
+     * against the payload's side dragged them along with it.
+     */
+    private static boolean isOuterFace(List<BoundingBox> boxes, int i, BoundingBox playerBox, boolean alongX, double moved) {
+        if (moved == 0) return false;
+        BoundingBox box = boxes.get(i);
+        double y = clamp(playerBox.getCenterY(), box.getMinY() + OVERLAP_EPSILON, box.getMaxY() - OVERLAP_EPSILON);
+        double x;
+        double z;
+        if (alongX) {
+            x = moved > 0 ? box.getMaxX() + OVERLAP_EPSILON : box.getMinX() - OVERLAP_EPSILON;
+            z = clamp(playerBox.getCenterZ(), box.getMinZ() + OVERLAP_EPSILON, box.getMaxZ() - OVERLAP_EPSILON);
+        } else {
+            x = clamp(playerBox.getCenterX(), box.getMinX() + OVERLAP_EPSILON, box.getMaxX() - OVERLAP_EPSILON);
+            z = moved > 0 ? box.getMaxZ() + OVERLAP_EPSILON : box.getMinZ() - OVERLAP_EPSILON;
+        }
+        for (int j = 0; j < boxes.size(); j++) {
+            if (j != i && boxes.get(j).contains(x, y, z)) return false;
+        }
+        return true;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private static boolean isAhead(double moved, double gapUp, double gapDown, double reach) {
