@@ -68,6 +68,14 @@ public final class BlockModelDisplay {
         });
     }
 
+    /**
+     * Whether the real block placed under a model by {@link #place} has been taken away by
+     * something else - the payload clearing its path, say - so the model should go too.
+     */
+    public static boolean isGone(Block block, Material material) {
+        return block.getType() != material && block.getType() != Material.BARRIER;
+    }
+
     public static void remove(ItemDisplay display) {
         if (display != null && display.isValid()) display.remove();
     }

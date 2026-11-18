@@ -80,9 +80,10 @@ public class BoomboxHandler extends CustomItemHandler {
             return;
         }
 
+        ItemDisplay model = BlockModelDisplay.place(placeBlock, Material.JUKEBOX, CustomItem.BOOMBOX);
         activeBoomboxes.add(placeBlock.getLocation());
-        boomboxModels.put(placeBlock.getLocation(), BlockModelDisplay.place(placeBlock, Material.JUKEBOX, CustomItem.BOOMBOX));
-        startFloatingRing(placeBlock.getLocation(), TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR));
+        boomboxModels.put(placeBlock.getLocation(), model);
+        startFloatingRing(placeBlock, model, TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR));
 
         consumeItem(player, item);
         Messages.send(player, "mythic.boombox-placed");
@@ -106,25 +107,39 @@ public class BoomboxHandler extends CustomItemHandler {
             }, delay);
         }
 
-        SchedulerUtils.runTaskLater(() -> {
-            activeBoomboxes.remove(placeBlock.getLocation());
-            stopFloatingRing(placeBlock.getLocation());
-            BlockModelDisplay.remove(boomboxModels.remove(placeBlock.getLocation()));
-            if (placeBlock.getType() == Material.JUKEBOX) {
-                placeBlock.setType(Material.AIR);
-            }
-        }, 12 * 20L);
+        SchedulerUtils.runTaskLater(() -> removeBoombox(placeBlock.getLocation(), model), 12 * 20L);
 
     }
 
     /**
-     * Keeps a ring floating over the boombox for as long as it stands, so both teams can tell
-     * whose it is.
+     * Takes away the boombox at {@code blockLoc} - its pulses, ring, model and block - if it's
+     * still the one shown by {@code model}.
      */
-    private void startFloatingRing(Location blockLoc, Color color) {
+    private void removeBoombox(Location blockLoc, ItemDisplay model) {
+        if (boomboxModels.get(blockLoc) != model) return;
+        activeBoomboxes.remove(blockLoc);
+        stopFloatingRing(blockLoc);
+        BlockModelDisplay.remove(boomboxModels.remove(blockLoc));
+        Block block = blockLoc.getBlock();
+        if (block.getType() == Material.JUKEBOX) {
+            block.setType(Material.AIR);
+        }
+    }
+
+    /**
+     * Keeps a ring floating over the boombox for as long as it stands, so both teams can tell
+     * whose it is. A boombox whose jukebox is taken away by anything else goes with it.
+     */
+    private void startFloatingRing(Block block, ItemDisplay model, Color color) {
+        Location blockLoc = block.getLocation();
         Location ringCenter = blockLoc.clone().add(0.5, FLOATING_RING_HEIGHT, 0.5);
-        floatingRingTasks.put(blockLoc, SchedulerUtils.runTaskTimer(() ->
-                ParticleUtils.circle(ringCenter, FLOATING_RING_RADIUS, FLOATING_RING_POINTS, 0, color, 1.0f), 0L, 2L));
+        floatingRingTasks.put(blockLoc, SchedulerUtils.runTaskTimer(() -> {
+            if (BlockModelDisplay.isGone(block, Material.JUKEBOX)) {
+                removeBoombox(blockLoc, model);
+                return;
+            }
+            ParticleUtils.circle(ringCenter, FLOATING_RING_RADIUS, FLOATING_RING_POINTS, 0, color, 1.0f);
+        }, 0L, 2L));
     }
 
     private void stopFloatingRing(Location blockLoc) {

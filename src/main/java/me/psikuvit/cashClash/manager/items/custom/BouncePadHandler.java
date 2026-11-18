@@ -89,22 +89,36 @@ public class BouncePadHandler extends CustomItemHandler {
         Location blockLoc = placeBlock.getLocation();
         Location ringCenter = blockLoc.clone().add(0.5, 0.5, 0.5);
         Color ringColor = TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR);
-        BukkitTask ringTask = SchedulerUtils.runTaskTimer(() ->
-                ParticleUtils.circle(ringCenter, RING_RADIUS, RING_POINTS, 0, ringColor, 1.0f), 0L, 2L);
+        BukkitTask ringTask = SchedulerUtils.runTaskTimer(() -> {
+            if (BlockModelDisplay.isGone(placeBlock, Material.SLIME_BLOCK)) {
+                removePad(blockLoc, model);
+                return;
+            }
+            ParticleUtils.circle(ringCenter, RING_RADIUS, RING_POINTS, 0, ringColor, 1.0f);
+        }, 0L, 2L);
         bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, ringTask, model));
 
         consumeItem(player, item);
         Messages.send(player, "customitem.bounce-pad-placed");
         SoundUtils.play(player, Sound.BLOCK_SLIME_BLOCK_PLACE, 1.0f, 1.0f);
 
-        SchedulerUtils.runTaskLater(() -> {
-            BouncePadInfo pad = bouncePadTeams.remove(blockLoc);
-            if (pad != null && pad.ringTask() != null) pad.ringTask().cancel();
-            if (pad != null) BlockModelDisplay.remove(pad.model());
-            if (placeBlock.getType() == Material.SLIME_BLOCK) {
-                placeBlock.setType(Material.AIR);
-            }
-        }, cfg.getBouncePadLifetimeSeconds() * 20L);
+        SchedulerUtils.runTaskLater(() -> removePad(blockLoc, model), cfg.getBouncePadLifetimeSeconds() * 20L);
+    }
+
+    /**
+     * Takes away the pad at {@code blockLoc} - its ring, model and block - if it's still the one
+     * shown by {@code model}.
+     */
+    private void removePad(Location blockLoc, ItemDisplay model) {
+        BouncePadInfo pad = bouncePadTeams.get(blockLoc);
+        if (pad == null || pad.model() != model) return;
+        bouncePadTeams.remove(blockLoc);
+        if (pad.ringTask() != null) pad.ringTask().cancel();
+        BlockModelDisplay.remove(pad.model());
+        Block block = blockLoc.getBlock();
+        if (block.getType() == Material.SLIME_BLOCK) {
+            block.setType(Material.AIR);
+        }
     }
 
     public void handleBouncePad(Player player, Block block) {
