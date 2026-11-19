@@ -23,6 +23,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -30,7 +31,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -96,7 +96,7 @@ public class BloomingRoseHandler extends CustomItemHandler {
                     "max", String.valueOf(cfg.getBloomingRosePracticeMaxPlaced()));
             return;
         }
-        if (PayloadObstacles.overlaps(loc.getWorld(), roseBounds(loc.getBlock()))) {
+        if (PayloadObstacles.isInside(loc.getBlock().getRelative(BlockFace.UP))) {
             Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
@@ -140,14 +140,6 @@ public class BloomingRoseHandler extends CustomItemHandler {
      * so the structure can be fully torn down (and the map restored, not left as air) on expiry
      * or manual destruction (the intended counterplay).
      */
-    /**
-     * The space the tree grown on {@code origin} takes up: trunk, canopy and crown.
-     */
-    private static BoundingBox roseBounds(Block origin) {
-        return new BoundingBox(origin.getX() - CANOPY_RADIUS, origin.getY() + 1, origin.getZ() - CANOPY_RADIUS,
-                origin.getX() + CANOPY_RADIUS + 1, origin.getY() + TRUNK_HEIGHT + 3, origin.getZ() + CANOPY_RADIUS + 1);
-    }
-
     private void buildRoseStructure(Block origin, Map<Block, BlockData> originalBlocks) {
         World world = origin.getWorld();
         int baseX = origin.getX();
@@ -155,30 +147,31 @@ public class BloomingRoseHandler extends CustomItemHandler {
         int baseZ = origin.getZ();
 
         for (int i = 0; i < TRUNK_HEIGHT; i++) {
-            Block b = world.getBlockAt(baseX, baseY + i, baseZ);
-            originalBlocks.put(b, b.getBlockData());
-            b.setType(Material.CHERRY_LOG, false);
+            grow(world.getBlockAt(baseX, baseY + i, baseZ), Material.CHERRY_LOG, originalBlocks);
         }
 
         int canopyY = baseY + TRUNK_HEIGHT;
         for (int dx = -CANOPY_RADIUS; dx <= CANOPY_RADIUS; dx++) {
             for (int dz = -CANOPY_RADIUS; dz <= CANOPY_RADIUS; dz++) {
                 if (Math.abs(dx) == CANOPY_RADIUS && Math.abs(dz) == CANOPY_RADIUS) continue; // rounded canopy
-                Block b = world.getBlockAt(baseX + dx, canopyY, baseZ + dz);
-                originalBlocks.put(b, b.getBlockData());
-                b.setType(Material.CHERRY_LEAVES, false);
+                grow(world.getBlockAt(baseX + dx, canopyY, baseZ + dz), Material.CHERRY_LEAVES, originalBlocks);
             }
         }
-        Block crown = world.getBlockAt(baseX, canopyY + 1, baseZ);
-        originalBlocks.put(crown, crown.getBlockData());
-        crown.setType(Material.CHERRY_LEAVES, false);
+        grow(world.getBlockAt(baseX, canopyY + 1, baseZ), Material.CHERRY_LEAVES, originalBlocks);
 
-        Block branchA = world.getBlockAt(baseX + 1, baseY + 3, baseZ);
-        originalBlocks.put(branchA, branchA.getBlockData());
-        branchA.setType(Material.CHERRY_LOG, false);
-        Block branchB = world.getBlockAt(baseX - 1, baseY + 3, baseZ);
-        originalBlocks.put(branchB, branchB.getBlockData());
-        branchB.setType(Material.CHERRY_LOG, false);
+        grow(world.getBlockAt(baseX + 1, baseY + 3, baseZ), Material.CHERRY_LOG, originalBlocks);
+        grow(world.getBlockAt(baseX - 1, baseY + 3, baseZ), Material.CHERRY_LOG, originalBlocks);
+    }
+
+    /**
+     * Puts one block of the tree in, remembering what was there - except inside the payload,
+     * where the tree just has a gap: only the spot it's planted on is checked, like any other
+     * placed block, so a rose can go down right next to the payload.
+     */
+    private static void grow(Block block, Material material, Map<Block, BlockData> originalBlocks) {
+        if (PayloadObstacles.isInside(block)) return;
+        originalBlocks.put(block, block.getBlockData());
+        block.setType(material, false);
     }
 
     /**
