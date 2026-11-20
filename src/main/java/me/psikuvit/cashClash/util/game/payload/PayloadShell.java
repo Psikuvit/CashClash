@@ -163,6 +163,18 @@ final class PayloadShell {
         clients.send(player, packets);
     }
 
+    /**
+     * Takes the shell away from one player's client. Spectators see invisible entities as
+     * see-through ghasts, which hid the cart from dead players - and nothing is solid to them anyway.
+     * {@link #update} gives it back.
+     */
+    void hideFrom(Player player) {
+        View view = views.remove(player.getUniqueId());
+        if (view == null || clients.getLoadedWorld(player) != view.loadedWorld()) return;
+        clients.send(player, List.of(new WrapperPlayServerDestroyEntities(cubes.stream().mapToInt(Cube::entityId).toArray())));
+        Messages.debug(DEBUG, "shell hidden from " + player.getName() + " (" + player.getGameMode() + ", dead " + player.isDead() + ")");
+    }
+
     void remove() {
         int[] ids = cubes.stream().mapToInt(Cube::entityId).toArray();
         List<String> sent = new ArrayList<>();

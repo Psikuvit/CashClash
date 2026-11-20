@@ -548,10 +548,13 @@ public class PayloadCart {
             present.add(player.getUniqueId());
             builtParts.forEach(entity -> player.hideEntity(CashClashPlugin.getInstance(), entity));
             boolean active = isActive(player);
-            Vector shift = active ? takeAlong(player, before, hitboxes) : null;
-            if (debug && !active) Messages.debug(DEBUG, "  " + player.getName() + " not collided: gamemode " + player.getGameMode()
-                    + ", dead " + player.isDead());
-            shell.update(player, shift);
+            if (active) {
+                shell.update(player, takeAlong(player, before, hitboxes));
+            } else {
+                if (debug) Messages.debug(DEBUG, "  " + player.getName() + " not collided: gamemode " + player.getGameMode()
+                        + ", dead " + player.isDead());
+                shell.hideFrom(player);
+            }
             lastFeet.put(player.getUniqueId(), player.getLocation().toVector());
         }
         rideStates.keySet().retainAll(present);
