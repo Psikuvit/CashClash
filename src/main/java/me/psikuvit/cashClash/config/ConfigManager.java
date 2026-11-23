@@ -683,6 +683,10 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.overtime.seconds", 5);
     }
 
+    public int getPayloadLastOvertimeTouchSeconds() {
+        return Math.max(0, config.getInt("gamemodes.payload.overtime.last-overtime-touch-seconds", 5));
+    }
+
     public int getPayloadOvertimeSpeedupIntervalSeconds() {
         return config.getInt("gamemodes.payload.overtime.speedup-interval-seconds", 15);
     }

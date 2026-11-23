@@ -92,6 +92,7 @@ public class PayloadGamemode extends Gamemode {
     private CartState cartState = CartState.STOPPED;
     private int attackersOnCart;
     private int ticksWithoutAttackers;
+    private int lastAttackerTouchTick = -1;
     private boolean approachAnnounced;
 
     private int setupRemaining;
@@ -270,12 +271,19 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
-     * The timer ran out: an attacker on the payload sends the round to overtime, otherwise the
+     * The timer ran out: an attacker on the payload, or on it within the last overtime touch
+     * ({@code overtime.last-overtime-touch-seconds}), sends the round to overtime; otherwise the
      * defenders have stopped it.
      */
     @Override
     public boolean onRoundTimerExpired() {
-        if (cart != null && countOnCart(session.getTeamRed().getPlayers()) > 0) {
+        boolean onNow = cart != null && countOnCart(session.getTeamRed().getPlayers()) > 0;
+        int touchTicks = config.getPayloadLastOvertimeTouchSeconds() * 20;
+        boolean touchedLately = lastAttackerTouchTick >= 0 && ticks - lastAttackerTouchTick <= touchTicks;
+        Messages.debug(DEBUG, "round timer ran out: attacker on the payload " + onNow + ", last attacker touch "
+                + (lastAttackerTouchTick < 0 ? "never" : (ticks - lastAttackerTouchTick) + " ticks ago") + " (last overtime touch "
+                + touchTicks + " ticks)");
+        if (onNow || touchedLately) {
             startOvertime();
         } else {
             defendersWin();
@@ -373,6 +381,7 @@ public class PayloadGamemode extends Gamemode {
         double speed = 0;
         if (attackers > 0) {
             ticksWithoutAttackers = 0;
+            lastAttackerTouchTick = ticks;
             if (defenders > 0) {
                 cartState = CartState.CONTESTED;
             } else {
@@ -513,6 +522,7 @@ public class PayloadGamemode extends Gamemode {
         checkpoint = number;
         distance = 0;
         ticksWithoutAttackers = 0;
+        lastAttackerTouchTick = -1;
         approachAnnounced = false;
         attackersOnCart = 0;
         cartState = CartState.STOPPED;

@@ -415,6 +415,9 @@ gamemodes:
       speedup-cap-seconds: 60
       # ...and never less than this
       minimum-seconds: 1
+      # Last overtime touch: an attacker who was on the payload within this many seconds of the
+      # round timer running out sends the round to overtime, even if nobody is on it by then
+      last-overtime-touch-seconds: 5
     # The payload is built in the template out of entities carrying this scoreboard tag
     # (/cc template setpayload tagparts), around checkpoint 1's start and facing its direction
     part-tag: cc_payload
