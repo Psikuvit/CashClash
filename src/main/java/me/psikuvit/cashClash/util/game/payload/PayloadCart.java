@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util.game.payload;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
@@ -443,6 +444,7 @@ public class PayloadCart {
                         Block block = world.getBlockAt(x, y, z);
                         if (block.getType().isAir()) continue;
                         Messages.debug(DEBUG, "payload at " + fmt(position) + " cleared " + block.getType() + " at " + x + "," + y + "," + z);
+                        Bukkit.getPluginManager().callEvent(new PayloadClearBlockEvent(block));
                         block.setType(Material.AIR, false);
                     }
                 }

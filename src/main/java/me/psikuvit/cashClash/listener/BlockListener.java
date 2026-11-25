@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.listener;
 
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
+import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
@@ -440,6 +441,24 @@ public class BlockListener implements Listener {
         fluidReplacedBlocks.remove(loc);
         if (loc.equals(placement.origin)) {
             drainGroup(placement, "source covered by " + event.getPlayer().getName());
+        } else {
+            fluidCells.remove(loc);
+        }
+    }
+
+    /**
+     * The payload clearing its path. Clearing a placed fluid's source drains the whole pool, the
+     * same way scooping it does; a spread cell it clears just leaves its placement.
+     */
+    @EventHandler
+    public void onPayloadClearBlock(PayloadClearBlockEvent event) {
+        Location loc = event.getBlock().getLocation().toBlockLocation();
+        PlacedFluid placement = fluidCells.get(loc);
+        if (placement == null) return;
+
+        fluidReplacedBlocks.remove(loc);
+        if (loc.equals(placement.origin)) {
+            drainGroup(placement, "source cleared by the payload");
         } else {
             fluidCells.remove(loc);
         }
