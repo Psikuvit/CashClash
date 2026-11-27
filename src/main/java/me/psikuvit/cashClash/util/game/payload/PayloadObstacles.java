@@ -44,10 +44,6 @@ public final class PayloadObstacles {
         return hitboxesIn(block.getWorld()).stream().anyMatch(space::overlaps);
     }
 
-    public static boolean overlaps(World world, BoundingBox space) {
-        return hitboxesIn(world).stream().anyMatch(space::overlaps);
-    }
-
     public static boolean isInside(Location point) {
         Vector at = point.toVector();
         return hitboxesIn(point.getWorld()).stream().anyMatch(hitbox -> hitbox.contains(at));

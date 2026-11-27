@@ -647,6 +647,10 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.hitbox-margin", 0.3);
     }
 
+    public double getPayloadCollisionStep() {
+        return Math.max(0.1, config.getDouble("gamemodes.payload.collision-step", 0.5));
+    }
+
     public double getPayloadPushAhead() {
         return config.getDouble("gamemodes.payload.push-ahead", 0.1);
     }

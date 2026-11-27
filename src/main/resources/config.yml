@@ -383,6 +383,11 @@ gamemodes:
     # blocks wider than the collision parts on every side - a little is enough to keep players
     # out of the model.
     hitbox-margin: 0.3
+    # Hitboxes can't turn, so a payload turned off the world's lines (a diagonal, or mid-turn) is
+    # rebuilt as a staircase following its outline, each step this many blocks long. Smaller is
+    # closer to the model but takes more invisible ghasts (more packets while it moves); straight
+    # payloads are exact whatever this is. Never below 0.1.
+    collision-step: 0.5
     # How close (blocks) to a side that's moving towards them a player is pushed along by it, at
     # the payload's own speed
     push-ahead: 0.1

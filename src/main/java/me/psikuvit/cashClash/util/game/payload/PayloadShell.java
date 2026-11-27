@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util.game.payload;
 
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.game.payload.PayloadShape.Cube;
 import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.entity.EntityPositionData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
@@ -18,7 +19,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Player;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.lang.reflect.Field;
@@ -29,23 +29,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 /**
  * The payload's solid shape, as every player's own client has it: invisible happy ghasts that only
  * exist there, told to stay still - which makes a client treat them like blocks on every side, at
  * any speed. The server has nothing there, so it never argues with a player standing on the
- * payload or against it.
+ * payload or against it. The cubes are a {@link PayloadShape} layout's: moving straight slides
+ * them all along, and a turn that changes the layout moves, resizes, adds or removes them.
  */
 final class PayloadShell {
 
     // A happy ghast's scale stops at 1, so none is ever bigger than this - wider boxes take several
-    private static final double GHAST_SIZE = 4.0;
+    static final double GHAST_SIZE = 4.0;
     // Where a client has moved further than 64 blocks it puts an entity there at once, instead of
     // sliding it over a few ticks
     private static final double SNAP_HEIGHT = 1000;
-    // A second wall this far inside the first: a client walks through the side of an entity that
-    // has already got into it, which a lag spike can do
-    private static final double INNER_WALL_DEPTH = 0.15;
     private static final byte INVISIBLE = 0x20;
     private static final byte NO_AI = 0x01;
     private static final int SHARED_FLAGS = 0;
@@ -61,84 +60,39 @@ final class PayloadShell {
     private static int staysStillIndex = -1;
 
     /**
-     * @param part    the collision part it stands in for
-     * @param offsetX how far its middle is from the part's middle, along X
-     * @param offsetZ the same along Z
-     * @param drop    how far its top is below the part's top
+     * What one player's client has: the cubes it was sent, and where.
      */
-    private record Cube(int entityId, int part, double edge, double offsetX, double offsetZ, double drop) {}
-
-    private record View(int loadedWorld, int revision) {}
+    private record View(int loadedWorld, List<Cube> cubes, Vector position) {}
 
     private final ClientMotionManager clients;
     private final boolean hidden;
     private final int staysStill;
-    private final List<Cube> cubes = new ArrayList<>();
+    private final List<Integer> entityIds = new ArrayList<>();
     private final Map<UUID, View> views = new HashMap<>();
-    private List<BoundingBox> boxes;
-    private int revision;
+    private List<Cube> cubes = List.of();
+    private Vector position = new Vector();
 
     /**
-     * @param boxes  the collision parts' boxes, in the order {@link #moveTo} gets them
-     * @param margin how much wider than its part each one is, on every side
      * @param hidden whether the ghasts are invisible
      */
-    PayloadShell(World world, List<BoundingBox> boxes, double margin, boolean hidden, ClientMotionManager clients) {
+    PayloadShell(World world, boolean hidden, ClientMotionManager clients) {
         this.clients = clients;
         this.hidden = hidden;
-        this.boxes = boxes;
         this.staysStill = staysStillIndex(world);
-        for (int part = 0; part < boxes.size(); part++) {
-            int before = cubes.size();
-            addCubes(part, boxes.get(part), margin);
-            int outer = cubes.size() - before;
-            addCubes(part, boxes.get(part), margin - INNER_WALL_DEPTH);
-            Messages.debug(DEBUG, "shell part " + part + " box " + boxes.get(part) + ": " + outer
-                    + " outer cube(s) + " + (cubes.size() - before - outer) + " inner, edges "
-                    + cubes.subList(before, cubes.size()).stream().map(cube -> String.format("%.2f", cube.edge())).distinct().toList());
-        }
-        Messages.debug(DEBUG, "shell: " + cubes.size() + " client-only happy ghasts (ids " + (cubes.isEmpty() ? "-" : cubes.getLast().entityId()
-                + ".." + cubes.getFirst().entityId()) + "), margin " + margin + ", hidden " + hidden + ", stays-still index " + staysStill);
+        Messages.debug(DEBUG, "shell made, hidden " + hidden + ", stays-still index " + staysStill);
     }
 
     /**
-     * Fills the part's box, {@code margin} wider on every side, with cubes: one if it fits in a
-     * single ghast, otherwise a row of overlapping ones along each side whose outer faces are
-     * exactly the box's.
+     * @param cubes the layout's cubes, measured from {@code position}
      */
-    private void addCubes(int part, BoundingBox box, double margin) {
-        double widthX = box.getWidthX() + margin * 2;
-        double widthZ = box.getWidthZ() + margin * 2;
-        double edge = Math.min(GHAST_SIZE, Math.min(widthX, widthZ));
-        if (edge <= 0) return;
-        List<Double> offsetsX = spread(widthX, edge);
-        List<Double> offsetsZ = spread(widthZ, edge);
-        for (double drop = 0; drop < box.getHeight(); drop += edge) {
-            for (double offsetX : offsetsX) {
-                for (double offsetZ : offsetsZ) {
-                    cubes.add(new Cube(NEXT_ENTITY_ID.decrementAndGet(), part, edge, offsetX, offsetZ, drop));
-                }
-            }
+    void moveTo(Vector position, List<Cube> cubes) {
+        if (cubes != this.cubes) {
+            while (entityIds.size() < cubes.size()) entityIds.add(NEXT_ENTITY_ID.decrementAndGet());
+            Messages.debug(DEBUG, "shell layout " + this.cubes.size() + " -> " + cubes.size() + " cubes, edges "
+                    + cubes.stream().map(cube -> String.format("%.2f", cube.edge())).distinct().toList());
         }
-    }
-
-    /**
-     * Where the middles of the cubes covering {@code width} go, measured from its middle: as few
-     * as cover it, evenly overlapping, the first and last flush with its ends.
-     */
-    private static List<Double> spread(double width, double edge) {
-        int count = (int) Math.ceil(width / edge - 1e-9);
-        if (count <= 1) return List.of(0.0);
-        double step = (width - edge) / (count - 1);
-        List<Double> offsets = new ArrayList<>();
-        for (int i = 0; i < count; i++) offsets.add(-(width - edge) / 2 + i * step);
-        return offsets;
-    }
-
-    void moveTo(List<BoundingBox> boxes) {
-        if (boxes.equals(this.boxes)) return;
-        this.boxes = boxes;
-        revision++;
+        this.cubes = cubes;
+        this.position = position.clone();
     }
 
     /**
@@ -152,14 +106,25 @@ final class PayloadShell {
         View view = views.get(player.getUniqueId());
         int loadedWorld = clients.getLoadedWorld(player);
         if (view == null || view.loadedWorld() != loadedWorld) {
-            cubes.forEach(cube -> addSpawn(packets, cube));
+            for (int i = 0; i < cubes.size(); i++) addSpawn(packets, i);
             Messages.debug(DEBUG, "shell spawned for " + player.getName() + " (" + cubes.size() + " ghasts, "
                     + (view == null ? "first time" : "client loaded a new world " + view.loadedWorld() + " -> " + loadedWorld)
-                    + ") at boxes " + boxes + ", player at " + player.getLocation().toVector());
-        } else if (view.revision() != revision) {
-            cubes.forEach(cube -> addMove(packets, cube));
+                    + ") at " + position + ", player at " + player.getLocation().toVector());
+        } else if (view.cubes() != cubes) {
+            List<Cube> had = view.cubes();
+            for (int i = 0; i < cubes.size(); i++) {
+                if (i >= had.size()) {
+                    addSpawn(packets, i);
+                    continue;
+                }
+                if (had.get(i).edge() != cubes.get(i).edge()) packets.add(scale(i));
+                addMove(packets, i);
+            }
+            if (had.size() > cubes.size()) packets.add(destroy(cubes.size(), had.size()));
+        } else if (!view.position().equals(position)) {
+            for (int i = 0; i < cubes.size(); i++) addMove(packets, i);
         }
-        views.put(player.getUniqueId(), new View(loadedWorld, revision));
+        views.put(player.getUniqueId(), new View(loadedWorld, cubes, position));
         clients.send(player, packets);
     }
 
@@ -171,27 +136,31 @@ final class PayloadShell {
     void hideFrom(Player player) {
         View view = views.remove(player.getUniqueId());
         if (view == null || clients.getLoadedWorld(player) != view.loadedWorld()) return;
-        clients.send(player, List.of(new WrapperPlayServerDestroyEntities(cubes.stream().mapToInt(Cube::entityId).toArray())));
+        clients.send(player, List.of(destroy(0, view.cubes().size())));
         Messages.debug(DEBUG, "shell hidden from " + player.getName() + " (" + player.getGameMode() + ", dead " + player.isDead() + ")");
     }
 
     void remove() {
-        int[] ids = cubes.stream().mapToInt(Cube::entityId).toArray();
         List<String> sent = new ArrayList<>();
         for (Map.Entry<UUID, View> entry : views.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player == null || clients.getLoadedWorld(player) != entry.getValue().loadedWorld()) continue;
-            clients.send(player, List.of(new WrapperPlayServerDestroyEntities(ids)));
+            clients.send(player, List.of(destroy(0, entry.getValue().cubes().size())));
             sent.add(player.getName());
         }
-        Messages.debug(DEBUG, "shell removed: " + ids.length + " ghasts destroyed for " + sent + " (" + (views.size() - sent.size())
+        Messages.debug(DEBUG, "shell removed: ghasts destroyed for " + sent + " (" + (views.size() - sent.size())
                 + " viewer(s) offline or in another world)");
         views.clear();
     }
 
-    private void addSpawn(List<PacketWrapper<?>> packets, Cube cube) {
-        packets.add(new WrapperPlayServerSpawnEntity(cube.entityId(), Optional.of(UUID.randomUUID()), EntityTypes.HAPPY_GHAST,
-                position(cube), 0f, 0f, 0f, 0, Optional.of(Vector3d.zero())));
+    private PacketWrapper<?> destroy(int from, int to) {
+        return new WrapperPlayServerDestroyEntities(IntStream.range(from, to).map(entityIds::get).toArray());
+    }
+
+    private void addSpawn(List<PacketWrapper<?>> packets, int i) {
+        int entityId = entityIds.get(i);
+        packets.add(new WrapperPlayServerSpawnEntity(entityId, Optional.of(UUID.randomUUID()), EntityTypes.HAPPY_GHAST,
+                position(i), 0f, 0f, 0f, 0, Optional.of(Vector3d.zero())));
 
         List<EntityData<?>> data = new ArrayList<>();
         if (hidden) data.add(new EntityData<>(SHARED_FLAGS, EntityDataTypes.BYTE, INVISIBLE));
@@ -199,25 +168,28 @@ final class PayloadShell {
         data.add(new EntityData<>(NO_GRAVITY, EntityDataTypes.BOOLEAN, true));
         data.add(new EntityData<>(MOB_FLAGS, EntityDataTypes.BYTE, NO_AI));
         data.add(new EntityData<>(staysStill, EntityDataTypes.BOOLEAN, true));
-        packets.add(new WrapperPlayServerEntityMetadata(cube.entityId(), data));
-        packets.add(new WrapperPlayServerUpdateAttributes(cube.entityId(), List.of(
-                new WrapperPlayServerUpdateAttributes.Property(Attributes.SCALE, cube.edge() / GHAST_SIZE, List.of()))));
+        packets.add(new WrapperPlayServerEntityMetadata(entityId, data));
+        packets.add(scale(i));
     }
 
-    private void addMove(List<PacketWrapper<?>> packets, Cube cube) {
-        Vector3d to = position(cube);
-        packets.add(sync(cube, new Vector3d(to.getX(), to.getY() + SNAP_HEIGHT, to.getZ())));
-        packets.add(sync(cube, to));
+    private PacketWrapper<?> scale(int i) {
+        return new WrapperPlayServerUpdateAttributes(entityIds.get(i), List.of(
+                new WrapperPlayServerUpdateAttributes.Property(Attributes.SCALE, cubes.get(i).edge() / GHAST_SIZE, List.of())));
     }
 
-    private static PacketWrapper<?> sync(Cube cube, Vector3d to) {
-        return new WrapperPlayServerEntityPositionSync(cube.entityId(), new EntityPositionData(to, Vector3d.zero(), 0f, 0f), false);
+    private void addMove(List<PacketWrapper<?>> packets, int i) {
+        Vector3d to = position(i);
+        packets.add(sync(entityIds.get(i), new Vector3d(to.getX(), to.getY() + SNAP_HEIGHT, to.getZ())));
+        packets.add(sync(entityIds.get(i), to));
     }
 
-    private Vector3d position(Cube cube) {
-        BoundingBox box = boxes.get(cube.part());
-        return new Vector3d(box.getCenterX() + cube.offsetX(), box.getMaxY() - cube.drop() - cube.edge(),
-                box.getCenterZ() + cube.offsetZ());
+    private static PacketWrapper<?> sync(int entityId, Vector3d to) {
+        return new WrapperPlayServerEntityPositionSync(entityId, new EntityPositionData(to, Vector3d.zero(), 0f, 0f), false);
+    }
+
+    private Vector3d position(int i) {
+        Cube cube = cubes.get(i);
+        return new Vector3d(position.getX() + cube.x(), position.getY() + cube.y(), position.getZ() + cube.z());
     }
 
     /**
