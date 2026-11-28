@@ -181,8 +181,7 @@ public final class CashClashPlugin extends JavaPlugin {
             practiceRangeManager = new PracticeRangeManager(gameManager, configManager, lobbyManager, queueManager, messagesConfig);
 
             // Step 3: Initialize arena system
-            arenaManager.initializeArenas();
-            getLogger().info("Arena system initialized (5 arenas available)");
+            getLogger().info("Arena system initialized (" + arenaManager.getAllArenas().size() + " arenas loaded)");
 
             // Step 4: Register events and commands
             registerEvents();

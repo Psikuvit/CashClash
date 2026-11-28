@@ -24,22 +24,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Manages exactly 5 fixed arenas that players can browse and join, and template worlds used by arenas
+ * Manages the arenas games are played in - as many as there are {@code arenas/arena<N>.yml} files,
+ * made and removed with {@code /cc arena create|delete} - and the template worlds they copy.
  */
 public class ArenaManager {
 
-    private final Map<Integer, Arena> arenas; // Arena number (1-5) -> Arena
+    private static final Pattern ARENA_FILE = Pattern.compile("arena(\\d+)\\.yml");
+
+    private final Map<Integer, Arena> arenas; // Arena number -> Arena
     private final Map<Integer, Integer> arenaPlayerCounts; // Track player count per arena
 
     // Template registry id -> TemplateWorld
     private final Map<String, TemplateWorld> templates;
     private final GameManager gameManager;
     private final ConfigManager configManager;
-
-    // Fixed the number of arenas
-    private static final int MAX_ARENAS = 5;
 
     // Server-wide lobby spawn (optional)
     private Location serverLobbySpawn;
@@ -58,32 +61,6 @@ public class ArenaManager {
         loadArenas();
         loadServerLobby();
         loadWaitingLobby();
-    }
-
-    /**
-     * Initialize arena objects (no templates assigned yet). Admin must configure template worlds.
-     */
-    public void initializeArenas() {
-        // Ensure we have exactly MAX_ARENAS entries without overwriting ones loaded from disk
-        for (int i = 1; i <= MAX_ARENAS; i++) {
-            String arenaName = "Arena" + i;
-            if (!arenas.containsKey(i)) {
-                // create default empty arena placeholder only if missing
-                try {
-                    Arena arena = new Arena(arenaName, null);
-                    arenas.put(i, arena);
-                    Messages.debug("ARENA", "Created placeholder " + arenaName);
-                } catch (Exception e) {
-                    Messages.debug("ARENA", "Failed to create placeholder " + arenaName + ": " + e.getMessage());
-                }
-            } else {
-                Messages.debug("ARENA", "Arena slot " + i + " already loaded: " + arenas.get(i).getName());
-            }
-
-            arenaPlayerCounts.putIfAbsent(i, 0);
-        }
-
-        Messages.debug("ARENA", "Arenas ensured (loaded or created placeholders). Configure templates and assign them via admin commands if needed.");
     }
 
     /**
@@ -442,9 +419,6 @@ public class ArenaManager {
         return templates;
     }
 
-    /**
-     * Get arena by number (1-5)
-     */
     public Arena getArena(int arenaNumber) {
         return arenas.get(arenaNumber);
     }
@@ -453,7 +427,7 @@ public class ArenaManager {
      * Get all arenas
      */
     public Map<Integer, Arena> getAllArenas() {
-        return new HashMap<>(arenas);
+        return new LinkedHashMap<>(arenas);
     }
 
     /**
@@ -521,39 +495,45 @@ public class ArenaManager {
         return CashClashPlugin.getInstance().getConfig();
     }
 
+    private File arenasDir() {
+        return new File(CashClashPlugin.getInstance().getDataFolder(), "arenas");
+    }
+
+    private File arenaFile(int arenaNumber) {
+        return new File(arenasDir(), "arena" + arenaNumber + ".yml");
+    }
+
     /**
-     * Loads' arena data from the plugin config (if present). Ensures we have 1.MAX_ARENAS entries.
+     * Loads every {@code arenas/arena<N>.yml}, however many there are.
      */
     private void loadArenas() {
-        // Load per-arena YAML files from plugin-data/arenas/
-        File dir = new File(CashClashPlugin.getInstance().getDataFolder(), "arenas");
-        if (!dir.exists()) {
-            if (!dir.mkdirs()) {
-                Messages.debug("ARENA", "Could not create arenas directory: " + dir.getAbsolutePath());
+        File dir = arenasDir();
+        if (!dir.exists() && !dir.mkdirs()) {
+            Messages.debug("ARENA", "Could not create arenas directory: " + dir.getAbsolutePath());
+        }
+
+        File[] files = dir.listFiles();
+        if (files == null) return;
+
+        Map<Integer, File> byNumber = new TreeMap<>();
+        for (File f : files) {
+            Matcher matcher = ARENA_FILE.matcher(f.getName());
+            if (!matcher.matches()) continue;
+            try {
+                byNumber.put(Integer.parseInt(matcher.group(1)), f);
+            } catch (NumberFormatException e) {
+                Messages.debug("ARENA", "Skipping arena file with a bad number: " + f.getName());
             }
         }
 
-        for (int i = 1; i <= MAX_ARENAS; i++) {
-            File f = new File(dir, "arena" + i + ".yml");
-            if (f.exists()) {
-                FileConfiguration cfg = YamlConfiguration.loadConfiguration(f);
-                String name = cfg.getString("name", "Arena" + i);
-                String templateId = cfg.getString("template", null);
-                Arena arena = new Arena(name, templateId);
-
-                // Note: spawn and shop positions are stored on templates now.
-                arenas.put(i, arena);
-                arena.setConfiguredFromFile(true);
-                Messages.debug("ARENA", "Loaded arena file: " + f.getName() + " -> " + name);
-            } else {
-                // create default empty arena placeholder
-                String arenaName = "Arena" + i;
-                Arena arena = new Arena(arenaName, null);
-                arenas.put(i, arena);
-            }
-
-            arenaPlayerCounts.put(i, 0);
-        }
+        byNumber.forEach((number, f) -> {
+            FileConfiguration cfg = YamlConfiguration.loadConfiguration(f);
+            Arena arena = new Arena(cfg.getString("name", "Arena" + number), cfg.getString("template", null));
+            arena.setConfiguredFromFile(true);
+            arenas.put(number, arena);
+            arenaPlayerCounts.put(number, 0);
+            Messages.debug("ARENA", "Loaded arena file: " + f.getName() + " -> " + arena.getName());
+        });
     }
 
     /**
@@ -563,13 +543,11 @@ public class ArenaManager {
         Arena arena = arenas.get(arenaNumber);
         if (arena == null) return;
 
-        File dir = new File(CashClashPlugin.getInstance().getDataFolder(), "arenas");
-        if (!dir.exists()) {
-            if (!dir.mkdirs()) {
-                Messages.debug("ARENA", "Could not create arenas directory: " + dir.getAbsolutePath());
-            }
+        File dir = arenasDir();
+        if (!dir.exists() && !dir.mkdirs()) {
+            Messages.debug("ARENA", "Could not create arenas directory: " + dir.getAbsolutePath());
         }
-        File f = new File(dir, "arena" + arenaNumber + ".yml");
+        File f = arenaFile(arenaNumber);
         YamlConfiguration cfg = new YamlConfiguration();
 
         cfg.set("name", arena.getName());
@@ -584,7 +562,7 @@ public class ArenaManager {
     }
 
     /**
-     * Get the arena number for a given arena instance (1.MAX_ARENAS)
+     * Get the arena number for a given arena instance
      */
     public Integer getArenaNumber(Arena arena) {
         return arenas.entrySet().stream()

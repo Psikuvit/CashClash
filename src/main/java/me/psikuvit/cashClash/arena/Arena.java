@@ -417,12 +417,14 @@ public class Arena {
         }
     }
 
+    /**
+     * Whether a game can be played here: it plays a template that exists. An arena saved to its
+     * file counts as set up; one that wasn't also needs its template fully configured.
+     */
     public boolean isReady() {
-        // If this arena was loaded from a persisted arena file, consider it configured
-        if (configuredFromFile) return true;
-
-        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
-        return tpl != null && tpl.isConfigured();
+        TemplateWorld tpl = templateId == null ? null : CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
+        if (tpl == null) return false;
+        return configuredFromFile || tpl.isConfigured();
     }
 
     public void setConfiguredFromFile(boolean value) {
