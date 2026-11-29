@@ -952,7 +952,8 @@ public class GameListener implements Listener {
         if (event.isCancelled() || event.getHand() != EquipmentSlot.HAND) return;
 
         Player player = event.getPlayer();
-        if (customItemManager.getHandler(HuntersMarkHandler.class).takesRightClick(player)) return;
+        HuntersMarkHandler huntersMark = customItemManager.getHandler(HuntersMarkHandler.class);
+        if (huntersMark.takesRightClick(player) && huntersMark.useFromOffHand(player)) return;
         ItemStack item = player.getInventory().getItemInMainHand();
         if (!item.hasItemMeta()) return;
 

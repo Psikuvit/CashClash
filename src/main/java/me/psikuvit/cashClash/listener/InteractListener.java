@@ -417,9 +417,9 @@ public class InteractListener implements Listener {
         }
 
         HuntersMarkHandler huntersMark = customItemManager.getHandler(HuntersMarkHandler.class);
-        if (event.getHand() == EquipmentSlot.HAND && action.isRightClick() && huntersMark.takesRightClick(player)) {
+        if (event.getHand() == EquipmentSlot.HAND && action.isRightClick() && huntersMark.takesRightClick(player)
+                && huntersMark.useFromOffHand(player)) {
             event.setUseItemInHand(Event.Result.DENY);
-            huntersMark.useFromOffHand(player);
             return;
         }
 

@@ -37,7 +37,13 @@ public class HuntersMarkHandler extends CustomItemHandler {
     // Hunter's Mark - active marks, keyed by target
     private final Map<UUID, HunterMarkInfo> hunterMarks;
     private final Map<UUID, Long> markedUntil;
-    private final Map<UUID, Integer> lastUseTicks;
+    private final Map<UUID, LastUse> lastUses;
+
+    /**
+     * A player's last try with the Mark: the tick, and whether it landed.
+     */
+    private record LastUse(int tick, boolean landed) {
+    }
 
     /**
      * Active mark on a target: the tracking task plus the floating vulnerability % above them.
@@ -49,7 +55,7 @@ public class HuntersMarkHandler extends CustomItemHandler {
         super(manager);
         this.hunterMarks = new HashMap<>();
         this.markedUntil = new HashMap<>();
-        this.lastUseTicks = new HashMap<>();
+        this.lastUses = new HashMap<>();
     }
 
     /**
@@ -60,25 +66,37 @@ public class HuntersMarkHandler extends CustomItemHandler {
     }
 
     /**
-     * Uses a Hunter's Mark held in {@code hand} - it works from the off-hand too. A second use
-     * within a tick is the same right-click reaching the Mark again ({@link #useFromOffHand}), and
-     * does nothing.
+     * Uses a Hunter's Mark held in {@code hand} - it works from the off-hand too.
      */
     public void useHuntersMark(Player player, ItemStack item, EquipmentSlot hand) {
-        Integer lastTick = lastUseTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
-        if (lastTick != null && Bukkit.getCurrentTick() - lastTick <= 1) return;
-
-        LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange());
-        if (target == null) {
-            Messages.send(player, "customitem.hunters-mark-no-target");
-            return;
-        }
-        applyHunterMark(player, target, item, hand);
+        useHuntersMark(player, item, hand, true);
     }
 
     /**
-     * Whether a right-click by this player goes to the Hunter's Mark in their off hand instead of
-     * their main-hand item: there's one there, and custom items can be used (not in the buy phase).
+     * Tries to mark the nearest enemy in range. A second use within a tick is the same right-click
+     * reaching the Mark again ({@link #useFromOffHand}): it does nothing and reports what the
+     * first one did.
+     *
+     * @return whether a mark went on an enemy
+     */
+    private boolean useHuntersMark(Player player, ItemStack item, EquipmentSlot hand, boolean sayIfNoTarget) {
+        int now = Bukkit.getCurrentTick();
+        LastUse last = lastUses.get(player.getUniqueId());
+        if (last != null && now - last.tick() <= 1) return last.landed();
+
+        LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange());
+        lastUses.put(player.getUniqueId(), new LastUse(now, target != null));
+        if (target == null) {
+            if (sayIfNoTarget) Messages.send(player, "customitem.hunters-mark-no-target");
+            return false;
+        }
+        applyHunterMark(player, target, item, hand);
+        return true;
+    }
+
+    /**
+     * Whether a right-click by this player tries the Hunter's Mark in their off hand before their
+     * main-hand item: there's one there, and custom items can be used (not in the buy phase).
      */
     public boolean takesRightClick(Player player) {
         if (PDCDetection.getCustomItem(player.getInventory().getItemInOffHand()) != CustomItem.HUNTERS_MARK) return false;
@@ -87,12 +105,17 @@ public class HuntersMarkHandler extends CustomItemHandler {
     }
 
     /**
-     * Uses the off hand's Mark from the main hand's right-click. Vanilla only tries the off hand
+     * Tries the off hand's Mark from the main hand's right-click. Vanilla only tries the off hand
      * once the main hand has nothing to do, so a main-hand item with a use of its own (a bow, a
-     * block) would otherwise keep the press; the off hand's own click that may follow is ignored.
+     * block) would otherwise keep the press. Only a Mark that lands takes the press from the main
+     * hand - with no enemy in range the main-hand item is used as normal, so "no target" is only
+     * said when the main hand is empty.
+     *
+     * @return whether a mark went on an enemy, so the main-hand item's use should be refused
      */
-    public void useFromOffHand(Player player) {
-        useHuntersMark(player, player.getInventory().getItemInOffHand(), EquipmentSlot.OFF_HAND);
+    public boolean useFromOffHand(Player player) {
+        boolean mainHandEmpty = player.getInventory().getItemInMainHand().getType().isAir();
+        return useHuntersMark(player, player.getInventory().getItemInOffHand(), EquipmentSlot.OFF_HAND, mainHandEmpty);
     }
 
     private void applyHunterMark(Player hunter, LivingEntity target, ItemStack item, EquipmentSlot hand) {
@@ -200,6 +223,6 @@ public class HuntersMarkHandler extends CustomItemHandler {
         new ArrayList<>(hunterMarks.keySet()).forEach(this::clearHunterMark);
         hunterMarks.clear();
         markedUntil.clear();
-        lastUseTicks.clear();
+        lastUses.clear();
     }
 }
