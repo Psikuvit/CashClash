@@ -428,6 +428,13 @@ public class GameSession {
         return roundManager != null && roundManager.isShoppingRunning();
     }
 
+    /**
+     * Plays the "ROUND N / Fight!" title and goat horn - see {@link RoundManager#playCombatStart}.
+     */
+    public void playCombatStart() {
+        if (roundManager != null) roundManager.playCombatStart();
+    }
+
     public void startCombatPhase() {
         stateMachine.transitionTo(GameState.COMBAT);
 

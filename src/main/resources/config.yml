@@ -347,6 +347,10 @@ gamemodes:
     # Seconds the defenders get to set up at the start of every combat phase. The attackers are
     # walled into their spawn by the checkpoint's red concrete and the round's timer waits.
     setup-seconds: 30
+    # Round 1's reveal: the countdown before "Payload" shows, then the one after
+    # "Determining sides..." (seconds). The starting loot comes once both are over.
+    reveal-countdown-seconds: 3
+    sides-countdown-seconds: 5
     # Each round's timer (seconds); rounds past the last one listed use the last one
     round-durations:
       1: 180

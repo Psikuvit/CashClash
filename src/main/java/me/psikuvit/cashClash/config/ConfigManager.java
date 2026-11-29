@@ -557,6 +557,14 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.setup-seconds", 30);
     }
 
+    public int getPayloadRevealCountdownSeconds() {
+        return config.getInt("gamemodes.payload.reveal-countdown-seconds", 3);
+    }
+
+    public int getPayloadSidesCountdownSeconds() {
+        return config.getInt("gamemodes.payload.sides-countdown-seconds", 5);
+    }
+
     /**
      * A round's match timer in seconds; rounds past the last listed one use the last one.
      */

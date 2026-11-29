@@ -54,25 +54,30 @@ public final class Sequences {
 
     /**
      * Round 1 start: blind + freeze all players, "Selecting Gamemode...", a 5-second
-     * countdown, then reveal the chosen gamemode and its objective.
+     * countdown, then reveal the chosen gamemode and its objective. Payload counts down its own
+     * {@code reveal-countdown-seconds}, then reveals the sides: "Determining sides...", a
+     * countdown, and "Attackers" / "Defenders" to each team.
      */
     public static Sequence roundStart(Gamemode gamemode) {
         String gamemodeName = gamemode.getType().getDisplayName();
         String objective = gamemode.getObjectiveShort();
         String subtitleKey = "round-start." + subtitleKeySuffixFor(gamemode.getType());
 
-        double revealHoldSeconds = CashClashPlugin.getInstance().getConfigManager().getRoundStartRevealHoldSeconds();
+        var cfg = CashClashPlugin.getInstance().getConfigManager();
+        double revealHoldSeconds = cfg.getRoundStartRevealHoldSeconds();
+        boolean payload = gamemode.getType() == GamemodeType.PAYLOAD;
+        int countdownSeconds = payload ? cfg.getPayloadRevealCountdownSeconds() : 5;
 
-        return Sequence.create()
+        Sequence sequence = Sequence.create()
                 .run(s -> SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks()))
                 .pause(40)
                 .run(s -> SequenceEffects.showTitle(s.getPlayers(),
                         component(MSG.getRaw("round-start.selecting")), Component.empty()))
                 .waitSeconds(revealHoldSeconds)
-                .countdown(5, count -> s -> SequenceEffects.showTitle(s.getPlayers(),
+                .countdown(countdownSeconds, count -> s -> SequenceEffects.showTitle(s.getPlayers(),
                         Component.text(count), Component.empty()))
                 .then(20L, s -> {
-                    if (gamemode.getType() == GamemodeType.PAYLOAD) {
+                    if (payload) {
                         Component title = component(MSG.getRaw("round-start.selected-title-payload"));
                         SequenceEffects.showTitle(s.getTeamRed().getPlayers(), title,
                                 component(MSG.getRaw("round-start.selected-subtitle-payload-attackers")));
@@ -85,8 +90,43 @@ public final class Sequences {
                     }
                     SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
                 })
-                .waitSeconds(revealHoldSeconds)
-                .run(Sequences::clearLock);
+                .waitSeconds(revealHoldSeconds);
+
+        if (payload) {
+            sequence = sequence
+                    .run(s -> {
+                        SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks());
+                        SequenceEffects.showTitle(s.getPlayers(),
+                                component(MSG.getRaw("payload.determining-sides")), Component.empty());
+                    })
+                    .waitSeconds(revealHoldSeconds)
+                    .countdown(cfg.getPayloadSidesCountdownSeconds(), count -> s -> SequenceEffects.showTitle(s.getPlayers(),
+                            Component.text(count), Component.empty()))
+                    .then(20L, s -> {
+                        SequenceEffects.showTitle(s.getTeamRed().getPlayers(),
+                                component(MSG.getRaw("payload.side-attackers")), Component.empty());
+                        SequenceEffects.showTitle(s.getTeamBlue().getPlayers(),
+                                component(MSG.getRaw("payload.side-defenders")), Component.empty());
+                        SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+                    })
+                    .waitSeconds(revealHoldSeconds);
+        }
+        return sequence.run(Sequences::clearLock);
+    }
+
+    /**
+     * Payload's setup time starting: "PREPARE YOUR DEFENSES" to the defenders, "WAIT TO ATTACK"
+     * to the attackers, and a bell.
+     */
+    public static Sequence payloadSetup() {
+        return Sequence.create()
+                .run(s -> {
+                    SequenceEffects.showTitle(s.getTeamBlue().getPlayers(),
+                            component(MSG.getRaw("payload.setup-title-defenders")), Component.empty());
+                    SequenceEffects.showTitle(s.getTeamRed().getPlayers(),
+                            component(MSG.getRaw("payload.setup-title-attackers")), Component.empty());
+                    SoundUtils.playTo(s.getPlayers(), Sound.BLOCK_BELL_USE, 1.0f, 1.0f);
+                });
     }
 
     /**

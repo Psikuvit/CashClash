@@ -227,6 +227,14 @@ public abstract class Gamemode {
     }
 
     /**
+     * Whether the gamemode plays the "ROUND N / Fight!" title and the goat horn itself instead of
+     * at the start of combat - Payload plays them once the defenders' setup time is over.
+     */
+    public boolean playsOwnCombatStart() {
+        return false;
+    }
+
+    /**
      * Called when the round's combat timer runs out. A gamemode that settles it itself (records
      * a winner, or starts overtime) returns true; false leaves it to the usual rule - the leading
      * team wins, a level score goes to Final Stand.

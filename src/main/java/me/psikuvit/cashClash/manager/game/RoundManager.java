@@ -398,8 +398,7 @@ public class RoundManager {
 
         // Teammate outlines, visible only to each player's own team (Feature #7-8)
         CashClashPlugin.getInstance().getTeamOutlineManager().showOutlines(session);
-        session.getSequenceManager().playUntracked(Sequences.combatStart(session.getCurrentRound()));
-        SoundUtils.playTo(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0, config.getRoundStartHornVolume(), 1.0f);
+        if (roundGamemode == null || !roundGamemode.playsOwnCombatStart()) playCombatStart();
         int timeWarningSeconds = config.getCombatTimeWarningSeconds();
 
         // Start countdown
@@ -439,6 +438,15 @@ public class RoundManager {
             // Check win conditions
             checkWinCondition();
         }, 0, 20L);
+    }
+
+    /**
+     * "ROUND N" with "Fight!" under it, and the goat horn.
+     */
+    public void playCombatStart() {
+        session.getSequenceManager().playUntracked(Sequences.combatStart(session.getCurrentRound()));
+        SoundUtils.playTo(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0,
+                CashClashPlugin.getInstance().getConfigManager().getRoundStartHornVolume(), 1.0f);
     }
 
     public void endCombatPhase(int winningTeam) {

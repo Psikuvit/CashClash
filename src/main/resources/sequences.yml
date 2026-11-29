@@ -23,6 +23,15 @@ round-start:
   selected-subtitle-payload-attackers: "<green>Push the payload!</green>"
   selected-subtitle-payload-defenders: "<green>Stop the payload!</green>"
 
+payload:
+  # Right after the round 1 reveal, before the starting loot is handed out
+  determining-sides: "<gold>Determining sides...</gold>"
+  side-attackers: "<red><bold>Attackers</bold></red>"
+  side-defenders: "<blue><bold>Defenders</bold></blue>"
+  # The start of every combat phase's setup time
+  setup-title-defenders: "<aqua><bold>PREPARE YOUR DEFENSES</bold></aqua>"
+  setup-title-attackers: "<red><bold>WAIT TO ATTACK</bold></red>"
+
 president:
   selecting: "<yellow>Selecting President...</yellow>"
   selected-title: "<gold><bold>{player_name}</bold></gold>"

@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.SuddenDeathManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.sequence.Sequences;
 import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
@@ -130,6 +131,7 @@ public class PayloadGamemode extends Gamemode {
         }
 
         setBarriers(checkpoint, true);
+        session.getSequenceManager().playUntracked(Sequences.payloadSetup());
         Messages.broadcast(session.getTeamRed().getPlayers(), "gamemode-payload.setup-started-attackers",
                 "seconds", String.valueOf(setupRemaining));
         Messages.broadcast(session.getTeamBlue().getPlayers(), "gamemode-payload.setup-started-defenders",
@@ -158,7 +160,12 @@ public class PayloadGamemode extends Gamemode {
         released = true;
         setBarriers(checkpoint, false);
         Messages.broadcast(session.getPlayers(), "gamemode-payload.attackers-released");
-        SoundUtils.playTo(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0, config.getRoundStartHornVolume(), 1.0f);
+        session.playCombatStart();
+    }
+
+    @Override
+    public boolean playsOwnCombatStart() {
+        return true;
     }
 
     /**
