@@ -544,6 +544,13 @@ public class PayloadGamemode extends Gamemode {
 
     // ========= PLACEHOLDERS =========
 
+    /**
+     * Whether the player is on the attacking side - red, always.
+     */
+    public boolean isAttacker(Player player) {
+        return session.getTeamRed().hasPlayer(player.getUniqueId());
+    }
+
     public int getCheckpoint() {
         return checkpoint;
     }

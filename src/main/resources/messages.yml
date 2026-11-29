@@ -449,6 +449,9 @@ messages:
     # The scoreboard's timer label ({payload_time_label}) and overtime's time
     time-label: "Time"
     overtime-label: "Overtime"
+    # The scoreboard's {payload_side}
+    side-attacker: "<red>Attacker</red>"
+    side-defender: "<blue>Defender</blue>"
     overtime-time: "{seconds}s"
 
   # ============================================

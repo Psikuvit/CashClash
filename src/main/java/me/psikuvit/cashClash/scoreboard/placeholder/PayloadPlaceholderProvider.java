@@ -13,7 +13,8 @@ import java.util.Set;
 public class PayloadPlaceholderProvider implements PlaceholderProvider {
 
     private static final Set<String> SUPPORTED_PLACEHOLDERS = Set.of(
-            "payload_checkpoint", "payload_checkpoints", "payload_progress", "payload_time_label", "payload_time");
+            "payload_checkpoint", "payload_checkpoints", "payload_progress", "payload_time_label", "payload_time",
+            "payload_side");
 
     private final PayloadGamemode gamemode;
 
@@ -30,6 +31,8 @@ public class PayloadPlaceholderProvider implements PlaceholderProvider {
             case "payload_time_label" -> CashClashPlugin.getInstance().getMessagesConfig().getRaw(
                     gamemode.isOvertime() ? "gamemode-payload.overtime-label" : "gamemode-payload.time-label");
             case "payload_time" -> gamemode.getTimerText();
+            case "payload_side" -> CashClashPlugin.getInstance().getMessagesConfig().getRaw(
+                    gamemode.isAttacker(player) ? "gamemode-payload.side-attacker" : "gamemode-payload.side-defender");
             default -> null;
         };
     }

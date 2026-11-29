@@ -672,6 +672,7 @@ scoreboard:
     title: "<dark_purple><bold>Payload</bold></dark_purple>"
     lines:
       - ""
+      - "<yellow>Side:</yellow> {payload_side}"
       - "<yellow>Checkpoint:</yellow> <white>{payload_checkpoint}/{payload_checkpoints}"
       - "<yellow>Payload Progress:</yellow> <white>{payload_progress}%/100%"
       - ""

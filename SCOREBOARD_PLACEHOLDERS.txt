@@ -317,6 +317,11 @@ Example: "Time Remaining: {time} seconds"
   - Returns: "m:ss", or "Ns" in overtime
   - Use Case: Payload gamemode only
 
+{payload_side}
+  - The viewer's side: red "Attacker" or blue "Defender" (messages.yml
+    gamemode-payload.side-attacker / side-defender)
+  - Use Case: Payload gamemode only
+
 {teamRed_wins} / {teamBlue_wins}
   - Rounds that team has won this game (any gamemode)
   - Returns: Numeric value (e.g., "3")
