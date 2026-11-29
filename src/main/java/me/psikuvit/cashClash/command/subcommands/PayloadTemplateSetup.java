@@ -1,0 +1,469 @@
+package me.psikuvit.cashClash.command.subcommands;
+
+import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.arena.ArenaManager;
+import me.psikuvit.cashClash.arena.PayloadCheckpoint;
+import me.psikuvit.cashClash.arena.PayloadDirection;
+import me.psikuvit.cashClash.arena.PayloadPoint;
+import me.psikuvit.cashClash.arena.TemplateWorld;
+import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.util.Keys;
+import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadCart;
+import me.psikuvit.cashClash.util.game.payload.PayloadPath;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+/**
+ * {@code /cc template setpayload ...}: sets a template up for Payload.
+ * <ul>
+ *     <li>{@code <templateId> map} - makes it a payload map (only Payload plays on it), or back</li>
+ *     <li>{@code start checkpoint <1-4> <direction> <templateId>} - the checkpoint's start</li>
+ *     <li>{@code addpoint <1-20> checkpoint <1-4> <direction> <templateId>} - a sub point</li>
+ *     <li>{@code removepoint <1-20> checkpoint <1-4> <templateId>}</li>
+ *     <li>{@code end checkpoint <1-4> <templateId>} - the checkpoint's end (no direction)</li>
+ *     <li>{@code set attackersspawn <templateId> <1-4>} - the attackers' spawn for that checkpoint,
+ *         and the red concrete that walls them in there during setup</li>
+ *     <li>{@code clearbarriers checkpoint <1-4> <templateId>}</li>
+ *     <li>{@code tagparts|untagparts <templateId> <radius>} - tags the entities around the player
+ *         as payload parts (or untags them)</li>
+ *     <li>{@code preview <templateId> <1-4>} / {@code previewstop} - drives the template's payload
+ *         along a checkpoint and back</li>
+ *     <li>{@code show <templateId>}</li>
+ * </ul>
+ * Every point is stood on: the player's spot, centred on its block.
+ */
+public class PayloadTemplateSetup {
+
+    private static final List<String> ACTIONS = List.of("start", "addpoint", "removepoint", "end", "set",
+            "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "show");
+    private static final List<String> DIRECTIONS = Arrays.stream(PayloadDirection.values())
+            .map(d -> d.name().toLowerCase(Locale.ROOT)).toList();
+    private static final int BARRIER_STACK = 64;
+
+    private final Map<UUID, Preview> previews = new HashMap<>();
+
+    private record Preview(PayloadCart cart, BukkitTask task) {}
+
+    /**
+     * @param args the template command's arguments, {@code setpayload} first
+     */
+    public void onCommand(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            Messages.send(sender, "template.payload-usage");
+            return;
+        }
+
+        String action = args[1].toLowerCase(Locale.ROOT);
+        if (!ACTIONS.contains(action) && args.length >= 3 && args[2].equalsIgnoreCase("map")) {
+            toggleMap(sender, args[1]);
+            return;
+        }
+
+        switch (action) {
+            case "start" -> setStart(sender, args);
+            case "addpoint" -> addPoint(sender, args);
+            case "removepoint" -> removePoint(sender, args);
+            case "end" -> setEnd(sender, args);
+            case "set" -> setAttackersSpawn(sender, args);
+            case "clearbarriers" -> clearBarriers(sender, args);
+            case "tagparts" -> tagParts(sender, args, true);
+            case "untagparts" -> tagParts(sender, args, false);
+            case "preview" -> startPreview(sender, args);
+            case "previewstop" -> stopPreview(sender);
+            case "show" -> show(sender, args);
+            default -> Messages.send(sender, "template.payload-usage");
+        }
+    }
+
+    public List<String> onTabComplete(String[] args) {
+        String last = args[args.length - 1].toLowerCase(Locale.ROOT);
+        List<String> templates = new ArrayList<>(CashClashPlugin.getInstance().getArenaManager().getAllTemplates().keySet());
+        List<String> checkpoints = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_CHECKPOINTS).mapToObj(String::valueOf).toList();
+        List<String> subPoints = IntStream.rangeClosed(1, PayloadCheckpoint.MAX_SUB_POINTS).mapToObj(String::valueOf).toList();
+
+        List<String> options = List.of();
+        if (args.length == 2) {
+            options = new ArrayList<>(ACTIONS);
+            options.addAll(templates);
+        } else {
+            String action = args[1].toLowerCase(Locale.ROOT);
+            int i = args.length;
+            options = switch (action) {
+                case "start" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? DIRECTIONS : i == 6 ? templates : List.of();
+                case "addpoint" -> i == 3 ? subPoints : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
+                        : i == 6 ? DIRECTIONS : i == 7 ? templates : List.of();
+                case "removepoint" -> i == 3 ? subPoints : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
+                        : i == 6 ? templates : List.of();
+                case "end", "clearbarriers" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
+                case "set" -> i == 3 ? List.of("attackersspawn") : i == 4 ? templates : i == 5 ? checkpoints : List.of();
+                case "tagparts", "untagparts" -> i == 3 ? templates : i == 4 ? List.of("8", "16") : List.of();
+                case "preview" -> i == 3 ? templates : i == 4 ? checkpoints : List.of();
+                case "show" -> i == 3 ? templates : List.of();
+                default -> i == 3 ? List.of("map") : List.of();
+            };
+        }
+        return options.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(last)).toList();
+    }
+
+    // ==================== MAP ====================
+
+    private void toggleMap(CommandSender sender, String templateId) {
+        TemplateWorld tpl = template(sender, templateId);
+        if (tpl == null) return;
+
+        tpl.setPayloadMap(!tpl.isPayloadMap());
+        save(templateId);
+        Messages.send(sender, tpl.isPayloadMap() ? "template.payload-map-on" : "template.payload-map-off", "template_id", templateId);
+    }
+
+    // ==================== ROUTE ====================
+
+    private void setStart(CommandSender sender, String[] args) {
+        if (args.length < 6 || !args[2].equalsIgnoreCase("checkpoint")) {
+            Messages.send(sender, "template.payload-start-usage");
+            return;
+        }
+        Integer checkpoint = checkpoint(sender, args[3]);
+        PayloadDirection direction = direction(sender, args[4]);
+        if (checkpoint == null || direction == null) return;
+        Player player = playerIn(sender, args[5]);
+        if (player == null) return;
+
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(args[5]);
+        tpl.getPayloadCheckpoint(checkpoint).setStart(new PayloadPoint(standingSpot(player), direction));
+        save(args[5]);
+        Messages.send(player, "template.payload-start-set", "checkpoint", String.valueOf(checkpoint),
+                "direction", direction.getDisplayName(), "template_id", args[5]);
+    }
+
+    private void addPoint(CommandSender sender, String[] args) {
+        if (args.length < 7 || !args[3].equalsIgnoreCase("checkpoint")) {
+            Messages.send(sender, "template.payload-addpoint-usage");
+            return;
+        }
+        Integer number = subPoint(sender, args[2]);
+        Integer checkpoint = checkpoint(sender, args[4]);
+        PayloadDirection direction = direction(sender, args[5]);
+        if (number == null || checkpoint == null || direction == null) return;
+        Player player = playerIn(sender, args[6]);
+        if (player == null) return;
+
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(args[6]);
+        tpl.getPayloadCheckpoint(checkpoint).setSubPoint(number, new PayloadPoint(standingSpot(player), direction));
+        save(args[6]);
+        Messages.send(player, "template.payload-point-set", "point", String.valueOf(number),
+                "checkpoint", String.valueOf(checkpoint), "direction", direction.getDisplayName(), "template_id", args[6]);
+    }
+
+    private void removePoint(CommandSender sender, String[] args) {
+        if (args.length < 6 || !args[3].equalsIgnoreCase("checkpoint")) {
+            Messages.send(sender, "template.payload-removepoint-usage");
+            return;
+        }
+        Integer number = subPoint(sender, args[2]);
+        Integer checkpoint = checkpoint(sender, args[4]);
+        if (number == null || checkpoint == null) return;
+        TemplateWorld tpl = template(sender, args[5]);
+        if (tpl == null) return;
+
+        tpl.getPayloadCheckpoint(checkpoint).setSubPoint(number, null);
+        save(args[5]);
+        Messages.send(sender, "template.payload-point-removed", "point", String.valueOf(number),
+                "checkpoint", String.valueOf(checkpoint), "template_id", args[5]);
+    }
+
+    private void setEnd(CommandSender sender, String[] args) {
+        if (args.length < 5 || !args[2].equalsIgnoreCase("checkpoint")) {
+            Messages.send(sender, "template.payload-end-usage");
+            return;
+        }
+        Integer checkpoint = checkpoint(sender, args[3]);
+        if (checkpoint == null) return;
+        Player player = playerIn(sender, args[4]);
+        if (player == null) return;
+
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(args[4]);
+        tpl.getPayloadCheckpoint(checkpoint).setEnd(standingSpot(player));
+        save(args[4]);
+        Messages.send(player, "template.payload-end-set", "checkpoint", String.valueOf(checkpoint), "template_id", args[4]);
+    }
+
+    // ==================== ATTACKERS' SPAWN ====================
+
+    private void setAttackersSpawn(CommandSender sender, String[] args) {
+        if (args.length < 5 || !args[2].equalsIgnoreCase("attackersspawn")) {
+            Messages.send(sender, "template.payload-attackers-spawn-usage");
+            return;
+        }
+        Integer checkpoint = checkpoint(sender, args[4]);
+        if (checkpoint == null) return;
+        Player player = playerIn(sender, args[3]);
+        if (player == null) return;
+
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(args[3]);
+        Location spawn = player.getLocation().clone();
+        spawn.setWorld(tpl.getWorld());
+        tpl.getPayloadCheckpoint(checkpoint).setAttackerSpawn(spawn);
+        save(args[3]);
+
+        player.getInventory().addItem(barrierItem(checkpoint));
+        Messages.send(player, "template.payload-attackers-spawn-set", "checkpoint", String.valueOf(checkpoint), "template_id", args[3]);
+    }
+
+    /**
+     * The red concrete that walls the attackers in at a checkpoint's spawn: every block placed
+     * with it in the template is saved as that checkpoint's, and the stack never runs out.
+     */
+    public static ItemStack barrierItem(int checkpoint) {
+        ItemStack item = new ItemStack(Material.RED_CONCRETE, BARRIER_STACK);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage(
+                "template.payload-barrier-item", "checkpoint", String.valueOf(checkpoint))));
+        meta.getPersistentDataContainer().set(Keys.PAYLOAD_BARRIER, PersistentDataType.INTEGER, checkpoint);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private void clearBarriers(CommandSender sender, String[] args) {
+        if (args.length < 5 || !args[2].equalsIgnoreCase("checkpoint")) {
+            Messages.send(sender, "template.payload-clear-barriers-usage");
+            return;
+        }
+        Integer checkpoint = checkpoint(sender, args[3]);
+        if (checkpoint == null) return;
+        TemplateWorld tpl = template(sender, args[4]);
+        if (tpl == null) return;
+
+        PayloadCheckpoint cp = tpl.getPayloadCheckpoint(checkpoint);
+        int count = cp.getBarrierBlocks().size();
+        World world = tpl.getWorld();
+        if (world != null) {
+            cp.getBarrierBlocks().forEach(b -> {
+                if (world.getBlockAt(b.getBlockX(), b.getBlockY(), b.getBlockZ()).getType() == Material.RED_CONCRETE) {
+                    world.getBlockAt(b.getBlockX(), b.getBlockY(), b.getBlockZ()).setType(Material.AIR);
+                }
+            });
+        }
+        cp.clearBarrierBlocks();
+        save(args[4]);
+        Messages.send(sender, "template.payload-barriers-cleared", "count", String.valueOf(count),
+                "checkpoint", String.valueOf(checkpoint), "template_id", args[4]);
+    }
+
+    // ==================== PARTS ====================
+
+    private void tagParts(CommandSender sender, String[] args, boolean tag) {
+        if (args.length < 4) {
+            Messages.send(sender, "template.payload-tagparts-usage");
+            return;
+        }
+        Player player = playerIn(sender, args[2]);
+        if (player == null) return;
+        double radius;
+        try {
+            radius = Double.parseDouble(args[3]);
+        } catch (NumberFormatException e) {
+            Messages.send(player, "template.payload-tagparts-usage");
+            return;
+        }
+
+        String partTag = CashClashPlugin.getInstance().getConfigManager().getPayloadPartTag();
+        int count = 0;
+        for (Entity entity : player.getNearbyEntities(radius, radius, radius)) {
+            if (entity instanceof Player) continue;
+            boolean changed = tag ? entity.addScoreboardTag(partTag) : entity.removeScoreboardTag(partTag);
+            if (changed) count++;
+        }
+        player.getWorld().save();
+        Messages.send(player, tag ? "template.payload-parts-tagged" : "template.payload-parts-untagged",
+                "count", String.valueOf(count), "tag", partTag);
+    }
+
+    // ==================== PREVIEW ====================
+
+    private void startPreview(CommandSender sender, String[] args) {
+        if (args.length < 4) {
+            Messages.send(sender, "template.payload-preview-usage");
+            return;
+        }
+        Player player = playerIn(sender, args[2]);
+        if (player == null) return;
+        Integer checkpoint = checkpoint(player, args[3]);
+        if (checkpoint == null) return;
+
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(args[2]);
+        PayloadPoint origin = tpl.getPayloadCheckpoint(1).getStart();
+        PayloadCheckpoint cp = tpl.getPayloadCheckpoint(checkpoint);
+        if (origin == null || origin.direction() == null || !cp.isComplete()) {
+            Messages.send(player, "template.payload-preview-incomplete", "checkpoint", String.valueOf(checkpoint));
+            return;
+        }
+
+        ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+        PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
+                config.getPayloadPartTag(), config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(),
+                false, config.getPayloadDisplayTeleportTicks());
+        if (cart.isEmpty()) {
+            Messages.send(player, "template.payload-no-parts", "tag", config.getPayloadPartTag());
+            return;
+        }
+
+        stopPreview(player);
+        PayloadPath path = new PayloadPath(cp.getRoute());
+        cart.place(path.positionAt(0), path.yawAt(0));
+        double step = config.getPayloadBaseSpeed() / 20.0;
+        double turn = config.getPayloadTurnDegreesPerSecond() / 20.0;
+        double[] distance = {0};
+        UUID uuid = player.getUniqueId();
+
+        BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
+            distance[0] = Math.min(path.length(), distance[0] + step);
+            cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
+            cart.pushOut(tpl.getWorld().getPlayers());
+            if (distance[0] >= path.length()) finishPreview(uuid);
+        }, 1L, 1L);
+        previews.put(uuid, new Preview(cart, task));
+        Messages.send(player, "template.payload-preview-started", "checkpoint", String.valueOf(checkpoint),
+                "parts", String.valueOf(cart.getPartCount()), "collision", String.valueOf(cart.getCollisionPartCount()));
+    }
+
+    private void finishPreview(UUID uuid) {
+        Preview preview = previews.remove(uuid);
+        if (preview == null) return;
+        preview.task().cancel();
+        preview.cart().returnToOrigin();
+    }
+
+    private void stopPreview(CommandSender sender) {
+        if (!(sender instanceof Player player)) return;
+        if (!previews.containsKey(player.getUniqueId())) return;
+        finishPreview(player.getUniqueId());
+        Messages.send(player, "template.payload-preview-stopped");
+    }
+
+    // ==================== SHOW ====================
+
+    private void show(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            Messages.send(sender, "template.payload-show-usage");
+            return;
+        }
+        TemplateWorld tpl = template(sender, args[2]);
+        if (tpl == null) return;
+
+        Messages.send(sender, "template.payload-show-title", "template_id", args[2],
+                "map", tpl.isPayloadMap() ? "yes" : "no");
+        for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) {
+            PayloadCheckpoint cp = tpl.getPayloadCheckpoint(c);
+            PayloadPoint start = cp.getStart();
+            Messages.send(sender, "template.payload-show-checkpoint", "checkpoint", String.valueOf(c),
+                    "start", start != null ? formatLoc(start.location()) + " " + start.direction().getDisplayName() : "unset",
+                    "points", String.valueOf(cp.getSubPoints().size()),
+                    "end", formatLoc(cp.getEnd()),
+                    "spawn", formatLoc(cp.getAttackerSpawn()),
+                    "barriers", String.valueOf(cp.getBarrierBlocks().size()));
+        }
+
+        PayloadPoint origin = tpl.getPayloadCheckpoint(1).getStart();
+        if (tpl.getWorld() != null && origin != null && origin.direction() != null) {
+            ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+            PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
+                    config.getPayloadPartTag(), config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(),
+                    false, config.getPayloadDisplayTeleportTicks());
+            Messages.send(sender, "template.payload-show-parts", "parts", String.valueOf(cart.getPartCount()),
+                    "collision", String.valueOf(cart.getCollisionPartCount()));
+        }
+    }
+
+    // ==================== HELPERS ====================
+
+    private static TemplateWorld template(CommandSender sender, String templateId) {
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
+        if (tpl == null) Messages.send(sender, "template.not-found", "template_id", templateId);
+        return tpl;
+    }
+
+    /**
+     * The sender as a player standing in the template's world, or null after saying why not.
+     */
+    private static Player playerIn(CommandSender sender, String templateId) {
+        if (!(sender instanceof Player player)) {
+            Messages.send(sender, "command.only-players");
+            return null;
+        }
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
+        if (tpl == null || tpl.getWorld() == null) {
+            Messages.send(player, "template.not-found-or-not-loaded", "template_id", templateId);
+            return null;
+        }
+        if (!player.getWorld().equals(tpl.getWorld())) {
+            Messages.send(player, "template.player-not-in-template-with-id", "template_id", templateId);
+            return null;
+        }
+        return player;
+    }
+
+    private static Integer checkpoint(CommandSender sender, String arg) {
+        Integer number = parseInRange(arg, TemplateWorld.PAYLOAD_CHECKPOINTS);
+        if (number == null) Messages.send(sender, "template.payload-invalid-checkpoint");
+        return number;
+    }
+
+    private static Integer subPoint(CommandSender sender, String arg) {
+        Integer number = parseInRange(arg, PayloadCheckpoint.MAX_SUB_POINTS);
+        if (number == null) Messages.send(sender, "template.payload-invalid-point", "max", String.valueOf(PayloadCheckpoint.MAX_SUB_POINTS));
+        return number;
+    }
+
+    private static PayloadDirection direction(CommandSender sender, String arg) {
+        PayloadDirection direction = PayloadDirection.parse(arg);
+        if (direction == null) Messages.send(sender, "template.payload-invalid-direction");
+        return direction;
+    }
+
+    private static Integer parseInRange(String arg, int max) {
+        try {
+            int number = Integer.parseInt(arg);
+            return number >= 1 && number <= max ? number : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Where the player stands, centred on their block so points lined up by eye line up exactly.
+     */
+    private static Location standingSpot(Player player) {
+        Location loc = player.getLocation();
+        return new Location(loc.getWorld(), loc.getBlockX() + 0.5, loc.getY(), loc.getBlockZ() + 0.5);
+    }
+
+    private static void save(String templateId) {
+        ArenaManager arenaManager = CashClashPlugin.getInstance().getArenaManager();
+        arenaManager.saveTemplate(templateId);
+    }
+
+    private static String formatLoc(Location l) {
+        if (l == null) return "unset";
+        return "[" + Math.round(l.getX()) + ", " + Math.round(l.getY()) + ", " + Math.round(l.getZ()) + "]";
+    }
+}

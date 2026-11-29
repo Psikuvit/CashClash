@@ -1,16 +1,20 @@
 package me.psikuvit.cashClash.manager.game;
 
+import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
 import me.psikuvit.cashClash.gamemode.impl.KillConfirmGamemode;
+import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -32,6 +36,7 @@ public class GamemodeManager implements Shutdownable {
         registry.put(GamemodeType.PROTECT_THE_PRESIDENT, ProtectThePresidentGamemode::new);
         registry.put(GamemodeType.CAPTURE_THE_FLAG, CaptureTheFlagGamemode::new);
         registry.put(GamemodeType.KILL_CONFIRM, KillConfirmGamemode::new);
+        registry.put(GamemodeType.PAYLOAD, PayloadGamemode::new);
     }
 
     /**
@@ -42,13 +47,19 @@ public class GamemodeManager implements Shutdownable {
     }
 
     /**
-     * Create and select a random gamemode for a session
+     * Create and select the session's gamemode: Payload on a payload map, whatever was asked for
+     * otherwise, or a random one. A gamemode with maps of its own is never picked for another map.
      */
     public Gamemode selectGamemode(GameSession session) {
+        TemplateWorld template = session.getArenaTemplate();
+        boolean payloadMap = template != null && template.isPayloadMap();
+        GamemodeType requested = nextGamemode.remove(session.getSessionId());
+
         Gamemode gamemode;
-        if (nextGamemode.containsKey(session.getSessionId())) {
-            GamemodeType type = nextGamemode.remove(session.getSessionId());
-            gamemode = createGamemode(session, type);
+        if (payloadMap) {
+            gamemode = createGamemode(session, GamemodeType.PAYLOAD);
+        } else if (requested != null && !requested.needsOwnMap()) {
+            gamemode = createGamemode(session, requested);
         } else {
             gamemode = createRandomGamemode(session);
         }
@@ -87,8 +98,8 @@ public class GamemodeManager implements Shutdownable {
      * Create a random gamemode
      */
     private Gamemode createRandomGamemode(GameSession session) {
-        GamemodeType[] types = GamemodeType.values();
-        GamemodeType selected = types[random.nextInt(types.length)];
+        List<GamemodeType> types = Arrays.stream(GamemodeType.values()).filter(type -> !type.needsOwnMap()).toList();
+        GamemodeType selected = types.get(random.nextInt(types.size()));
 
         return createGamemode(session, selected);
     }

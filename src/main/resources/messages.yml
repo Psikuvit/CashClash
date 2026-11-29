@@ -426,6 +426,31 @@ messages:
     sudden-death-timer-start: "<yellow>The game has entered sudden death! Money bonuses have been replaced with an extra heart that lasts for 45 seconds. Whoever has the most points by the end of 3 minutes wins!</yellow>"
     sudden-death-tied-restart: "<gold>Sudden death is tied! A new 3-minute point race begins now.</gold>"
 
+  gamemode-payload:
+    game-started: "<dark_purple>Payload has been selected as the gamemode!</dark_purple>"
+    round-start-message: "<dark_purple>Payload Round!</dark_purple>"
+    objective: "Push the payload"
+    # Round 1's buy phase, to each side
+    buy-phase-attackers: "<yellow>Push the payload to the end of the map to win!</yellow>"
+    buy-phase-defenders: "<yellow>Stop the payload from getting to the end of the map to win!</yellow>"
+    setup-started-attackers: "<yellow>The defenders have {seconds}s to set up before you're released!</yellow>"
+    setup-started-defenders: "<yellow>You have {seconds}s to set up before the attackers are released!</yellow>"
+    setup-countdown: "<yellow>Attackers released in {seconds}...</yellow>"
+    attackers-released: "<dark_purple><bold>The attackers have been released!</bold></dark_purple>"
+    checkpoint-reached: "<green><bold>The attackers pushed the payload to checkpoint {checkpoint}!</bold></green>"
+    checkpoint-defended: "<aqua><bold>The defenders stopped the payload before checkpoint {checkpoint}!</bold></aqua>"
+    overtime-started: "<dark_purple><bold>OVERTIME!</bold></dark_purple> <yellow>The payload must always have attackers on it!</yellow>"
+    # Boss bar titles. The bar itself is always purple; {arrows} is one arrow per attacker on it.
+    bar-forward: "<green>PAYLOAD MOVING {arrows}</green>"
+    bar-arrow: "→"
+    bar-backward: "<yellow>← PAYLOAD MOVING</yellow>"
+    bar-contested: "<red>PAYLOAD CONTESTED!</red>"
+    bar-stopped: "<white>PAYLOAD STOPPED!</white>"
+    # The scoreboard's timer label ({payload_time_label}) and overtime's time
+    time-label: "Time"
+    overtime-label: "Overtime"
+    overtime-time: "{seconds}s"
+
   # ============================================
   # PARTY INFO MESSAGES
   # ============================================
@@ -438,7 +463,7 @@ messages:
   guide-book:
     given: "<green>Here's the {gamemode} guide book.</green>"
     dropped: "<gray>Guide book thrown away - <yellow>/guidebook</yellow> gets it back.</gray>"
-    usage: "<red>Usage: /guidebook <ctf|kc|ptp> (or just /guidebook during a game)</red>"
+    usage: "<red>Usage: /guidebook <ctf|kc|ptp|payload> (or just /guidebook during a game)</red>"
 
   # ============================================
   # LOBBY & MANNEQUIN MESSAGES
@@ -616,6 +641,7 @@ messages:
     spawnline-current: "<yellow>Spawn lines are drawn at particle density {density}.</yellow>"
     spawnline-set: "<green>Spawn lines on every map are now drawn at particle density {density}.</green>"
     next-gamemode-set: "<green>The queue's next game will be <yellow>{gamemode}</yellow>.</green>"
+    payload-no-map: "<red>No ready arena has a payload map. Set one up with <yellow>/cc template setpayload <templateId> map</yellow>.</red>"
     next-map-set: "<green>The queue's next game will be played on <yellow>{template}</yellow>.</green>"
     pickmap-usage: "<red>Usage: /cc pickmap <template></red>"
     pickmythic-usage: "<red>Usage: /cc pickmythic <mythic> (once per mythic), or /cc pickmythic clear</red>"
@@ -629,7 +655,7 @@ messages:
   # TEMPLATE WORLD MESSAGES
   # ============================================
   template:
-    main-usage: "<red>Usage: /cc template <register|set|setspawn|list|tp|show|removevillager|resetborder|resetspawnlines> ...</red>"
+    main-usage: "<red>Usage: /cc template <register|set|setspawn|list|tp|show|removevillager|resetborder|resetspawnlines|setpayload> ...</red>"
     register-usage: "<red>Usage: /cc template register <templateId> <worldName></red>"
     register-success: "<green>Registered template '{template_id}' to world '{world_name}'</green>"
     register-failed: "<red>Failed to register template. Check world name and server logs.</red>"
@@ -697,7 +723,7 @@ messages:
     not-found: "<red>Template not found: {template_id}</red>"
     not-found-or-not-loaded: "<red>Template not found or world not loaded: {template_id}</red>"
     world-not-loaded: "<red>Template world is not loaded: {template_id}</red>"
-    invalid-action: "<red>Unknown template action. Use register, set, setspawn, list, tp, show, removevillager or resetborder.</red>"
+    invalid-action: "<red>Unknown template action. Use register, set, setspawn, list, tp, show, removevillager, resetborder or setpayload.</red>"
     invalid-spawn-type: "<red>Unknown spawn type: {spawn_type}</red>"
     invalid-shop-team: "<red>Invalid shop team. Use teamRed or teamBlue.</red>"
     invalid-set-args: "<red>Usage: /cc template set <templateId> <spectator|teamRed|teamBlue|shop|villager> [index/team]</red>"
@@ -710,6 +736,39 @@ messages:
     set-spawn-index-usage: "<gold>Usage: /cc template set <templateId> {spawn_type} <1|2|3|4></gold>"
     set-shop-red-success: "<green>Set shop spawn for team Red on template '{template_id}'</green>"
     set-shop-blue-success: "<green>Set shop spawn for team Blue on template '{template_id}'</green>"
+    # Payload setup (/cc template setpayload)
+    payload-usage: "<red>Usage: /cc template setpayload <templateId> map, or setpayload start|addpoint|removepoint|end|set attackersspawn|clearbarriers|tagparts|untagparts|preview|previewstop|show ...</red>"
+    payload-map-on: "<green>'{template_id}' is now a payload map - only Payload plays on it.</green>"
+    payload-map-off: "<green>'{template_id}' is no longer a payload map.</green>"
+    payload-start-usage: "<red>Usage: /cc template setpayload start checkpoint <1-4> <direction> <templateId> (stand where it starts)</red>"
+    payload-start-set: "<green>Checkpoint {checkpoint} starts here, facing {direction}, on '{template_id}'.</green>"
+    payload-addpoint-usage: "<red>Usage: /cc template setpayload addpoint <1-20> checkpoint <1-4> <direction> <templateId> (stand on the point)</red>"
+    payload-point-set: "<green>Sub point {point} of checkpoint {checkpoint} is here, facing {direction}, on '{template_id}'.</green>"
+    payload-removepoint-usage: "<red>Usage: /cc template setpayload removepoint <1-20> checkpoint <1-4> <templateId></red>"
+    payload-point-removed: "<green>Removed sub point {point} of checkpoint {checkpoint} on '{template_id}'.</green>"
+    payload-end-usage: "<red>Usage: /cc template setpayload end checkpoint <1-4> <templateId> (stand where it ends)</red>"
+    payload-end-set: "<green>Checkpoint {checkpoint} ends here on '{template_id}'.</green>"
+    payload-attackers-spawn-usage: "<red>Usage: /cc template setpayload set attackersspawn <templateId> <1-4> (stand where the attackers spawn)</red>"
+    payload-attackers-spawn-set: "<green>The attackers spawn here while pushing to checkpoint {checkpoint} on '{template_id}'.</green> <gray>Wall the spawn in with the red concrete - it's up during the defenders' setup time only.</gray>"
+    payload-barrier-item: "<red><bold>Checkpoint {checkpoint} Spawn Wall</bold></red>"
+    payload-barrier-outside-template: "<red>Spawn wall concrete only goes in a template world.</red>"
+    payload-clear-barriers-usage: "<red>Usage: /cc template setpayload clearbarriers checkpoint <1-4> <templateId></red>"
+    payload-barriers-cleared: "<green>Removed {count} spawn wall block(s) of checkpoint {checkpoint} on '{template_id}'.</green>"
+    payload-tagparts-usage: "<red>Usage: /cc template setpayload tagparts|untagparts <templateId> <radius></red>"
+    payload-parts-tagged: "<green>Tagged {count} entit(y/ies) around you as payload parts ('{tag}'). The template world was saved.</green>"
+    payload-parts-untagged: "<green>Untagged {count} payload part(s) around you ('{tag}'). The template world was saved.</green>"
+    payload-no-parts: "<red>No payload parts ('{tag}') around checkpoint 1's start.</red>"
+    payload-preview-usage: "<red>Usage: /cc template setpayload preview <templateId> <1-4></red>"
+    payload-preview-incomplete: "<red>Checkpoint 1 needs a start, and checkpoint {checkpoint} a start and an end, before a preview.</red>"
+    payload-preview-started: "<green>Driving the payload ({parts} part(s), {collision} collision) along checkpoint {checkpoint}.</green> <gray>It goes back where it was built at the end, or on /cc template setpayload previewstop.</gray>"
+    payload-preview-stopped: "<green>Preview stopped - the payload is back where it was built.</green>"
+    payload-show-usage: "<red>Usage: /cc template setpayload show <templateId></red>"
+    payload-show-title: "<gold>=== Payload: {template_id} ===</gold> <gray>(payload map: {map})</gray>"
+    payload-show-checkpoint: "<yellow>Checkpoint {checkpoint}:</yellow> start {start}, {points} sub point(s), end {end}<newline>  <gray>attackers' spawn {spawn}, {barriers} wall block(s)</gray>"
+    payload-show-parts: "<yellow>Parts:</yellow> {parts} ({collision} collision)"
+    payload-invalid-checkpoint: "<red>The checkpoint must be 1, 2, 3 or 4.</red>"
+    payload-invalid-point: "<red>The sub point must be from 1 to {max}.</red>"
+    payload-invalid-direction: "<red>The direction must be north, northeast, east, southeast, south, southwest, west or northwest.</red>"
 
   # ============================================
   # SPAWN NPC MESSAGES

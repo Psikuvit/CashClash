@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.manager.lobby;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.arena.Arena;
 import me.psikuvit.cashClash.arena.ArenaManager;
+import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.game.GameSession;
@@ -200,6 +201,36 @@ public class QueueManager implements Shutdownable, Listener {
      */
     public void setNextGamemode(GamemodeType type) {
         nextGamemode = type;
+        if (reservedSession == null) return;
+
+        Arena reserved = arenaManager.getArena(reservedSession.getArenaNumber());
+        if (reserved != null && suitsNextGamemode(reserved)) return;
+
+        reservedSession.discard();
+        reservedSession = null;
+        reserveMap();
+    }
+
+    /**
+     * Whether a ready arena could play {@code type} - a payload map for Payload, any other map
+     * for the rest.
+     */
+    public boolean hasReadyArenaFor(GamemodeType type) {
+        return arenaManager.getAllArenas().values().stream()
+                .anyMatch(arena -> arena.isReady() && isPayloadMap(arena) == type.needsOwnMap());
+    }
+
+    /**
+     * Whether the arena's map can play the gamemode the queue's next game was set to: payload
+     * maps only play Payload, and Payload only plays on them.
+     */
+    private boolean suitsNextGamemode(Arena arena) {
+        return nextGamemode == null || isPayloadMap(arena) == nextGamemode.needsOwnMap();
+    }
+
+    private boolean isPayloadMap(Arena arena) {
+        TemplateWorld template = arena.getTemplateId() != null ? arenaManager.getTemplate(arena.getTemplateId()) : null;
+        return template != null && template.isPayloadMap();
     }
 
     /**
@@ -406,6 +437,7 @@ public class QueueManager implements Shutdownable, Listener {
         for (Map.Entry<Integer, Arena> entry : arenaManager.getAllArenas().entrySet()) {
             Arena arena = entry.getValue();
             if (nextMapTemplate != null && !nextMapTemplate.equals(arena.getTemplateId())) continue;
+            if (nextMapTemplate == null && !suitsNextGamemode(arena)) continue;
             if (arena.isReady() && gameManager.getSessionForArena(entry.getKey()) == null) {
                 free.add(entry.getKey());
             }

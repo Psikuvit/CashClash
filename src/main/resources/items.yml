@@ -643,6 +643,15 @@ guide-books:
       - "<bold>Protect the President</bold><newline><newline>Each team has a president. Kill the enemy president twice to win the round."
       - "<bold>Presidents</bold><newline><newline>The president picks a buff at the start of each round and glows for everyone once combat is underway."
       - "<bold>Winning</bold><newline><newline>More president kills when time runs out wins the round. A level score goes to Final Stand: one life, next president kill wins."
+  payload:
+    name: "<dark_purple><bold>Guide: Payload</bold></dark_purple>"
+    title: "Payload"
+    pages:
+      - "<bold>Payload</bold><newline><newline>Red attacks, blue defends. Attackers push the payload from checkpoint to checkpoint - blue stops them."
+      - "<bold>Pushing</bold><newline><newline>Stand on the payload to push it; more attackers push faster. A defender on it stops it. Left alone too long, it rolls back."
+      - "<bold>Rounds</bold><newline><newline>Defenders get time to set up while the attackers wait in spawn. Reach the checkpoint to win the round - run out the clock to defend it."
+      - "<bold>Overtime</bold><newline><newline>Time runs out with an attacker on it: overtime. It ends the moment the payload's left alone for too long."
+      - "<bold>Winning</bold><newline><newline>Attackers win by reaching all 4 checkpoints. Defenders win by stopping the payload 4 times."
 
 # ============================================
 # LOBBY ITEMS

@@ -39,7 +39,11 @@ public class EconomyManager {
      * configured round it's the last pool again.
      */
     public static long getRoundPool(GameSession session) {
-        return CashClashPlugin.getInstance().getConfigManager().getRoundPool(getEconomyRound(session));
+        return CashClashPlugin.getInstance().getConfigManager().getRoundPool(getEconomyRound(session), gamemodeKey(session));
+    }
+
+    private static String gamemodeKey(GameSession session) {
+        return session.getGamemode() != null ? session.getGamemode().getType().getConfigKey() : null;
     }
 
     /**
@@ -47,7 +51,7 @@ public class EconomyManager {
      * and any extra rounds after it, that's the last pool again.
      */
     private static long getNextRoundPool(GameSession session) {
-        return CashClashPlugin.getInstance().getConfigManager().getRoundPool(getEconomyRound(session) + 1);
+        return CashClashPlugin.getInstance().getConfigManager().getRoundPool(getEconomyRound(session) + 1, gamemodeKey(session));
     }
 
     private static long standardShare(long pool) {

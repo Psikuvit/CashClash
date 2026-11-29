@@ -67,6 +67,8 @@ public class CommonGamePlaceholderProvider implements PlaceholderProvider {
         // CTF captures
         SUPPORTED_PLACEHOLDERS.add("teamRed_captures");
         SUPPORTED_PLACEHOLDERS.add("teamBlue_captures");
+        SUPPORTED_PLACEHOLDERS.add("teamRed_wins");
+        SUPPORTED_PLACEHOLDERS.add("teamBlue_wins");
 
         // Sudden death heart timer
         SUPPORTED_PLACEHOLDERS.add("player_heart_timer");
@@ -133,8 +135,8 @@ public class CommonGamePlaceholderProvider implements PlaceholderProvider {
             }
 
             // CTF captures
-            case "teamRed_captures" -> String.valueOf(session.getRoundWins(1));
-            case "teamBlue_captures" -> String.valueOf(session.getRoundWins(2));
+            case "teamRed_captures", "teamRed_wins" -> String.valueOf(session.getRoundWins(1));
+            case "teamBlue_captures", "teamBlue_wins" -> String.valueOf(session.getRoundWins(2));
 
             // Sudden death extra heart is permanent (see SuddenDeathManager) - just an indicator now.
             case "player_heart_timer" -> {

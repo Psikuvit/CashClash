@@ -1,0 +1,575 @@
+package me.psikuvit.cashClash.gamemode.impl;
+
+import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.arena.PayloadCheckpoint;
+import me.psikuvit.cashClash.arena.PayloadPoint;
+import me.psikuvit.cashClash.arena.TemplateWorld;
+import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.config.MessagesConfig;
+import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.game.GameState;
+import me.psikuvit.cashClash.gamemode.FinalStandManager;
+import me.psikuvit.cashClash.gamemode.Gamemode;
+import me.psikuvit.cashClash.gamemode.GamemodeType;
+import me.psikuvit.cashClash.gamemode.SuddenDeathManager;
+import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.util.FormatUtils;
+import me.psikuvit.cashClash.util.LocationUtils;
+import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadCart;
+import me.psikuvit.cashClash.util.game.payload.PayloadPath;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BlockVector;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Payload: red attacks and blue defends for the whole game. Each round the attackers push the
+ * payload along the current checkpoint's route; getting it to the end wins them the round and
+ * moves the next round on to the next checkpoint, and the defenders win the round by running the
+ * timer out. First to 4 - the attackers by finishing the whole route, the defenders by stopping
+ * it 4 times.
+ * <p>
+ * Every combat phase opens with the defenders' setup time: the attackers are walled into their
+ * spawn by the checkpoint's red concrete and the round's timer waits. The payload moves forward
+ * while attackers alone are on it, holds while it's contested, and rolls back after
+ * {@code rollback-delay-seconds} with no attacker on it. A timer that runs out with an attacker
+ * on the payload goes to overtime instead. There's no Final Stand, sudden death or bonus of its
+ * own - its money comes from its own round pools ({@code economy.gamemode-round-pools.payload}).
+ */
+public class PayloadGamemode extends Gamemode {
+
+    public static final int ATTACKERS = 1;
+    public static final int DEFENDERS = 2;
+
+    private enum CartState { FORWARD, BACKWARD, CONTESTED, STOPPED }
+
+    private final ConfigManager config;
+    private final MessagesConfig messages;
+    private final SuddenDeathManager suddenDeathManager;
+    private final TemplateWorld template;
+    private final World world;
+    private final BossBar bossBar;
+    private final Set<UUID> barViewers = new HashSet<>();
+
+    private PayloadCart cart;
+    private PayloadPath path;
+    private int checkpoint = 1;
+    private double distance;
+    private CartState cartState = CartState.STOPPED;
+    private int attackersOnCart;
+    private int ticksWithoutAttackers;
+
+    private int setupRemaining;
+    private boolean released;
+    private boolean overtime;
+    private int overtimeStartTick;
+    private double overtimeRemaining;
+
+    private BukkitTask tickTask;
+    private BukkitTask setupTask;
+    private int ticks;
+
+    public PayloadGamemode(GameSession session) {
+        super(session, GamemodeType.PAYLOAD);
+        CashClashPlugin plugin = CashClashPlugin.getInstance();
+        this.config = plugin.getConfigManager();
+        this.messages = plugin.getMessagesConfig();
+        this.suddenDeathManager = new SuddenDeathManager(session, this);
+        this.template = session.getArenaTemplate();
+        this.world = session.getGameWorld();
+        this.bossBar = BossBar.bossBar(Component.empty(), 0f, BossBar.Color.PURPLE, BossBar.Overlay.PROGRESS);
+
+        if (template != null && world != null) {
+            for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) setBarriers(c, false);
+            keepRouteLoaded();
+        }
+    }
+
+    // ========= LIFECYCLE =========
+
+    @Override
+    public void onGameStart() {
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.game-started");
+        Messages.broadcast(session.getTeamRed().getPlayers(), "gamemode-payload.buy-phase-attackers");
+        Messages.broadcast(session.getTeamBlue().getPlayers(), "gamemode-payload.buy-phase-defenders");
+
+        findCart();
+        startRoute(1);
+        tickTask = SchedulerUtils.runTaskTimer(this::tick, 1L, 1L);
+    }
+
+    @Override
+    public void onCombatPhaseStart() {
+        if (cart == null || cart.isEmpty()) findCart();
+        released = false;
+        overtime = false;
+        ticksWithoutAttackers = 0;
+        cartState = CartState.STOPPED;
+
+        setupRemaining = config.getPayloadSetupSeconds();
+        if (setupRemaining <= 0) {
+            release();
+            return;
+        }
+
+        setBarriers(checkpoint, true);
+        Messages.broadcast(session.getTeamRed().getPlayers(), "gamemode-payload.setup-started-attackers",
+                "seconds", String.valueOf(setupRemaining));
+        Messages.broadcast(session.getTeamBlue().getPlayers(), "gamemode-payload.setup-started-defenders",
+                "seconds", String.valueOf(setupRemaining));
+
+        int warningSeconds = config.getPhaseCountdownWarningSeconds();
+        setupTask = SchedulerUtils.runTaskTimer(() -> {
+            setupRemaining--;
+            if (setupRemaining <= 0) {
+                release();
+            } else if (setupRemaining <= warningSeconds) {
+                SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 2.0f);
+                Messages.broadcast(session.getPlayers(), "gamemode-payload.setup-countdown",
+                        "seconds", String.valueOf(setupRemaining));
+            }
+        }, 20L, 20L);
+    }
+
+    /**
+     * The end of the defenders' setup time: the walls come down and the round's timer starts.
+     */
+    private void release() {
+        cancel(setupTask);
+        setupTask = null;
+        setupRemaining = 0;
+        released = true;
+        setBarriers(checkpoint, false);
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.attackers-released");
+        SoundUtils.playTo(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0, config.getRoundStartHornVolume(), 1.0f);
+    }
+
+    /**
+     * The next round's buy phase is starting: the payload goes to the start of the checkpoint
+     * the attackers are on - the next one if they took the last, the same one if they didn't.
+     */
+    @Override
+    public void onRoundEnd() {
+        cancel(setupTask);
+        setupTask = null;
+        setBarriers(checkpoint, false);
+        released = false;
+        overtime = false;
+        hideBar();
+        resetRoundResult();
+
+        int next = Math.min(TemplateWorld.PAYLOAD_CHECKPOINTS, session.getRoundWins(ATTACKERS) + 1);
+        startRoute(next);
+    }
+
+    @Override
+    public void onGameEnd() {
+        cancel(setupTask);
+        setupTask = null;
+        hideBar();
+    }
+
+    @Override
+    public void cleanup() {
+        cancel(tickTask);
+        tickTask = null;
+        cancel(setupTask);
+        setupTask = null;
+        hideBar();
+        suddenDeathManager.cleanup();
+    }
+
+    @Override
+    public void onPlayerDeath(Player victim, Player killer) {
+    }
+
+    @Override
+    public void onPlayerSpawn(Player player) {
+    }
+
+    // ========= ROUND RESULT =========
+
+    @Override
+    public boolean checkGameWinner() {
+        return getRecordedRoundWinner() != 0 || isRoundDraw();
+    }
+
+    @Override
+    public int getWinningTeam() {
+        return getRecordedRoundWinner();
+    }
+
+    @Override
+    public int getLeadingTeam() {
+        return 0;
+    }
+
+    @Override
+    public int getCombatPhaseDuration(int round) {
+        return config.getPayloadRoundDuration(round);
+    }
+
+    @Override
+    public boolean holdsRoundTimer() {
+        return !released || overtime;
+    }
+
+    /**
+     * The timer ran out: an attacker on the payload sends the round to overtime, otherwise the
+     * defenders have stopped it.
+     */
+    @Override
+    public boolean onRoundTimerExpired() {
+        if (cart != null && countOnCart(session.getTeamRed().getPlayers()) > 0) {
+            startOvertime();
+        } else {
+            defendersWin();
+        }
+        return true;
+    }
+
+    private void startOvertime() {
+        overtime = true;
+        overtimeStartTick = Bukkit.getCurrentTick();
+        overtimeRemaining = config.getPayloadOvertimeSeconds();
+        SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.0f, 1.0f);
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.overtime-started");
+    }
+
+    private void attackersWin() {
+        if (getRecordedRoundWinner() != 0) return;
+        recordRoundWin(ATTACKERS);
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.checkpoint-reached", "checkpoint", String.valueOf(checkpoint));
+    }
+
+    private void defendersWin() {
+        if (getRecordedRoundWinner() != 0) return;
+        recordRoundWin(DEFENDERS);
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.checkpoint-defended", "checkpoint", String.valueOf(checkpoint));
+    }
+
+    // ========= THE PAYLOAD =========
+
+    private void tick() {
+        ticks++;
+        if (cart == null || cart.isEmpty()) {
+            if (ticks % 20 == 0) findCart();
+            if (cart == null || cart.isEmpty()) return;
+        }
+
+        if (session.getState() != GameState.COMBAT) {
+            hideBar();
+            return;
+        }
+
+        List<Player> online = onlinePlayers();
+        cart.pushOut(online);
+
+        if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
+            updateBar(online);
+            return;
+        }
+
+        if (!released) {
+            cartState = CartState.STOPPED;
+            attackersOnCart = 0;
+        } else {
+            moveCart();
+            if (overtime) tickOvertime();
+        }
+        updateBar(online);
+    }
+
+    private void moveCart() {
+        int attackers = countOnCart(session.getTeamRed().getPlayers());
+        int defenders = countOnCart(session.getTeamBlue().getPlayers());
+        attackersOnCart = attackers;
+
+        if (attackers > 0) {
+            ticksWithoutAttackers = 0;
+            if (defenders > 0) {
+                cartState = CartState.CONTESTED;
+            } else {
+                cartState = CartState.FORWARD;
+                double speed = config.getPayloadBaseSpeed()
+                        * (1 + config.getPayloadExtraAttackerSpeedPercent() / 100.0 * (attackers - 1));
+                distance = Math.min(path.length(), distance + speed / 20.0);
+            }
+        } else {
+            ticksWithoutAttackers++;
+            if (ticksWithoutAttackers >= config.getPayloadRollbackDelaySeconds() * 20 && distance > 0) {
+                cartState = CartState.BACKWARD;
+                distance = Math.max(0, distance - config.getPayloadRollbackSpeed() / 20.0);
+            } else {
+                cartState = CartState.STOPPED;
+            }
+        }
+
+        cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0);
+        if (distance >= path.length()) {
+            cartState = CartState.STOPPED;
+            attackersWin();
+        }
+    }
+
+    /**
+     * Overtime's clock: back to full whenever an attacker is on the payload, otherwise counting
+     * down - from {@code overtime.seconds} in that many seconds at first, a second quicker every
+     * {@code speedup-interval-seconds} since overtime began, never quicker than
+     * {@code minimum-seconds}. Hitting 0 gives the defenders the round.
+     */
+    private void tickOvertime() {
+        double full = config.getPayloadOvertimeSeconds();
+        if (attackersOnCart > 0) {
+            overtimeRemaining = full;
+            return;
+        }
+
+        int interval = Math.max(1, config.getPayloadOvertimeSpeedupIntervalSeconds());
+        double elapsedSeconds = Math.min(config.getPayloadOvertimeSpeedupCapSeconds(),
+                (Bukkit.getCurrentTick() - overtimeStartTick) / 20.0);
+        double realSeconds = Math.max(config.getPayloadOvertimeMinimumSeconds(), full - Math.floor(elapsedSeconds / interval));
+        overtimeRemaining -= full / (realSeconds * 20.0);
+        if (overtimeRemaining <= 0) {
+            overtimeRemaining = 0;
+            defendersWin();
+        }
+    }
+
+    private int countOnCart(Iterable<UUID> team) {
+        int count = 0;
+        double range = config.getPayloadPushRange();
+        double fallback = config.getPayloadNoCollisionPushRadius();
+        for (UUID uuid : team) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null || !player.isOnline() || CashClashPlayer.isPlayerDead(player)) continue;
+            if (cart.isOn(player, range, fallback)) count++;
+        }
+        return count;
+    }
+
+    /**
+     * Puts the payload at the start of {@code number}'s route, facing its start direction.
+     */
+    private void startRoute(int number) {
+        checkpoint = number;
+        distance = 0;
+        ticksWithoutAttackers = 0;
+        attackersOnCart = 0;
+        cartState = CartState.STOPPED;
+        path = template != null ? new PayloadPath(template.getPayloadCheckpoint(number).getRoute()) : null;
+        if (cart != null && path != null && !path.isEmpty()) cart.place(path.positionAt(0), path.yawAt(0));
+    }
+
+    private void findCart() {
+        if (template == null || world == null) return;
+        PayloadPoint origin = template.getPayloadCheckpoint(1).getStart();
+        if (origin == null || origin.location() == null || origin.direction() == null) return;
+
+        cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), config.getPayloadPartTag(),
+                config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(), true,
+                config.getPayloadDisplayTeleportTicks());
+        if (cart.isEmpty()) {
+            Messages.debug("GAME", "Payload: no '" + config.getPayloadPartTag() + "' parts found around checkpoint 1's start yet");
+            return;
+        }
+        Messages.debug("GAME", "Payload: found " + cart.getPartCount() + " part(s), " + cart.getCollisionPartCount() + " collision");
+        if (path != null && !path.isEmpty()) cart.place(path.positionAt(distance), path.yawAt(distance));
+    }
+
+    /**
+     * Keeps every chunk along the route loaded for the whole game, so the payload's parts never
+     * unload with a chunk nobody is standing in.
+     */
+    private void keepRouteLoaded() {
+        int radius = (int) Math.ceil(config.getPayloadPartSearchRadius() / 16.0);
+        Set<Long> done = new HashSet<>();
+        for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) {
+            List<PayloadPoint> route = template.getPayloadCheckpoint(c).getRoute();
+            for (int i = 0; i < route.size(); i++) {
+                Vector from = route.get(i).location().toVector();
+                Vector to = i + 1 < route.size() ? route.get(i + 1).location().toVector() : from;
+                int steps = Math.max(1, (int) Math.ceil(from.distance(to) / 8.0));
+                for (int s = 0; s <= steps; s++) {
+                    Vector at = from.clone().add(to.clone().subtract(from).multiply((double) s / steps));
+                    int cx = at.getBlockX() >> 4;
+                    int cz = at.getBlockZ() >> 4;
+                    for (int dx = -radius; dx <= radius; dx++) {
+                        for (int dz = -radius; dz <= radius; dz++) {
+                            long key = ((long) (cx + dx) << 32) ^ ((cz + dz) & 0xffffffffL);
+                            if (done.add(key)) world.addPluginChunkTicket(cx + dx, cz + dz, CashClashPlugin.getInstance());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Puts up or takes down a checkpoint's red concrete around the attackers' spawn.
+     */
+    private void setBarriers(int number, boolean up) {
+        if (template == null || world == null) return;
+        PayloadCheckpoint cp = template.getPayloadCheckpoint(number);
+        for (BlockVector pos : cp.getBarrierBlocks()) {
+            Block block = world.getBlockAt(pos.getBlockX(), pos.getBlockY(), pos.getBlockZ());
+            if (up && (block.getType().isAir() || !block.getType().isSolid())) {
+                block.setType(Material.RED_CONCRETE, false);
+            } else if (!up && block.getType() == Material.RED_CONCRETE) {
+                block.setType(Material.AIR, false);
+            }
+        }
+    }
+
+    // ========= BOSS BAR =========
+
+    private void updateBar(List<Player> online) {
+        bossBar.progress((float) Math.max(0, Math.min(1, path != null ? path.progress(distance) : 0)));
+        bossBar.name(Messages.parse(barTitle()));
+        for (Player player : online) {
+            player.showBossBar(bossBar);
+            barViewers.add(player.getUniqueId());
+        }
+    }
+
+    private String barTitle() {
+        return switch (cartState) {
+            case FORWARD -> {
+                String arrow = messages.getRaw("gamemode-payload.bar-arrow");
+                List<String> arrows = new ArrayList<>();
+                for (int i = 0; i < Math.max(1, attackersOnCart); i++) arrows.add(arrow);
+                yield messages.getMessage("gamemode-payload.bar-forward", "arrows", String.join(" ", arrows));
+            }
+            case BACKWARD -> messages.getRaw("gamemode-payload.bar-backward");
+            case CONTESTED -> messages.getRaw("gamemode-payload.bar-contested");
+            case STOPPED -> messages.getRaw("gamemode-payload.bar-stopped");
+        };
+    }
+
+    private void hideBar() {
+        for (UUID uuid : barViewers) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) player.hideBossBar(bossBar);
+        }
+        barViewers.clear();
+    }
+
+    private List<Player> onlinePlayers() {
+        List<Player> online = new ArrayList<>();
+        for (UUID uuid : session.getPlayers()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null && player.isOnline()) online.add(player);
+        }
+        return online;
+    }
+
+    // ========= SPAWNS =========
+
+    /**
+     * The attackers spawn by the checkpoint they're pushing to, when it has an attackers' spawn.
+     */
+    @Override
+    public Location getSpawnOverride(UUID playerId) {
+        if (template == null || world == null || !session.getTeamRed().hasPlayer(playerId)) return null;
+        Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
+        return spawn != null ? LocationUtils.copyToWorld(spawn, world) : null;
+    }
+
+    // ========= NO SUDDEN DEATH, FINAL STAND OR BONUSES =========
+
+    @Override
+    public boolean paysHeartBonuses() {
+        return false;
+    }
+
+    @Override
+    public void onFinalStandActivated() {
+    }
+
+    @Override
+    public void prepareSuddenDeathRound() {
+    }
+
+    /**
+     * Payload never enters sudden death, so it never restarts a cycle.
+     */
+    @Override
+    public String getSuddenDeathTiedRestartMessageKey() {
+        return null;
+    }
+
+    @Override
+    public SuddenDeathManager getSuddenDeathManager() {
+        return suddenDeathManager;
+    }
+
+    @Override
+    public FinalStandManager getFinalStandManager() {
+        return null;
+    }
+
+    // ========= TEXT =========
+
+    @Override
+    public String getRoundStartMessage() {
+        return messages.getRaw("gamemode-payload.round-start-message");
+    }
+
+    @Override
+    public String getBuyPhaseMessage() {
+        return messages.getRaw("gamemode-payload.buy-phase-attackers");
+    }
+
+    @Override
+    public String getObjectiveShort() {
+        return messages.getRaw("gamemode-payload.objective");
+    }
+
+    // ========= PLACEHOLDERS =========
+
+    public int getCheckpoint() {
+        return checkpoint;
+    }
+
+    public int getProgressPercent() {
+        return path == null ? 0 : (int) Math.floor(path.progress(distance) * 100);
+    }
+
+    public boolean isOvertime() {
+        return overtime;
+    }
+
+    /**
+     * The scoreboard's timer: the buy phase's, then the defenders' setup time, the round's
+     * timer, and overtime's.
+     */
+    public String getTimerText() {
+        if (session.getState() == GameState.COMBAT && !released) return FormatUtils.formatTime(setupRemaining);
+        if (session.getState() == GameState.COMBAT && overtime) {
+            return messages.getMessage("gamemode-payload.overtime-time", "seconds",
+                    String.valueOf((int) Math.ceil(overtimeRemaining)));
+        }
+        return FormatUtils.formatTime(session.getTimeRemaining());
+    }
+
+    private static void cancel(BukkitTask task) {
+        if (task != null) task.cancel();
+    }
+}

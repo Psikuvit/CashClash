@@ -15,6 +15,7 @@ import org.bukkit.WorldCreator;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.BlockVector;
 
 import java.io.File;
 import java.io.IOException;
@@ -212,6 +213,8 @@ public class ArenaManager {
                 }
             }
 
+            loadPayload(cfg, tpl);
+
             templates.put(id, tpl);
             Messages.debug("ARENA", "Loaded template: " + id + " -> " + w.getName());
         }
@@ -313,12 +316,77 @@ public class ArenaManager {
             if (!doors.isEmpty()) cfg.set(path + ".doors", doors.stream().map(BlockRegion::serialize).toList());
         }
 
+        savePayload(cfg, tpl);
+
         try {
             cfg.save(file);
             Messages.debug("ARENA", "Saved template: " + id + " to " + file.getName());
         } catch (IOException e) {
             Messages.debug("ARENA", "Failed to save template " + id + ": " + e.getMessage());
         }
+    }
+
+    private void loadPayload(FileConfiguration cfg, TemplateWorld tpl) {
+        tpl.setPayloadMap(cfg.getBoolean("payload.map", false));
+        for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
+            String path = "payload.checkpoints." + number;
+            if (!cfg.contains(path)) continue;
+
+            PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(number);
+            checkpoint.setStart(loadPayloadPoint(cfg, path + ".start"));
+            ConfigurationSection points = cfg.getConfigurationSection(path + ".points");
+            if (points != null) {
+                for (String key : points.getKeys(false)) {
+                    try {
+                        checkpoint.setSubPoint(Integer.parseInt(key), loadPayloadPoint(cfg, path + ".points." + key));
+                    } catch (NumberFormatException ignored) {
+                        Messages.debug("ARENA", "Template " + tpl.getId() + " has a bad payload sub point number: " + key);
+                    }
+                }
+            }
+            checkpoint.setEnd(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".end")));
+            checkpoint.setAttackerSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".attackers-spawn")));
+            for (String block : cfg.getStringList(path + ".barriers")) {
+                String[] parts = block.split(",");
+                if (parts.length != 3) continue;
+                try {
+                    checkpoint.addBarrierBlock(new BlockVector(Integer.parseInt(parts[0].trim()),
+                            Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim())));
+                } catch (NumberFormatException ignored) {
+                    Messages.debug("ARENA", "Template " + tpl.getId() + " has a bad payload barrier block: " + block);
+                }
+            }
+        }
+    }
+
+    private PayloadPoint loadPayloadPoint(FileConfiguration cfg, String path) {
+        Location location = LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".location"));
+        if (location == null) return null;
+        return new PayloadPoint(location, PayloadDirection.parse(cfg.getString(path + ".direction")));
+    }
+
+    private void savePayload(FileConfiguration cfg, TemplateWorld tpl) {
+        if (tpl.isPayloadMap()) cfg.set("payload.map", true);
+        for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
+            PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(number);
+            String path = "payload.checkpoints." + number;
+            savePayloadPoint(cfg, path + ".start", checkpoint.getStart());
+            checkpoint.getSubPoints().forEach((key, point) -> savePayloadPoint(cfg, path + ".points." + key, point));
+            if (checkpoint.getEnd() != null) LocationUtils.serializeLocation(cfg, path + ".end", checkpoint.getEnd());
+            if (checkpoint.getAttackerSpawn() != null) {
+                LocationUtils.serializeLocation(cfg, path + ".attackers-spawn", checkpoint.getAttackerSpawn());
+            }
+            if (!checkpoint.getBarrierBlocks().isEmpty()) {
+                cfg.set(path + ".barriers", checkpoint.getBarrierBlocks().stream()
+                        .map(b -> b.getBlockX() + "," + b.getBlockY() + "," + b.getBlockZ()).toList());
+            }
+        }
+    }
+
+    private void savePayloadPoint(FileConfiguration cfg, String path, PayloadPoint point) {
+        if (point == null || point.location() == null) return;
+        LocationUtils.serializeLocation(cfg, path + ".location", point.location());
+        if (point.direction() != null) cfg.set(path + ".direction", point.direction().name());
     }
 
     // Template management

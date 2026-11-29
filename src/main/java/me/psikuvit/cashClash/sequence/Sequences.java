@@ -72,9 +72,17 @@ public final class Sequences {
                 .countdown(5, count -> s -> SequenceEffects.showTitle(s.getPlayers(),
                         Component.text(count), Component.empty()))
                 .then(20L, s -> {
-                    SequenceEffects.showTitle(s.getPlayers(),
-                            component(MSG.getMessage("round-start.selected-title", "gamemode", gamemodeName)),
-                            component(MSG.getMessage(subtitleKey, "objective", objective)));
+                    if (gamemode.getType() == GamemodeType.PAYLOAD) {
+                        Component title = component(MSG.getRaw("round-start.selected-title-payload"));
+                        SequenceEffects.showTitle(s.getTeamRed().getPlayers(), title,
+                                component(MSG.getRaw("round-start.selected-subtitle-payload-attackers")));
+                        SequenceEffects.showTitle(s.getTeamBlue().getPlayers(), title,
+                                component(MSG.getRaw("round-start.selected-subtitle-payload-defenders")));
+                    } else {
+                        SequenceEffects.showTitle(s.getPlayers(),
+                                component(MSG.getMessage("round-start.selected-title", "gamemode", gamemodeName)),
+                                component(MSG.getMessage(subtitleKey, "objective", objective)));
+                    }
                     SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
                 })
                 .waitSeconds(revealHoldSeconds)
@@ -206,6 +214,7 @@ public final class Sequences {
             case CAPTURE_THE_FLAG -> "selected-subtitle-ctf";
             case PROTECT_THE_PRESIDENT -> "selected-subtitle-ptp";
             case KILL_CONFIRM -> "selected-subtitle-kc";
+            case PAYLOAD -> "selected-subtitle-payload-attackers";
         };
     }
 

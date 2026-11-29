@@ -17,19 +17,20 @@ import java.util.Map;
 
 /**
  * Standalone /guidebook command - gives back the gamemode guide book: the current game's, or the
- * one named ({@code ctf}, {@code kc}, {@code ptp}). Anyone can use it.
+ * one named ({@code ctf}, {@code kc}, {@code ptp}, {@code payload}). Anyone can use it.
  */
 public class GuideBookCommand extends Command {
 
     private static final Map<String, GamemodeType> MODES = Map.of(
             "ctf", GamemodeType.CAPTURE_THE_FLAG,
             "kc", GamemodeType.KILL_CONFIRM,
-            "ptp", GamemodeType.PROTECT_THE_PRESIDENT);
+            "ptp", GamemodeType.PROTECT_THE_PRESIDENT,
+            "payload", GamemodeType.PAYLOAD);
 
     public GuideBookCommand() {
         super("guidebook");
         setDescription("Get the gamemode guide book back");
-        setUsage("/<command> [ctf|kc|ptp]");
+        setUsage("/<command> [ctf|kc|ptp|payload]");
         setPermission("cashclash.use");
     }
 

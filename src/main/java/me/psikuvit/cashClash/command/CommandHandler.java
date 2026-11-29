@@ -19,6 +19,7 @@ import me.psikuvit.cashClash.command.subcommands.LeaderboardCommand;
 import me.psikuvit.cashClash.command.subcommands.LeaveCommand;
 import me.psikuvit.cashClash.command.subcommands.MythicsCommand;
 import me.psikuvit.cashClash.command.subcommands.PTPCommand;
+import me.psikuvit.cashClash.command.subcommands.PayloadCommand;
 import me.psikuvit.cashClash.command.subcommands.PickMapCommand;
 import me.psikuvit.cashClash.command.subcommands.PickMythicCommand;
 import me.psikuvit.cashClash.command.subcommands.PracticeCommand;
@@ -89,6 +90,7 @@ public class CommandHandler extends Command {
         registerSubcommand(new CTFCommand());
         registerSubcommand(new PTPCommand());
         registerSubcommand(new KCCommand());
+        registerSubcommand(new PayloadCommand());
         registerSubcommand(new PickMapCommand());
         registerSubcommand(new PickMythicCommand());
         registerSubcommand(new SelectKitCommand());

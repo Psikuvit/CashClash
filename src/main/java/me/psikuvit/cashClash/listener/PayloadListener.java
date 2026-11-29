@@ -1,0 +1,135 @@
+package me.psikuvit.cashClash.listener;
+
+import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.arena.ArenaManager;
+import me.psikuvit.cashClash.arena.PayloadCheckpoint;
+import me.psikuvit.cashClash.arena.TemplateWorld;
+import me.psikuvit.cashClash.util.Keys;
+import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.SchedulerUtils;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.PlayerLeashEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.BlockVector;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Payload's world rules: the attackers'-spawn red concrete being placed and broken in a template,
+ * and a game's payload parts being left alone - no damage, leashing, harnessing or riding.
+ */
+public class PayloadListener implements Listener {
+
+    private final ArenaManager arenaManager;
+    private final Set<String> pendingSaves = new HashSet<>();
+
+    public PayloadListener(ArenaManager arenaManager) {
+        this.arenaManager = arenaManager;
+    }
+
+    /**
+     * Red concrete from {@code /cc template setpayload set attackersspawn} placed in a template
+     * becomes that checkpoint's, and the stack it came from is topped back up.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBarrierPlace(BlockPlaceEvent event) {
+        ItemStack item = event.getItemInHand();
+        if (!item.hasItemMeta()) return;
+        Integer checkpoint = item.getItemMeta().getPersistentDataContainer().get(Keys.PAYLOAD_BARRIER, PersistentDataType.INTEGER);
+        if (checkpoint == null) return;
+
+        Player player = event.getPlayer();
+        TemplateWorld tpl = templateFor(event.getBlock().getWorld());
+        if (tpl == null) {
+            event.setCancelled(true);
+            Messages.send(player, "template.payload-barrier-outside-template");
+            return;
+        }
+
+        tpl.getPayloadCheckpoint(checkpoint).addBarrierBlock(blockVector(event.getBlock()));
+        saveSoon(tpl.getId());
+
+        EquipmentSlot hand = event.getHand();
+        ItemStack refill = item.clone();
+        refill.setAmount(item.getMaxStackSize());
+        SchedulerUtils.runTask(() -> player.getInventory().setItem(hand, refill));
+    }
+
+    /**
+     * Breaking a checkpoint's red concrete in its template takes it off that checkpoint.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBarrierBreak(BlockBreakEvent event) {
+        TemplateWorld tpl = templateFor(event.getBlock().getWorld());
+        if (tpl == null) return;
+
+        BlockVector pos = blockVector(event.getBlock());
+        boolean removed = false;
+        for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) {
+            PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(c);
+            removed |= checkpoint.removeBarrierBlock(pos);
+        }
+        if (removed) saveSoon(tpl.getId());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPartDamage(EntityDamageEvent event) {
+        if (isPart(event.getEntity())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPartInteract(PlayerInteractEntityEvent event) {
+        if (isPart(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPartLeash(PlayerLeashEntityEvent event) {
+        if (isPart(event.getEntity())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPartMount(EntityMountEvent event) {
+        if (isPart(event.getMount())) event.setCancelled(true);
+    }
+
+    private static boolean isPart(Entity entity) {
+        return entity.getPersistentDataContainer().has(Keys.PAYLOAD_PART, PersistentDataType.BYTE);
+    }
+
+    private TemplateWorld templateFor(World world) {
+        for (TemplateWorld tpl : arenaManager.getAllTemplates().values()) {
+            if (tpl != null && world.getName().equals(tpl.getWorldName())) return tpl;
+        }
+        return null;
+    }
+
+    /**
+     * Saves the template a moment from now, once however many blocks are being placed in a row
+     * have all gone in - not once per block.
+     */
+    private void saveSoon(String templateId) {
+        if (!pendingSaves.add(templateId)) return;
+        SchedulerUtils.runTaskLater(() -> {
+            pendingSaves.remove(templateId);
+            arenaManager.saveTemplate(templateId);
+        }, 20L);
+    }
+
+    private static BlockVector blockVector(Block block) {
+        return new BlockVector(block.getX(), block.getY(), block.getZ());
+    }
+}

@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.scoreboard.placeholder;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
 import me.psikuvit.cashClash.gamemode.impl.KillConfirmGamemode;
+import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import org.bukkit.entity.Player;
 
@@ -33,6 +34,8 @@ public class PlaceholderRegistry {
             registry.registerProvider(new PTPPlaceholderProvider(ptp));
         } else if (session.getGamemode() instanceof KillConfirmGamemode kc) {
             registry.registerProvider(new KCPlaceholderProvider(kc));
+        } else if (session.getGamemode() instanceof PayloadGamemode payload) {
+            registry.registerProvider(new PayloadPlaceholderProvider(payload));
         }
 
         return registry;
@@ -114,6 +117,8 @@ public class PlaceholderRegistry {
                 addPTPPlaceholders(supported);
             } else if (provider instanceof KCPlaceholderProvider) {
                 addKCPlaceholders(supported);
+            } else if (provider instanceof PayloadPlaceholderProvider) {
+                addPayloadPlaceholders(supported);
             } else if (provider instanceof LobbyPlaceholderProvider) {
                 addLobbyPlaceholders(supported);
             }
@@ -130,7 +135,7 @@ public class PlaceholderRegistry {
             "{player_coins}", "{player_kills}", "{player_lives}", "{player_deaths}", "{kill_streak}",
             "{money_pool}", "{round_kills}", "{teamRed_alive}", "{teamBlue_alive}",
             "{your_team_alive}", "{enemy_team_alive}",
-            "{round}", "{players}"
+            "{round}", "{players}", "{teamRed_wins}", "{teamBlue_wins}"
         ));
     }
 
@@ -158,6 +163,13 @@ public class PlaceholderRegistry {
         list.addAll(List.of(
             "{teamRed_kc_score}", "{teamBlue_kc_score}",
             "{teamRed_kc_progress}", "{teamBlue_kc_progress}"
+        ));
+    }
+
+    private void addPayloadPlaceholders(List<String> list) {
+        list.addAll(List.of(
+            "{payload_checkpoint}", "{payload_checkpoints}", "{payload_progress}",
+            "{payload_time_label}", "{payload_time}"
         ));
     }
 

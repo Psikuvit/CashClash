@@ -232,6 +232,18 @@ public class Keys {
      */
     public static final NamespacedKey CTF_FLAG_BANNER;
 
+    /**
+     * Marks an entity a Payload game has taken over as part of its payload, so nobody can hurt,
+     * leash, harness or ride it.
+     */
+    public static final NamespacedKey PAYLOAD_PART;
+
+    /**
+     * On the red concrete {@code /cc template setpayload set attackersspawn} hands out: the
+     * checkpoint (1-4) whose attackers' spawn the blocks placed with it wall in.
+     */
+    public static final NamespacedKey PAYLOAD_BARRIER;
+
     static {
         ITEM_ID = new NamespacedKey(CashClashPlugin.getInstance(), "item_id");
         ITEM_MAXED = new NamespacedKey(CashClashPlugin.getInstance(), "item_maxed");
@@ -288,6 +300,8 @@ public class Keys {
         LOBBY_ITEM = new NamespacedKey(CashClashPlugin.getInstance(), "lobby_item");
         GUIDE_BOOK = new NamespacedKey(CashClashPlugin.getInstance(), "guide_book");
         CTF_FLAG_BANNER = new NamespacedKey(CashClashPlugin.getInstance(), "ctf_flag_banner");
+        PAYLOAD_PART = new NamespacedKey(CashClashPlugin.getInstance(), "payload_part");
+        PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");
     }
 
     private Keys() {

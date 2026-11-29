@@ -130,6 +130,17 @@ economy:
     5: 320000
     6: 400000
     7: 500000
+  # Gamemodes with round pools of their own, used instead of round-pools above (same rules).
+  # Payload has no money bonuses of its own, so it pays through these.
+  gamemode-round-pools:
+    payload:
+      1: 120000
+      2: 200000
+      3: 320000
+      4: 320000
+      5: 320000
+      6: 400000
+      7: 500000
   # Number of shares a pool is split into. Pools are sized for a full 4v4 match, so smaller
   # matches still pay the same amount per player.
   pool-split: 8
@@ -330,6 +341,59 @@ gamemodes:
     # How far straight down (blocks) to search for solid ground beneath an airborne death
     # location before spawning the zone's footprint there, so a tag never floats in mid-air
     zone-ground-search-max-depth: 64
+
+  # Payload settings. Red always attacks and blue always defends.
+  payload:
+    # Seconds the defenders get to set up at the start of every combat phase. The attackers are
+    # walled into their spawn by the checkpoint's red concrete and the round's timer waits.
+    setup-seconds: 30
+    # Each round's timer (seconds); rounds past the last one listed use the last one
+    round-durations:
+      1: 180
+      2: 180
+      3: 240
+      4: 240
+      5: 240
+      6: 300
+      7: 300
+    # How fast the payload moves (blocks per second) with one attacker on it
+    base-speed: 0.6
+    # Speed each attacker on it past the first adds, as a percent of base-speed
+    extra-attacker-speed-percent: 5
+    # Seconds with no attacker on the payload before it starts rolling back, and how fast it
+    # rolls back (blocks per second). It never rolls back past the checkpoint's start.
+    rollback-delay-seconds: 12
+    rollback-speed: 0.3
+    # How far (blocks) from the payload's collision a player still counts as on it - 0 is only
+    # touching it or standing on it
+    push-range: 0.5
+    # A payload with no collision parts counts anyone this close (blocks) to it as on it
+    no-collision-push-radius: 3.0
+    # How fast the payload turns to a new direction (degrees per second)
+    turn-degrees-per-second: 90
+    overtime:
+      # Overtime's timer: it counts down from this whenever no attacker is on the payload, and
+      # goes back to full whenever one is
+      seconds: 5
+      # Every this many seconds since overtime began, the timer takes a second less to run out...
+      speedup-interval-seconds: 15
+      # ...up to this many seconds in...
+      speedup-cap-seconds: 60
+      # ...and never less than this
+      minimum-seconds: 1
+    # The payload is built in the template out of entities carrying this scoreboard tag
+    # (/cc template setpayload tagparts), around checkpoint 1's start and facing its direction
+    part-tag: cc_payload
+    # How far (blocks) from checkpoint 1's start the payload's parts are looked for
+    part-search-radius: 24
+    # Entity types whose hitboxes are the payload's collision. They're made invisible in a game.
+    # Every other tagged part (item displays, armor stands...) is only the model. Shulkers aren't
+    # a good fit: one that isn't attached to a block teleports off to find one.
+    collision-entity-types:
+      - HAPPY_GHAST
+    # Ticks a display part's slide to each new spot takes on the client. Match it to how
+    # smoothly the collision parts move so the model doesn't lag behind.
+    display-teleport-ticks: 3
 
   # Protect the President settings
   protect-the-president:
@@ -598,6 +662,23 @@ scoreboard:
       - "<yellow>Round</yellow>: {round_progress}"
       - "<yellow>Phase</yellow>: {phase}"
       - "Time: {time}"
+      - ""
+
+  # Payload scoreboard. {payload_time_label} is "Time", or "Overtime" during overtime, and
+  # {payload_time} is the buy phase's timer, then the defenders' setup time, the round's timer
+  # and overtime's.
+  payload:
+    enabled: true
+    title: "<dark_purple><bold>Payload</bold></dark_purple>"
+    lines:
+      - ""
+      - "<yellow>Checkpoint:</yellow> <white>{payload_checkpoint}/{payload_checkpoints}"
+      - "<yellow>Payload Progress:</yellow> <white>{payload_progress}%/100%"
+      - ""
+      - "<yellow>{payload_time_label}:</yellow> <white>{payload_time}"
+      - "<yellow>Coins:</yellow> <gold>${player_coins}"
+      - "<red>Red wins:</red> <white>{teamRed_wins}"
+      - "<blue>Blue wins:</blue> <white>{teamBlue_wins}"
       - ""
 
   # Kill Confirm - Sudden Death scoreboard

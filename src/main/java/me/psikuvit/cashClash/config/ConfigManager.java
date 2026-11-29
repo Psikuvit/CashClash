@@ -6,11 +6,13 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
@@ -265,6 +267,20 @@ public class ConfigManager {
     public long getRoundPool(int round) {
         for (int r = round; r >= 1; r--) {
             String path = "economy.round-pools." + r;
+            if (config.contains(path)) return config.getLong(path, 0);
+        }
+        return 0;
+    }
+
+    /**
+     * The round's pool in a gamemode with pools of its own ({@code economy.gamemode-round-pools.<gamemode>},
+     * e.g. Payload), or the usual {@link #getRoundPool(int)} for one without.
+     */
+    public long getRoundPool(int round, String gamemodeKey) {
+        String base = "economy.gamemode-round-pools." + gamemodeKey;
+        if (gamemodeKey == null || !config.isConfigurationSection(base)) return getRoundPool(round);
+        for (int r = round; r >= 1; r--) {
+            String path = base + "." + r;
             if (config.contains(path)) return config.getLong(path, 0);
         }
         return 0;
@@ -536,6 +552,94 @@ public class ConfigManager {
         return config.getInt("gamemodes.kill-confirm.zone-ground-search-max-depth", 64);
     }
 
+    // Payload
+    public int getPayloadSetupSeconds() {
+        return config.getInt("gamemodes.payload.setup-seconds", 30);
+    }
+
+    /**
+     * A round's match timer in seconds; rounds past the last listed one use the last one.
+     */
+    public int getPayloadRoundDuration(int round) {
+        for (int r = round; r >= 1; r--) {
+            String path = "gamemodes.payload.round-durations." + r;
+            if (config.contains(path)) return config.getInt(path);
+        }
+        return getCombatPhaseDuration();
+    }
+
+    public double getPayloadBaseSpeed() {
+        return config.getDouble("gamemodes.payload.base-speed", 0.6);
+    }
+
+    public double getPayloadExtraAttackerSpeedPercent() {
+        return config.getDouble("gamemodes.payload.extra-attacker-speed-percent", 5.0);
+    }
+
+    public int getPayloadRollbackDelaySeconds() {
+        return config.getInt("gamemodes.payload.rollback-delay-seconds", 12);
+    }
+
+    public double getPayloadRollbackSpeed() {
+        return config.getDouble("gamemodes.payload.rollback-speed", 0.3);
+    }
+
+    public double getPayloadPushRange() {
+        return config.getDouble("gamemodes.payload.push-range", 0.5);
+    }
+
+    public double getPayloadNoCollisionPushRadius() {
+        return config.getDouble("gamemodes.payload.no-collision-push-radius", 3.0);
+    }
+
+    public double getPayloadTurnDegreesPerSecond() {
+        return config.getDouble("gamemodes.payload.turn-degrees-per-second", 90.0);
+    }
+
+    public int getPayloadOvertimeSeconds() {
+        return config.getInt("gamemodes.payload.overtime.seconds", 5);
+    }
+
+    public int getPayloadOvertimeSpeedupIntervalSeconds() {
+        return config.getInt("gamemodes.payload.overtime.speedup-interval-seconds", 15);
+    }
+
+    public int getPayloadOvertimeSpeedupCapSeconds() {
+        return config.getInt("gamemodes.payload.overtime.speedup-cap-seconds", 60);
+    }
+
+    public int getPayloadOvertimeMinimumSeconds() {
+        return config.getInt("gamemodes.payload.overtime.minimum-seconds", 1);
+    }
+
+    public String getPayloadPartTag() {
+        return config.getString("gamemodes.payload.part-tag", "cc_payload");
+    }
+
+    public double getPayloadPartSearchRadius() {
+        return config.getDouble("gamemodes.payload.part-search-radius", 24.0);
+    }
+
+    public int getPayloadDisplayTeleportTicks() {
+        return config.getInt("gamemodes.payload.display-teleport-ticks", 3);
+    }
+
+    /**
+     * The entity types whose hitboxes are the payload's collision; every other tagged part is
+     * only model.
+     */
+    public Set<EntityType> getPayloadCollisionEntityTypes() {
+        Set<EntityType> types = EnumSet.noneOf(EntityType.class);
+        for (String name : config.getStringList("gamemodes.payload.collision-entity-types")) {
+            try {
+                types.add(EntityType.valueOf(name.toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException e) {
+                Messages.debug("CONFIG", "Unknown payload collision entity type: " + name);
+            }
+        }
+        return types;
+    }
+
     // Protect the President
     public int getPTPSelectionTimeSeconds() {
         return config.getInt("gamemodes.protect-the-president.selection-time-seconds", 15);
@@ -694,6 +798,14 @@ public class ConfigManager {
 
     public List<String> getPTPSuddenDeathScoreboardLines() {
         return config.getStringList("scoreboard.protect-the-president-sudden-death.lines");
+    }
+
+    public String getPayloadScoreboardTitle() {
+        return config.getString("scoreboard.payload.title", "<dark_purple><bold>Payload</bold></dark_purple>");
+    }
+
+    public List<String> getPayloadScoreboardLines() {
+        return config.getStringList("scoreboard.payload.lines");
     }
 
     public String getKCScoreboardTitle() {

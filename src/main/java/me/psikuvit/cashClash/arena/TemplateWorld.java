@@ -8,6 +8,7 @@ import org.bukkit.World;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,6 +55,11 @@ public class TemplateWorld {
     // Each team's two spawn lines, which bound its spawn zone
     private final Map<TeamColor, SpawnLine[]> spawnLines;
 
+    // A payload map plays Payload and nothing else
+    public static final int PAYLOAD_CHECKPOINTS = 4;
+    private boolean payloadMap;
+    private final Map<Integer, PayloadCheckpoint> payloadCheckpoints;
+
     public TemplateWorld(String id, World world) {
         this.id = id;
         this.worldName = world != null ? world.getName() : null;
@@ -65,6 +71,7 @@ public class TemplateWorld {
         this.spawnRooms = new EnumMap<>(TeamColor.class);
         this.spawnRoomDoors = new EnumMap<>(TeamColor.class);
         this.spawnLines = new EnumMap<>(TeamColor.class);
+        this.payloadCheckpoints = new HashMap<>();
     }
 
     public String getId() {
@@ -296,15 +303,46 @@ public class TemplateWorld {
         spawnLines.remove(team);
     }
 
+    /**
+     * Whether this map only plays Payload - and Payload only plays on maps like it.
+     */
+    public boolean isPayloadMap() {
+        return payloadMap;
+    }
+
+    public void setPayloadMap(boolean payloadMap) {
+        this.payloadMap = payloadMap;
+    }
+
+    /**
+     * @param checkpoint 1 to {@link #PAYLOAD_CHECKPOINTS}
+     * @return that checkpoint's route, created empty if it has none yet - changes to it are this
+     *         template's own
+     */
+    public PayloadCheckpoint getPayloadCheckpoint(int checkpoint) {
+        return payloadCheckpoints.computeIfAbsent(checkpoint, c -> new PayloadCheckpoint());
+    }
+
+    /**
+     * Whether every checkpoint has a start and an end, so a game can push the payload all the way.
+     */
+    public boolean isPayloadRouteComplete() {
+        for (int checkpoint = 1; checkpoint <= PAYLOAD_CHECKPOINTS; checkpoint++) {
+            if (!getPayloadCheckpoint(checkpoint).isComplete()) return false;
+        }
+        return true;
+    }
+
     public boolean isConfigured() {
         if (worldName == null) return false;
+        if (payloadMap && !isPayloadRouteComplete()) return false;
         if (lobbySpawn == null) return false;
         if (spectatorSpawn == null) return false;
         if (teamRedSpawns.size() < 4 || teamBlueSpawns.size() < 4) return false;
         if (teamRedSpawns.stream().anyMatch(Objects::isNull)) return false;
         if (teamBlueSpawns.stream().anyMatch(Objects::isNull)) return false;
         if (villagersSpawnPoint.isEmpty()) return false;
-        if (redFlagLoc == null || blueFlagLoc == null) return false;
+        if (!payloadMap && (redFlagLoc == null || blueFlagLoc == null)) return false;
         return teamRedShopSpawn != null && teamBlueShopSpawn != null;
     }
 }

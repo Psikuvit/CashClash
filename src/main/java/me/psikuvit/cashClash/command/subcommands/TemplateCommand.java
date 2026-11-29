@@ -28,6 +28,7 @@ public class TemplateCommand extends AbstractArgCommand {
 
     // Each admin's two selected corners (pos1, pos2) for spawn rooms and doors
     private final Map<UUID, Location[]> selections = new HashMap<>();
+    private final PayloadTemplateSetup payloadSetup = new PayloadTemplateSetup();
 
     private static final double VILLAGER_REMOVE_RADIUS = 3.0;
 
@@ -56,6 +57,7 @@ public class TemplateCommand extends AbstractArgCommand {
             case "list" -> templateList(sender);
             case "tp" -> templateTeleport(sender, args);
             case "removevillager" -> templateRemoveVillager(sender, args);
+            case "setpayload" -> payloadSetup.onCommand(sender, args);
             case "resetborder" -> templateResetBorder(sender, args);
             case "resetspawnlines" -> {
                 if (args.length < 2) {
@@ -87,11 +89,12 @@ public class TemplateCommand extends AbstractArgCommand {
         List<String> out = new ArrayList<>();
 
         if (args.length == 1) {
-            for (String a : List.of("register", "setspawn", "set", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines")) if (a.startsWith(last)) out.add(a);
+            for (String a : List.of("register", "setspawn", "set", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "setpayload")) if (a.startsWith(last)) out.add(a);
             return out;
         }
 
         String action = args[0].toLowerCase(Locale.ROOT);
+        if (action.equals("setpayload")) return payloadSetup.onTabComplete(args);
         if (args.length == 3 && action.equals("resetspawnlines")) {
             for (String t : List.of("red", "blue")) if (t.startsWith(last)) out.add(t);
             return out;

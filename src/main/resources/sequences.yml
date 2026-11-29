@@ -18,6 +18,10 @@ round-start:
   selected-subtitle-ctf: "<red>{objective} to win the game!</red>"
   selected-subtitle-ptp: "<blue>{objective} to win the game!</blue>"
   selected-subtitle-kc: "<yellow>{objective} to win the game!</yellow>"
+  # Payload has its own title colour, and a subtitle for each side: red attacks, blue defends
+  selected-title-payload: "<dark_purple><bold>Payload</bold></dark_purple>"
+  selected-subtitle-payload-attackers: "<green>Push the payload!</green>"
+  selected-subtitle-payload-defenders: "<green>Stop the payload!</green>"
 
 president:
   selecting: "<yellow>Selecting President...</yellow>"
