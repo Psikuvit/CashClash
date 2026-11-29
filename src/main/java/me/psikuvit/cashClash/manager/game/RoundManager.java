@@ -381,7 +381,9 @@ public class RoundManager {
                 && session.getGamemode().getSuddenDeathManager().isInSuddenDeath();
         int suddenDeathPhaseSeconds = config.getSuddenDeathPhaseDuration();
         int warningSeconds = config.getPhaseCountdownWarningSeconds();
-        timeRemaining = suddenDeathRound ? suddenDeathPhaseSeconds : config.getCombatPhaseDuration();
+        Gamemode roundGamemode = session.getGamemode();
+        timeRemaining = suddenDeathRound ? suddenDeathPhaseSeconds
+                : roundGamemode != null ? roundGamemode.getCombatPhaseDuration(session.getCurrentRound()) : config.getCombatPhaseDuration();
 
         // fireDamage can be switched off on a loaded world from outside the plugin - lava then stops hurting
         if (session.getGameWorld() != null) {
@@ -402,7 +404,8 @@ public class RoundManager {
 
         // Start countdown
         phaseTask = SchedulerUtils.runTaskTimer(() -> {
-            boolean finalStandActive = session.getGamemode() != null && session.getGamemode().isFinalStandActive();
+            Gamemode gamemode = session.getGamemode();
+            boolean finalStandActive = gamemode != null && (gamemode.isFinalStandActive() || gamemode.holdsRoundTimer());
             if (!finalStandActive) {
                 timeRemaining--;
             }
@@ -411,7 +414,7 @@ public class RoundManager {
                 if (suddenDeathRound) {
                     timeRemaining = suddenDeathPhaseSeconds;
                     Messages.debug("[RoundManager] Sudden death cycle expired; restarting combat timer for the next cycle");
-                } else {
+                } else if (gamemode == null || !gamemode.onRoundTimerExpired()) {
                     resolveRoundOnTimer();
                     return;
                 }

@@ -1,8 +1,10 @@
 package me.psikuvit.cashClash.gamemode;
 
+import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
@@ -206,7 +208,39 @@ public abstract class Gamemode {
 
     public boolean isFinalStandActive() {
         FinalStandManager fsm = getFinalStandManager();
-        return fsm.isActive();
+        return fsm != null && fsm.isActive();
+    }
+
+    /**
+     * How long a round's combat timer runs, in seconds.
+     */
+    public int getCombatPhaseDuration(int round) {
+        return CashClashPlugin.getInstance().getConfigManager().getCombatPhaseDuration();
+    }
+
+    /**
+     * Whether the round's combat timer is held where it is right now, on top of Final Stand -
+     * Payload holds it through the defenders' setup time and through overtime.
+     */
+    public boolean holdsRoundTimer() {
+        return false;
+    }
+
+    /**
+     * Called when the round's combat timer runs out. A gamemode that settles it itself (records
+     * a winner, or starts overtime) returns true; false leaves it to the usual rule - the leading
+     * team wins, a level score goes to Final Stand.
+     */
+    public boolean onRoundTimerExpired() {
+        return false;
+    }
+
+    /**
+     * Where a player spawns into combat and respawns instead of their team's usual spawns, or
+     * null for those (Payload's attackers spawn by the checkpoint they're pushing to).
+     */
+    public Location getSpawnOverride(UUID playerId) {
+        return null;
     }
 
     /**

@@ -541,6 +541,9 @@ public class GameSession {
         Team team = teamRed.hasPlayer(playerUuid) ? teamRed : (teamBlue.hasPlayer(playerUuid) ? teamBlue : null);
         if (team == null) return null;
 
+        Location override = gamemode != null ? gamemode.getSpawnOverride(playerUuid) : null;
+        if (override != null) return override;
+
         Arena arena = arenaManager.getArena(arenaNumber);
         if (arena == null) return null;
 
