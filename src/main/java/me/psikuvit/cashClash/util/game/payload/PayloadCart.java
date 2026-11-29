@@ -83,14 +83,23 @@ public class PayloadCart {
     }
 
     private static void takeOver(Entity entity, boolean collision) {
+        freeze(entity);
+        if (collision) entity.setInvisible(true);
+        entity.getPersistentDataContainer().set(Keys.PAYLOAD_PART, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /**
+     * Keeps a payload part exactly where it was built: no AI, no gravity, no sound, no damage,
+     * never despawning. A happy ghast left with its AI floats off its spot in the template.
+     */
+    public static void freeze(Entity entity) {
         entity.setSilent(true);
         entity.setInvulnerable(true);
         entity.setGravity(false);
         entity.setPersistent(true);
-        if (collision) entity.setInvisible(true);
+        entity.setVelocity(new Vector());
         if (entity instanceof Mob mob) mob.setAI(false);
         if (entity instanceof LivingEntity living) living.setRemoveWhenFarAway(false);
-        entity.getPersistentDataContainer().set(Keys.PAYLOAD_PART, PersistentDataType.BYTE, (byte) 1);
     }
 
     public boolean isEmpty() {

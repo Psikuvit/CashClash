@@ -44,7 +44,7 @@ import java.util.stream.IntStream;
  *         and the red concrete that walls them in there during setup</li>
  *     <li>{@code clearbarriers checkpoint <1-4> <templateId>}</li>
  *     <li>{@code tagparts|untagparts <templateId> <radius>} - tags the entities around the player
- *         as payload parts (or untags them)</li>
+ *         as payload parts and freezes them where they are (or untags them)</li>
  *     <li>{@code preview <templateId> <1-4>} / {@code previewstop} - drives the template's payload
  *         along a checkpoint and back</li>
  *     <li>{@code show <templateId>}</li>
@@ -291,6 +291,7 @@ public class PayloadTemplateSetup {
         for (Entity entity : player.getNearbyEntities(radius, radius, radius)) {
             if (entity instanceof Player) continue;
             boolean changed = tag ? entity.addScoreboardTag(partTag) : entity.removeScoreboardTag(partTag);
+            if (tag) PayloadCart.freeze(entity);
             if (changed) count++;
         }
         player.getWorld().save();
