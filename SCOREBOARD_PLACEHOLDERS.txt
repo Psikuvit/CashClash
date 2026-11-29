@@ -293,6 +293,36 @@ Example: "Time Remaining: {time} seconds"
   - Use Case: KC gamemode only
 
 ================================================================================
+                        PAYLOAD SPECIFIC PLACEHOLDERS
+================================================================================
+
+{payload_checkpoint} / {payload_checkpoints}
+  - The checkpoint the attackers are pushing to, and how many there are
+  - Returns: Numeric value (e.g., "2" and "4")
+  - Use Case: Payload gamemode only
+
+{payload_progress}
+  - How far along the current checkpoint's route the payload is
+  - Returns: Whole percent (e.g., "37")
+  - Use Case: Payload gamemode only
+
+{payload_time_label}
+  - "Time", or "Overtime" during overtime (messages.yml gamemode-payload.time-label /
+    overtime-label)
+  - Use Case: Payload gamemode only
+
+{payload_time}
+  - The buy phase's timer, then the defenders' setup time, the round's timer, and during
+    overtime its own timer (e.g., "5s")
+  - Returns: "m:ss", or "Ns" in overtime
+  - Use Case: Payload gamemode only
+
+{teamRed_wins} / {teamBlue_wins}
+  - Rounds that team has won this game (any gamemode)
+  - Returns: Numeric value (e.g., "3")
+  - Default: "0"
+
+================================================================================
                         EXAMPLE SCOREBOARD LAYOUTS
 ================================================================================
 
