@@ -135,14 +135,34 @@ public class PayloadCart {
     /**
      * Moves the payload to {@code position} and turns it towards {@code targetYaw} by at most
      * {@code maxTurnDegrees}, so a new direction is reached over a few ticks rather than snapped to.
+     * Players standing on top of it ride along, and anyone it moves into is pushed out.
+     *
+     * @param riderTolerance how far (blocks) a player's feet may be from the top of a collision
+     *                       part and still count as standing on it
+     * @return whether it moved or turned at all
      */
-    public void moveTo(Vector position, float targetYaw, double maxTurnDegrees) {
+    public boolean moveTo(Vector position, float targetYaw, double maxTurnDegrees, Collection<Player> players,
+                          double riderTolerance) {
         float difference = wrap(targetYaw - yaw);
         float turn = (float) Math.max(-maxTurnDegrees, Math.min(maxTurnDegrees, difference));
-        boolean moved = !position.equals(this.position) || turn != 0;
+        if (position.equals(this.position) && turn == 0) return false;
+
+        List<Player> riders = players.stream().filter(p -> isStandingOn(p, riderTolerance)).toList();
+        Vector oldPosition = this.position;
+        float oldTurn = yaw - originYaw;
         this.position = position.clone();
         this.yaw = wrap(yaw + turn);
-        if (moved) apply();
+        apply();
+
+        float newTurn = yaw - originYaw;
+        for (Player rider : riders) {
+            Vector feet = rider.getLocation().toVector();
+            Vector local = rotate(feet.clone().subtract(oldPosition), -oldTurn);
+            Vector carried = this.position.clone().add(rotate(local, newTurn));
+            moveBy(rider, carried.subtract(feet));
+        }
+        pushOut(players, OVERLAP_EPSILON);
+        return true;
     }
 
     /**
@@ -180,7 +200,7 @@ public class PayloadCart {
      * {@code fallbackRadius} around its position instead.
      */
     public boolean isOn(Player player, double range, double fallbackRadius) {
-        if (!player.getWorld().equals(world) || player.getGameMode() == GameMode.SPECTATOR || player.isDead()) return false;
+        if (!isActive(player)) return false;
 
         List<BoundingBox> boxes = getCollisionBoxes();
         if (boxes.isEmpty()) return player.getLocation().toVector().distance(position) <= fallbackRadius;
@@ -193,28 +213,60 @@ public class PayloadCart {
     }
 
     /**
-     * Moves anyone the payload has moved into back out of it, by the shortest way out that isn't
-     * into a block: out a side, or up onto it. Vanilla never pushes a player out of an entity's
-     * hitbox, so without this the payload would slide over players and leave them inside it.
+     * Whether a player is standing on top of a collision part: over it, feet within
+     * {@code tolerance} blocks of its top.
      */
-    public void pushOut(Collection<Player> players) {
+    private boolean isStandingOn(Player player, double tolerance) {
+        if (!isActive(player)) return false;
+        BoundingBox playerBox = player.getBoundingBox();
+        for (BoundingBox box : getCollisionBoxes()) {
+            boolean over = playerBox.getMaxX() > box.getMinX() && playerBox.getMinX() < box.getMaxX()
+                    && playerBox.getMaxZ() > box.getMinZ() && playerBox.getMinZ() < box.getMaxZ();
+            if (over && Math.abs(playerBox.getMinY() - box.getMaxY()) <= tolerance) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Moves anyone more than {@code minDepth} blocks inside the payload back out of it, by the
+     * shortest way out that isn't into a block: out a side, or up onto it. Vanilla never pushes a
+     * player out of an entity's hitbox, so without this the payload would slide over players and
+     * leave them inside it.
+     */
+    public void pushOut(Collection<Player> players, double minDepth) {
         List<BoundingBox> boxes = getCollisionBoxes();
         if (boxes.isEmpty()) return;
 
         for (Player player : players) {
-            if (!player.getWorld().equals(world) || player.getGameMode() == GameMode.SPECTATOR || player.isDead()) continue;
+            if (!isActive(player)) continue;
             for (BoundingBox box : boxes) {
-                BoundingBox inner = box.clone().expand(-OVERLAP_EPSILON);
+                BoundingBox inner = box.clone().expand(-minDepth);
                 BoundingBox playerBox = player.getBoundingBox();
                 if (!inner.overlaps(playerBox)) continue;
 
                 Vector way = shortestWayOut(player, box, playerBox);
-                if (way == null) continue;
-                player.teleport(player.getLocation().add(way),
-                        TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
-                        TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z);
+                if (way != null) moveBy(player, way);
             }
         }
+    }
+
+    /**
+     * Shifts a player by {@code offset} from wherever their own client has them. Every part of
+     * the teleport is relative - an absolute position would put them back where the server last
+     * heard they were, a tick or two behind, and that snap is what made movement and the camera
+     * jitter.
+     */
+    private static void moveBy(Player player, Vector offset) {
+        if (offset.lengthSquared() == 0) return;
+        player.teleport(player.getLocation().add(offset),
+                TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z,
+                TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
+                TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
+                TeleportFlag.Relative.VELOCITY_ROTATION, TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY);
+    }
+
+    private boolean isActive(Player player) {
+        return player.getWorld().equals(world) && player.getGameMode() != GameMode.SPECTATOR && !player.isDead();
     }
 
     private Vector shortestWayOut(Player player, BoundingBox box, BoundingBox playerBox) {

@@ -289,9 +289,8 @@ public class PayloadGamemode extends Gamemode {
         }
 
         List<Player> online = onlinePlayers();
-        cart.pushOut(online);
-
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
+            cart.pushOut(online, config.getPayloadStuckPushDepth());
             updateBar(online);
             return;
         }
@@ -299,14 +298,15 @@ public class PayloadGamemode extends Gamemode {
         if (!released) {
             cartState = CartState.STOPPED;
             attackersOnCart = 0;
+            cart.pushOut(online, config.getPayloadStuckPushDepth());
         } else {
-            moveCart();
+            moveCart(online);
             if (overtime) tickOvertime();
         }
         updateBar(online);
     }
 
-    private void moveCart() {
+    private void moveCart(List<Player> online) {
         int attackers = countOnCart(session.getTeamRed().getPlayers());
         int defenders = countOnCart(session.getTeamBlue().getPlayers());
         attackersOnCart = attackers;
@@ -331,7 +331,9 @@ public class PayloadGamemode extends Gamemode {
             }
         }
 
-        cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0);
+        boolean moved = cart.moveTo(path.positionAt(distance), path.yawAt(distance),
+                config.getPayloadTurnDegreesPerSecond() / 20.0, online, config.getPayloadRiderHeightTolerance());
+        if (!moved) cart.pushOut(online, config.getPayloadStuckPushDepth());
         if (distance >= path.length()) {
             cartState = CartState.STOPPED;
             attackersWin();

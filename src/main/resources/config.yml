@@ -368,6 +368,13 @@ gamemodes:
     # rolls back (blocks per second). It never rolls back past the checkpoint's start.
     rollback-delay-seconds: 12
     rollback-speed: 0.3
+    # A player whose feet are within this many blocks of the top of a collision part counts as
+    # standing on the payload, and rides along with it
+    rider-height-tolerance: 0.3
+    # A player the payload hasn't moved into this tick is only pushed out of it when they're
+    # this deep (blocks) inside it. Smaller overlaps are client/server lag, and pushing on them
+    # made movement jittery.
+    stuck-push-depth: 0.3
     # How far (blocks) from the payload's collision a player still counts as on it - 0 is only
     # touching it or standing on it
     push-range: 0.5

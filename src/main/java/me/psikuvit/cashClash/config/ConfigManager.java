@@ -592,6 +592,14 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.rollback-speed", 0.3);
     }
 
+    public double getPayloadRiderHeightTolerance() {
+        return config.getDouble("gamemodes.payload.rider-height-tolerance", 0.3);
+    }
+
+    public double getPayloadStuckPushDepth() {
+        return config.getDouble("gamemodes.payload.stuck-push-depth", 0.3);
+    }
+
     public double getPayloadPushRange() {
         return config.getDouble("gamemodes.payload.push-range", 0.5);
     }

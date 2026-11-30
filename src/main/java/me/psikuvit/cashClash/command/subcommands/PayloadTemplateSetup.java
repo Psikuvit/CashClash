@@ -340,8 +340,8 @@ public class PayloadTemplateSetup {
 
         BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
             distance[0] = Math.min(path.length(), distance[0] + step);
-            cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
-            cart.pushOut(tpl.getWorld().getPlayers());
+            cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn, tpl.getWorld().getPlayers(),
+                    config.getPayloadRiderHeightTolerance());
             if (distance[0] >= path.length()) finishPreview(uuid);
         }, 1L, 1L);
         previews.put(uuid, new Preview(cart, task));
