@@ -19,6 +19,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import net.kyori.adventure.bossbar.BossBar;
@@ -39,6 +40,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Payload: red attacks and blue defends for the whole game. Each round the attackers push the
@@ -494,9 +496,30 @@ public class PayloadGamemode extends Gamemode {
      */
     @Override
     public Location getSpawnOverride(UUID playerId) {
-        if (template == null || world == null || !session.getTeamRed().hasPlayer(playerId)) return null;
-        Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
-        return spawn != null ? LocationUtils.copyToWorld(spawn, world) : null;
+        if (template == null || world == null) return null;
+        boolean attacker = session.getTeamRed().hasPlayer(playerId);
+        if (!attacker && !session.getTeamBlue().hasPlayer(playerId)) return null;
+
+        List<Location> spots = attacker ? attackerSpawnSpots() : template.getPayloadSpawnPositions(TeamColor.BLUE, checkpoint);
+        if (spots.isEmpty() && attacker) {
+            Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
+            if (spawn != null) spots = List.of(spawn);
+        }
+        if (spots.isEmpty()) return null;
+        return LocationUtils.copyToWorld(spots.get(ThreadLocalRandom.current().nextInt(spots.size())), world);
+    }
+
+    /**
+     * Where the attackers spawn for the current checkpoint: red's spawn 1 for the first, then
+     * the spawn the defenders held at the checkpoint just taken (blue's spawn {@code checkpoint - 1})
+     * - falling back to red's own spawn of that number when blue's isn't set.
+     */
+    private List<Location> attackerSpawnSpots() {
+        if (checkpoint > 1) {
+            List<Location> taken = template.getPayloadSpawnPositions(TeamColor.BLUE, checkpoint - 1);
+            if (!taken.isEmpty()) return taken;
+        }
+        return template.getPayloadSpawnPositions(TeamColor.RED, checkpoint);
     }
 
     // ========= NO SUDDEN DEATH, FINAL STAND OR BONUSES =========

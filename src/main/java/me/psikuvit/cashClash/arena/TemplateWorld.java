@@ -60,6 +60,11 @@ public class TemplateWorld {
     private boolean payloadMap;
     private final Map<Integer, PayloadCheckpoint> payloadCheckpoints;
 
+    // Each team's numbered payload spawns, each up to PAYLOAD_SPAWN_POSITIONS player spots
+    public static final int PAYLOAD_SPAWNS = 4;
+    public static final int PAYLOAD_SPAWN_POSITIONS = 4;
+    private final Map<TeamColor, Location[][]> payloadSpawns;
+
     public TemplateWorld(String id, World world) {
         this.id = id;
         this.worldName = world != null ? world.getName() : null;
@@ -72,6 +77,7 @@ public class TemplateWorld {
         this.spawnRoomDoors = new EnumMap<>(TeamColor.class);
         this.spawnLines = new EnumMap<>(TeamColor.class);
         this.payloadCheckpoints = new HashMap<>();
+        this.payloadSpawns = new EnumMap<>(TeamColor.class);
     }
 
     public String getId() {
@@ -321,6 +327,35 @@ public class TemplateWorld {
      */
     public PayloadCheckpoint getPayloadCheckpoint(int checkpoint) {
         return payloadCheckpoints.computeIfAbsent(checkpoint, c -> new PayloadCheckpoint());
+    }
+
+    /**
+     * One player spot of a team's numbered payload spawn.
+     *
+     * @param spawn    1 to {@link #PAYLOAD_SPAWNS}
+     * @param position 1 to {@link #PAYLOAD_SPAWN_POSITIONS}
+     */
+    public void setPayloadSpawn(TeamColor team, int spawn, int position, Location location) {
+        payloadSpawns.computeIfAbsent(team, t -> new Location[PAYLOAD_SPAWNS][PAYLOAD_SPAWN_POSITIONS])
+                [spawn - 1][position - 1] = location;
+    }
+
+    public Location getPayloadSpawn(TeamColor team, int spawn, int position) {
+        Location[][] spawns = payloadSpawns.get(team);
+        return spawns != null ? spawns[spawn - 1][position - 1] : null;
+    }
+
+    /**
+     * @return the player spots set for a team's numbered payload spawn, empty if it has none
+     */
+    public List<Location> getPayloadSpawnPositions(TeamColor team, int spawn) {
+        List<Location> positions = new ArrayList<>();
+        if (spawn < 1 || spawn > PAYLOAD_SPAWNS) return positions;
+        for (int position = 1; position <= PAYLOAD_SPAWN_POSITIONS; position++) {
+            Location location = getPayloadSpawn(team, spawn, position);
+            if (location != null) positions.add(location);
+        }
+        return positions;
     }
 
     /**

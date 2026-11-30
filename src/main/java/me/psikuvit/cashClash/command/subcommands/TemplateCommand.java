@@ -115,7 +115,7 @@ public class TemplateCommand extends AbstractArgCommand {
             if (action.equals("register")) {
                 out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
             } else if (action.equals("set")) {
-                for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline")) if (t.startsWith(last)) out.add(t);
+                for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "payloadspawn")) if (t.startsWith(last)) out.add(t);
             }
             return out;
         }
@@ -129,7 +129,7 @@ public class TemplateCommand extends AbstractArgCommand {
                 case "shop" -> {
                     for (String t : List.of("teamred", "teamblue")) if (t.startsWith(last)) out.add(t);
                 }
-                case "ctf", "minishop", "finalstandflag" -> {
+                case "ctf", "minishop", "finalstandflag", "payloadspawn" -> {
                     for (String t : List.of("red", "blue")) if (t.startsWith(last)) out.add(t);
                 }
                 case "border" -> {
@@ -139,6 +139,16 @@ public class TemplateCommand extends AbstractArgCommand {
                     for (String t : List.of("start", "end")) if (t.startsWith(last)) out.add(t);
                 }
             }
+            return out;
+        }
+
+        if (action.equals("set") && args[2].equalsIgnoreCase("payloadspawn")) {
+            List<String> options = switch (args.length) {
+                case 5, 7 -> List.of("1", "2", "3", "4");
+                case 6 -> List.of("spawncount");
+                default -> List.of();
+            };
+            for (String t : options) if (t.startsWith(last)) out.add(t);
             return out;
         }
 
@@ -384,6 +394,18 @@ public class TemplateCommand extends AbstractArgCommand {
         };
     }
 
+    /**
+     * @return {@code arg} as a number from 1 to {@code max}, or 0 if it isn't one
+     */
+    private static int parseIndex(String arg, int max) {
+        try {
+            int index = Integer.parseInt(arg);
+            return index >= 1 && index <= max ? index : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     // ==================== SPAWN ROOM SETUP (paused - the commands are commented out above) ====================
 
     /**
@@ -569,6 +591,18 @@ public class TemplateCommand extends AbstractArgCommand {
             }
             case "spawnline" -> {
                 if (!setSpawnLineEnd(player, tpl, args)) return;
+            }
+            case "payloadspawn" -> {
+                TeamColor team = args.length < 7 ? null : parseTeam(args[3]);
+                int position = args.length < 7 ? 0 : parseIndex(args[4], TemplateWorld.PAYLOAD_SPAWN_POSITIONS);
+                int spawn = args.length < 7 ? 0 : parseIndex(args[6], TemplateWorld.PAYLOAD_SPAWNS);
+                if (team == null || position == 0 || spawn == 0 || !args[5].equalsIgnoreCase("spawncount")) {
+                    Messages.send(player, "template.set-payload-spawn-usage");
+                    return;
+                }
+                tpl.setPayloadSpawn(team, spawn, position, stored);
+                Messages.send(player, "template.set-payload-spawn-success", "team", team.getDisplayName(),
+                        "position", String.valueOf(position), "spawn", String.valueOf(spawn), "template_id", templateId);
             }
             // Spawn rooms are paused
             //case "spawnroom", "door" -> {

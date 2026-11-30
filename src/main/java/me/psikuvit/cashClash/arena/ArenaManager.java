@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -328,6 +329,15 @@ public class ArenaManager {
 
     private void loadPayload(FileConfiguration cfg, TemplateWorld tpl) {
         tpl.setPayloadMap(cfg.getBoolean("payload.map", false));
+        for (TeamColor team : TeamColor.values()) {
+            for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
+                for (int position = 1; position <= TemplateWorld.PAYLOAD_SPAWN_POSITIONS; position++) {
+                    Location location = LocationUtils.deserializeLocation(cfg.getConfigurationSection(
+                            payloadSpawnPath(team, spawn, position)));
+                    if (location != null) tpl.setPayloadSpawn(team, spawn, position, location);
+                }
+            }
+        }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             String path = "payload.checkpoints." + number;
             if (!cfg.contains(path)) continue;
@@ -367,6 +377,14 @@ public class ArenaManager {
 
     private void savePayload(FileConfiguration cfg, TemplateWorld tpl) {
         if (tpl.isPayloadMap()) cfg.set("payload.map", true);
+        for (TeamColor team : TeamColor.values()) {
+            for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
+                for (int position = 1; position <= TemplateWorld.PAYLOAD_SPAWN_POSITIONS; position++) {
+                    Location location = tpl.getPayloadSpawn(team, spawn, position);
+                    if (location != null) LocationUtils.serializeLocation(cfg, payloadSpawnPath(team, spawn, position), location);
+                }
+            }
+        }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(number);
             String path = "payload.checkpoints." + number;
@@ -381,6 +399,10 @@ public class ArenaManager {
                         .map(b -> b.getBlockX() + "," + b.getBlockY() + "," + b.getBlockZ()).toList());
             }
         }
+    }
+
+    private static String payloadSpawnPath(TeamColor team, int spawn, int position) {
+        return "payload.spawns." + team.name().toLowerCase(Locale.ROOT) + "." + spawn + "." + position;
     }
 
     private void savePayloadPoint(FileConfiguration cfg, String path, PayloadPoint point) {

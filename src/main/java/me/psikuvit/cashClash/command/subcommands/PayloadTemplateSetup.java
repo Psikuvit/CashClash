@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import org.bukkit.Location;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -384,6 +386,9 @@ public class PayloadTemplateSetup {
                     "barriers", String.valueOf(cp.getBarrierBlocks().size()));
         }
 
+        Messages.send(sender, "template.payload-show-spawns", "red", spawnSummary(tpl, TeamColor.RED),
+                "blue", spawnSummary(tpl, TeamColor.BLUE));
+
         PayloadPoint origin = tpl.getPayloadCheckpoint(1).getStart();
         if (tpl.getWorld() != null && origin != null && origin.direction() != null) {
             ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
@@ -393,6 +398,15 @@ public class PayloadTemplateSetup {
             Messages.send(sender, "template.payload-show-parts", "parts", String.valueOf(cart.getPartCount()),
                     "collision", String.valueOf(cart.getCollisionPartCount()));
         }
+    }
+
+    /**
+     * How many player spots each of a team's payload spawns has, e.g. "1: 4, 2: 4, 3: 0, 4: 0".
+     */
+    private static String spawnSummary(TemplateWorld tpl, TeamColor team) {
+        return IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_SPAWNS)
+                .mapToObj(spawn -> spawn + ": " + tpl.getPayloadSpawnPositions(team, spawn).size())
+                .collect(Collectors.joining(", "));
     }
 
     // ==================== HELPERS ====================
