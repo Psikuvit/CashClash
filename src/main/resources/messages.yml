@@ -437,6 +437,7 @@ messages:
     setup-started-defenders: "<yellow>You have {seconds}s to set up before the attackers are released!</yellow>"
     setup-countdown: "<yellow>Attackers released in {seconds}...</yellow>"
     attackers-released: "<dark_purple><bold>The attackers have been released!</bold></dark_purple>"
+    approaching-checkpoint: "<gold><bold>The payload is approaching the checkpoint!</bold></gold>"
     checkpoint-reached: "<green><bold>The attackers pushed the payload to checkpoint {checkpoint}!</bold></green>"
     checkpoint-defended: "<aqua><bold>The defenders stopped the payload before checkpoint {checkpoint}!</bold></aqua>"
     overtime-started: "<dark_purple><bold>OVERTIME!</bold></dark_purple> <yellow>The payload must always have attackers on it!</yellow>"

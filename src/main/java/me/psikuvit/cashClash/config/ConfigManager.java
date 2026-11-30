@@ -592,6 +592,22 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.rollback-speed", 0.3);
     }
 
+    public double getPayloadApproachDistance() {
+        return config.getDouble("gamemodes.payload.approach-warning.distance", 10);
+    }
+
+    public int getPayloadApproachDings() {
+        return config.getInt("gamemodes.payload.approach-warning.dings", 3);
+    }
+
+    public int getPayloadApproachDingIntervalTicks() {
+        return config.getInt("gamemodes.payload.approach-warning.ding-interval-ticks", 5);
+    }
+
+    public float getPayloadApproachVolume() {
+        return (float) config.getDouble("gamemodes.payload.approach-warning.volume", 1.0);
+    }
+
     public double getPayloadRiderHeightTolerance() {
         return config.getDouble("gamemodes.payload.rider-height-tolerance", 0.3);
     }

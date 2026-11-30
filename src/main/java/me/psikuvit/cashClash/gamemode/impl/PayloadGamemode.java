@@ -78,6 +78,7 @@ public class PayloadGamemode extends Gamemode {
     private CartState cartState = CartState.STOPPED;
     private int attackersOnCart;
     private int ticksWithoutAttackers;
+    private boolean approachAnnounced;
 
     private int setupRemaining;
     private boolean released;
@@ -334,9 +335,28 @@ public class PayloadGamemode extends Gamemode {
         boolean moved = cart.moveTo(path.positionAt(distance), path.yawAt(distance),
                 config.getPayloadTurnDegreesPerSecond() / 20.0, online, config.getPayloadRiderHeightTolerance());
         if (!moved) cart.pushOut(online, config.getPayloadStuckPushDepth());
+
+        if (!approachAnnounced && cartState == CartState.FORWARD && path.length() - distance <= config.getPayloadApproachDistance()) {
+            announceApproach();
+        }
         if (distance >= path.length()) {
             cartState = CartState.STOPPED;
             attackersWin();
+        }
+    }
+
+    /**
+     * The payload's close to the end of the route: said once a round, with the countdown's ding
+     * a few times in a row.
+     */
+    private void announceApproach() {
+        approachAnnounced = true;
+        Messages.broadcast(session.getPlayers(), "gamemode-payload.approaching-checkpoint");
+        int interval = Math.max(1, config.getPayloadApproachDingIntervalTicks());
+        float volume = config.getPayloadApproachVolume();
+        for (int ding = 0; ding < config.getPayloadApproachDings(); ding++) {
+            SchedulerUtils.runTaskLater(() -> SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_PLING, volume, 2.0f),
+                    (long) ding * interval);
         }
     }
 
@@ -383,6 +403,7 @@ public class PayloadGamemode extends Gamemode {
         checkpoint = number;
         distance = 0;
         ticksWithoutAttackers = 0;
+        approachAnnounced = false;
         attackersOnCart = 0;
         cartState = CartState.STOPPED;
         path = template != null ? new PayloadPath(template.getPayloadCheckpoint(number).getRoute()) : null;
