@@ -656,6 +656,22 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.display-teleport-ticks", 3);
     }
 
+    public boolean isPayloadCollisionInvisible() {
+        return config.getBoolean("gamemodes.payload.collision-invisible", true);
+    }
+
+    public boolean isPayloadClearingBlocks() {
+        return config.getBoolean("gamemodes.payload.clear-blocks", true);
+    }
+
+    public double getPayloadClearBlocksMargin() {
+        return config.getDouble("gamemodes.payload.clear-blocks-margin", 0.1);
+    }
+
+    public int getPayloadTeleportConfirmTimeoutTicks() {
+        return config.getInt("gamemodes.payload.teleport-confirm-timeout-ticks", 20);
+    }
+
     /**
      * The entity types whose hitboxes are the payload's collision; every other tagged part is
      * only model.

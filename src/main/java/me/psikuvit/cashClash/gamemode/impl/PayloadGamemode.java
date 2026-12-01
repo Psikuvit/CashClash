@@ -415,9 +415,8 @@ public class PayloadGamemode extends Gamemode {
         PayloadPoint origin = template.getPayloadCheckpoint(1).getStart();
         if (origin == null || origin.location() == null || origin.direction() == null) return;
 
-        cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), config.getPayloadPartTag(),
-                config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(), true,
-                config.getPayloadDisplayTeleportTicks());
+        cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), PayloadCart.Settings.from(config),
+                true, CashClashPlugin.getInstance().getTeleportConfirmManager());
         if (cart.isEmpty()) {
             Messages.debug("GAME", "Payload: no '" + config.getPayloadPartTag() + "' parts found around checkpoint 1's start yet");
             return;

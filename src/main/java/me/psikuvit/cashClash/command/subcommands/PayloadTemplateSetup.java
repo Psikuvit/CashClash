@@ -323,8 +323,7 @@ public class PayloadTemplateSetup {
 
         ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
         PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
-                config.getPayloadPartTag(), config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(),
-                false, config.getPayloadDisplayTeleportTicks());
+                PayloadCart.Settings.from(config), false, CashClashPlugin.getInstance().getTeleportConfirmManager());
         if (cart.isEmpty()) {
             Messages.send(player, "template.payload-no-parts", "tag", config.getPayloadPartTag());
             return;
@@ -393,8 +392,7 @@ public class PayloadTemplateSetup {
         if (tpl.getWorld() != null && origin != null && origin.direction() != null) {
             ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
             PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
-                    config.getPayloadPartTag(), config.getPayloadPartSearchRadius(), config.getPayloadCollisionEntityTypes(),
-                    false, config.getPayloadDisplayTeleportTicks());
+                    PayloadCart.Settings.from(config), false, null);
             Messages.send(sender, "template.payload-show-parts", "parts", String.valueOf(cart.getPartCount()),
                     "collision", String.valueOf(cart.getCollisionPartCount()));
         }

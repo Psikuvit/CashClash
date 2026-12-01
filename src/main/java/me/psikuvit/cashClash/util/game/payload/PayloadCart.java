@@ -1,9 +1,12 @@
 package me.psikuvit.cashClash.util.game.payload;
 
-import io.papermc.paper.entity.TeleportFlag;
+import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.manager.player.TeleportConfirmManager;
 import me.psikuvit.cashClash.util.Keys;
+import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
@@ -19,8 +22,12 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The payload as a rigid body: every entity built into it in the template (scoreboard tag
@@ -28,8 +35,8 @@ import java.util.Set;
  * to checkpoint 1's start, so the plugin only ever works out one position and one direction per
  * tick and puts every part there - the model and the collision can't drift apart.
  * <p>
- * Collision parts (the {@code collision-entity-types}, e.g. happy ghasts) are made invisible and
- * give the payload its solid shape; every other part (item displays, armor stands) is only the
+ * Collision parts (the {@code collision-entity-types}, e.g. happy ghasts) are made invisible (while
+ * {@code collision-invisible} is on) and give the payload its solid shape; every other part (item displays, armor stands) is only the
  * model. Entity hitboxes never rotate, so a collision part's box only moves - turning the payload
  * slides its boxes round to their new spots instead of spinning them.
  */
@@ -39,18 +46,46 @@ public class PayloadCart {
 
     private record Part(Entity entity, Vector offset, float yawOffset, float pitch, boolean collision) {}
 
+    /**
+     * How the payload's parts are found and treated, from {@code gamemodes.payload} in config.yml.
+     *
+     * @param hideCollision        whether a game makes the collision parts invisible
+     * @param clearBlocks          whether a game deletes the blocks and liquids the collision moves into
+     * @param clearMargin          how far (blocks) a block may reach into the collision before it's
+     *                             deleted, so the floor it rides on is never dug out
+     * @param confirmTimeoutTicks  how long a player's unconfirmed teleport holds back their next shift
+     */
+    public record Settings(String tag, double searchRadius, Set<EntityType> collisionTypes, int displayTeleportTicks,
+                           boolean hideCollision, boolean clearBlocks, double clearMargin, int confirmTimeoutTicks) {
+
+        public static Settings from(ConfigManager config) {
+            return new Settings(config.getPayloadPartTag(), config.getPayloadPartSearchRadius(),
+                    config.getPayloadCollisionEntityTypes(), config.getPayloadDisplayTeleportTicks(),
+                    config.isPayloadCollisionInvisible(), config.isPayloadClearingBlocks(),
+                    config.getPayloadClearBlocksMargin(), config.getPayloadTeleportConfirmTimeoutTicks());
+        }
+    }
+
     private final World world;
     private final Vector origin;
     private final float originYaw;
     private final List<Part> parts;
+    private final Settings settings;
+    private final boolean forGame;
+    private final TeleportConfirmManager teleports;
+    private final Map<UUID, Vector> owed = new HashMap<>();
     private Vector position;
     private float yaw;
 
-    private PayloadCart(World world, Vector origin, float originYaw, List<Part> parts) {
+    private PayloadCart(World world, Vector origin, float originYaw, List<Part> parts, Settings settings, boolean forGame,
+                        TeleportConfirmManager teleports) {
         this.world = world;
         this.origin = origin;
         this.originYaw = originYaw;
         this.parts = parts;
+        this.settings = settings;
+        this.forGame = forGame;
+        this.teleports = teleports;
         this.position = origin.clone();
         this.yaw = originYaw;
     }
@@ -58,33 +93,34 @@ public class PayloadCart {
     /**
      * Finds the payload's parts around where it was built.
      *
-     * @param origin         checkpoint 1's start - what the parts' offsets are measured from
-     * @param originYaw      the direction checkpoint 1 starts in, the one the payload was built facing
-     * @param forGame        true to take the parts over for a game: AI, sound and damage off,
-     *                       collision parts invisible, and every part marked {@link Keys#PAYLOAD_PART}
-     * @param teleportTicks  how many ticks a display part's client-side slide to each new spot takes
+     * @param origin     checkpoint 1's start - what the parts' offsets are measured from
+     * @param originYaw  the direction checkpoint 1 starts in, the one the payload was built facing
+     * @param forGame    true to take the parts over for a game: AI, sound and damage off, collision
+     *                   parts invisible when set to be, every part marked {@link Keys#PAYLOAD_PART},
+     *                   and blocks in its way deleted. A template preview leaves the map alone.
      */
-    public static PayloadCart discover(World world, Location origin, float originYaw, String tag, double radius,
-                                       Set<EntityType> collisionTypes, boolean forGame, int teleportTicks) {
+    public static PayloadCart discover(World world, Location origin, float originYaw, Settings settings, boolean forGame,
+                                       TeleportConfirmManager teleports) {
         Location center = origin.clone();
         center.setWorld(world);
+        double radius = settings.searchRadius();
         List<Part> parts = new ArrayList<>();
         for (Entity entity : world.getNearbyEntities(center, radius, radius, radius,
-                e -> e.getScoreboardTags().contains(tag) && !(e instanceof Player))) {
-            boolean collision = collisionTypes.contains(entity.getType());
+                e -> e.getScoreboardTags().contains(settings.tag()) && !(e instanceof Player))) {
+            boolean collision = settings.collisionTypes().contains(entity.getType());
             Location loc = entity.getLocation();
             Vector offset = loc.toVector().subtract(center.toVector());
             parts.add(new Part(entity, offset, loc.getYaw() - originYaw, loc.getPitch(), collision));
 
-            if (entity instanceof Display display) display.setTeleportDuration(teleportTicks);
-            if (forGame) takeOver(entity, collision);
+            if (entity instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
+            if (forGame) takeOver(entity, collision && settings.hideCollision());
         }
-        return new PayloadCart(world, center.toVector(), originYaw, parts);
+        return new PayloadCart(world, center.toVector(), originYaw, parts, settings, forGame, teleports);
     }
 
-    private static void takeOver(Entity entity, boolean collision) {
+    private static void takeOver(Entity entity, boolean hide) {
         freeze(entity);
-        if (collision) entity.setInvisible(true);
+        entity.setInvisible(hide);
         entity.getPersistentDataContainer().set(Keys.PAYLOAD_PART, PersistentDataType.BYTE, (byte) 1);
     }
 
@@ -156,10 +192,10 @@ public class PayloadCart {
 
         float newTurn = yaw - originYaw;
         for (Player rider : riders) {
-            Vector feet = rider.getLocation().toVector();
+            Vector feet = feet(rider);
             Vector local = rotate(feet.clone().subtract(oldPosition), -oldTurn);
             Vector carried = this.position.clone().add(rotate(local, newTurn));
-            moveBy(rider, carried.subtract(feet));
+            owe(rider, carried.subtract(feet));
         }
         pushOut(players, OVERLAP_EPSILON);
         return true;
@@ -180,6 +216,26 @@ public class PayloadCart {
             Vector at = position.clone().add(rotate(part.offset(), turn));
             entity.teleport(new Location(world, at.getX(), at.getY(), at.getZ(), wrap(yaw + part.yawOffset()), part.pitch()),
                     TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        }
+        if (forGame && settings.clearBlocks()) clearBlocksInside();
+    }
+
+    /**
+     * Deletes every block and liquid reaching more than {@code clear-blocks-margin} into a
+     * collision part, so the payload never sits in a wall or a pool. The payload keeps moving
+     * either way - this only clears the map out of its path.
+     */
+    private void clearBlocksInside() {
+        for (BoundingBox box : getCollisionBoxes()) {
+            BoundingBox inner = box.clone().expand(-settings.clearMargin());
+            for (int x = (int) Math.floor(inner.getMinX()); x <= (int) Math.floor(inner.getMaxX()); x++) {
+                for (int y = (int) Math.floor(inner.getMinY()); y <= (int) Math.floor(inner.getMaxY()); y++) {
+                    for (int z = (int) Math.floor(inner.getMinZ()); z <= (int) Math.floor(inner.getMaxZ()); z++) {
+                        Block block = world.getBlockAt(x, y, z);
+                        if (!block.getType().isAir()) block.setType(Material.AIR, false);
+                    }
+                }
+            }
         }
     }
 
@@ -205,7 +261,7 @@ public class PayloadCart {
         List<BoundingBox> boxes = getCollisionBoxes();
         if (boxes.isEmpty()) return player.getLocation().toVector().distance(position) <= fallbackRadius;
 
-        BoundingBox playerBox = player.getBoundingBox();
+        BoundingBox playerBox = box(player);
         for (BoundingBox box : boxes) {
             if (box.clone().expand(range).overlaps(playerBox)) return true;
         }
@@ -214,11 +270,12 @@ public class PayloadCart {
 
     /**
      * Whether a player is standing on top of a collision part: over it, feet within
-     * {@code tolerance} blocks of its top.
+     * {@code tolerance} blocks of its top. Checked every move, so a player who jumps or walks
+     * off stops being carried at once.
      */
     private boolean isStandingOn(Player player, double tolerance) {
         if (!isActive(player)) return false;
-        BoundingBox playerBox = player.getBoundingBox();
+        BoundingBox playerBox = box(player);
         for (BoundingBox box : getCollisionBoxes()) {
             boolean over = playerBox.getMaxX() > box.getMinX() && playerBox.getMinX() < box.getMaxX()
                     && playerBox.getMaxZ() > box.getMinZ() && playerBox.getMinZ() < box.getMaxZ();
@@ -235,34 +292,70 @@ public class PayloadCart {
      */
     public void pushOut(Collection<Player> players, double minDepth) {
         List<BoundingBox> boxes = getCollisionBoxes();
-        if (boxes.isEmpty()) return;
-
         for (Player player : players) {
             if (!isActive(player)) continue;
             for (BoundingBox box : boxes) {
                 BoundingBox inner = box.clone().expand(-minDepth);
-                BoundingBox playerBox = player.getBoundingBox();
+                BoundingBox playerBox = box(player);
                 if (!inner.overlaps(playerBox)) continue;
 
                 Vector way = shortestWayOut(player, box, playerBox);
-                if (way != null) moveBy(player, way);
+                if (way != null) owe(player, way);
             }
         }
+        flush(players);
     }
 
     /**
-     * Shifts a player by {@code offset} from wherever their own client has them. Every part of
-     * the teleport is relative - an absolute position would put them back where the server last
-     * heard they were, a tick or two behind, and that snap is what made movement and the camera
-     * jitter.
+     * Where a player's feet are once the shifts they're still owed have gone through.
      */
-    private static void moveBy(Player player, Vector offset) {
-        if (offset.lengthSquared() == 0) return;
-        player.teleport(player.getLocation().add(offset),
-                TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z,
-                TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
-                TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
-                TeleportFlag.Relative.VELOCITY_ROTATION, TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY);
+    private Vector feet(Player player) {
+        Vector feet = player.getLocation().toVector();
+        Vector debt = owed.get(player.getUniqueId());
+        return debt != null ? feet.add(debt) : feet;
+    }
+
+    private BoundingBox box(Player player) {
+        Vector debt = owed.get(player.getUniqueId());
+        BoundingBox box = player.getBoundingBox();
+        return debt != null ? box.shift(debt) : box;
+    }
+
+    private void owe(Player player, Vector offset) {
+        owed.merge(player.getUniqueId(), offset.clone(), Vector::add);
+    }
+
+    /**
+     * Sends each player the shifts they're owed, as one relative teleport - but only once their
+     * last one is confirmed. Until a client confirms a teleport the server ignores its movement
+     * and, a second later, snaps it back, so a teleport every tick froze players in front of and
+     * on top of the payload. Shifts made meanwhile add up and go out together.
+     * <p>
+     * Every part of the teleport is relative: an absolute position would put the player back where
+     * the server last heard they were, a tick or two behind, and that snap made the camera jitter.
+     */
+    private void flush(Collection<Player> players) {
+        if (owed.isEmpty()) return;
+        Set<UUID> present = new HashSet<>();
+        for (Player player : players) {
+            present.add(player.getUniqueId());
+            Vector debt = owed.get(player.getUniqueId());
+            if (debt == null) continue;
+            if (!isActive(player) || debt.lengthSquared() == 0) {
+                owed.remove(player.getUniqueId());
+                continue;
+            }
+            if (teleports != null && teleports.isAwaiting(player, settings.confirmTimeoutTicks())) continue;
+
+            owed.remove(player.getUniqueId());
+            boolean sent = player.teleport(player.getLocation().add(debt),
+                    TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z,
+                    TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
+                    TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
+                    TeleportFlag.Relative.VELOCITY_ROTATION, TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY);
+            if (sent && teleports != null) teleports.markTeleported(player);
+        }
+        owed.keySet().retainAll(present);
     }
 
     private boolean isActive(Player player) {
