@@ -336,7 +336,9 @@ public class PayloadGamemode extends Gamemode {
                 config.getPayloadTurnDegreesPerSecond() / 20.0, online, config.getPayloadRiderHeightTolerance());
         if (!moved) cart.pushOut(online, config.getPayloadStuckPushDepth());
 
-        if (!approachAnnounced && cartState == CartState.FORWARD && path.length() - distance <= config.getPayloadApproachDistance()) {
+        if (path.length() - distance > config.getPayloadApproachDistance()) {
+            approachAnnounced = false;
+        } else if (!approachAnnounced && cartState == CartState.FORWARD) {
             announceApproach();
         }
         if (distance >= path.length()) {
@@ -346,8 +348,9 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
-     * The payload's close to the end of the route: said once a round, with the countdown's ding
-     * a few times in a row.
+     * The payload's close to the end of the route - the checkpoint itself, never a sub point:
+     * said with the countdown's ding a few times in a row, again each time it comes back after
+     * rolling back out of range.
      */
     private void announceApproach() {
         approachAnnounced = true;
@@ -361,27 +364,32 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
-     * Overtime's clock: back to full whenever an attacker is on the payload, otherwise counting
-     * down - from {@code overtime.seconds} in that many seconds at first, a second quicker every
-     * {@code speedup-interval-seconds} since overtime began, never quicker than
-     * {@code minimum-seconds}. Hitting 0 gives the defenders the round.
+     * Overtime's clock, in real seconds: back to the current total whenever an attacker is on the
+     * payload, otherwise counting down. The total starts at {@code overtime.seconds} and drops a
+     * second every {@code speedup-interval-seconds} since overtime began, never below
+     * {@code minimum-seconds} - and the scoreboard shows it as it is (5s, then 4s...). Hitting 0
+     * gives the defenders the round.
      */
     private void tickOvertime() {
-        double full = config.getPayloadOvertimeSeconds();
+        double total = overtimeTotalSeconds();
         if (attackersOnCart > 0) {
-            overtimeRemaining = full;
+            overtimeRemaining = total;
             return;
         }
 
-        int interval = Math.max(1, config.getPayloadOvertimeSpeedupIntervalSeconds());
-        double elapsedSeconds = Math.min(config.getPayloadOvertimeSpeedupCapSeconds(),
-                (Bukkit.getCurrentTick() - overtimeStartTick) / 20.0);
-        double realSeconds = Math.max(config.getPayloadOvertimeMinimumSeconds(), full - Math.floor(elapsedSeconds / interval));
-        overtimeRemaining -= full / (realSeconds * 20.0);
+        overtimeRemaining = Math.min(total, overtimeRemaining - 1 / 20.0);
         if (overtimeRemaining <= 0) {
             overtimeRemaining = 0;
             defendersWin();
         }
+    }
+
+    private double overtimeTotalSeconds() {
+        int interval = Math.max(1, config.getPayloadOvertimeSpeedupIntervalSeconds());
+        double elapsedSeconds = Math.min(config.getPayloadOvertimeSpeedupCapSeconds(),
+                (Bukkit.getCurrentTick() - overtimeStartTick) / 20.0);
+        return Math.max(config.getPayloadOvertimeMinimumSeconds(),
+                config.getPayloadOvertimeSeconds() - Math.floor(elapsedSeconds / interval));
     }
 
     private int countOnCart(Iterable<UUID> team) {
@@ -481,6 +489,7 @@ public class PayloadGamemode extends Gamemode {
     }
 
     private String barTitle() {
+        if (!released) return messages.getRaw("gamemode-payload.bar-resting");
         return switch (cartState) {
             case FORWARD -> {
                 String arrow = messages.getRaw("gamemode-payload.bar-arrow");

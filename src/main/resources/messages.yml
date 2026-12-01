@@ -447,6 +447,8 @@ messages:
     bar-backward: "<yellow>← PAYLOAD MOVING</yellow>"
     bar-contested: "<red>PAYLOAD CONTESTED!</red>"
     bar-stopped: "<white>PAYLOAD STOPPED!</white>"
+    # During the defenders' setup time
+    bar-resting: "<gold>PAYLOAD RESTING</gold>"
     # The scoreboard's timer label ({payload_time_label}) and overtime's time
     time-label: "Time"
     overtime-label: "Overtime"
