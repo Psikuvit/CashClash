@@ -10,6 +10,7 @@ import org.bukkit.entity.EntityType;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,8 @@ import java.util.TreeMap;
  * Provides access to all configurable values from config.yml.
  */
 public class ConfigManager {
+
+    private static final String PAYLOAD_SIDE_LINE = "<yellow>Side:</yellow> {payload_side}";
 
     private FileConfiguration config;
     private final ConfigValidator validator = new ConfigValidator();
@@ -57,6 +60,33 @@ public class ConfigManager {
             }
         } else {
             plugin.getLogger().info("No new values to add, config is up to date");
+        }
+        addPayloadSideLine(plugin, configFile);
+    }
+
+    /**
+     * Puts the "Side:" line into a payload scoreboard set up before {@code {payload_side}}
+     * existed - the validator only adds missing keys, never a line to a list a server already has.
+     * Done once (marked by {@code scoreboard.payload.side-line-added}), so taking it out sticks.
+     */
+    private void addPayloadSideLine(CashClashPlugin plugin, File configFile) {
+        String linesPath = "scoreboard.payload.lines";
+        String markerPath = "scoreboard.payload.side-line-added";
+        if (config.getBoolean(markerPath, false)) return;
+
+        List<String> lines = new ArrayList<>(config.getStringList(linesPath));
+        if (!lines.isEmpty() && lines.stream().noneMatch(line -> line.contains("{payload_side}"))) {
+            lines.add(1, PAYLOAD_SIDE_LINE);
+            config.set(linesPath, lines);
+            plugin.getConfig().set(linesPath, lines);
+            plugin.getLogger().info("Added the Side line to the payload scoreboard");
+        }
+        config.set(markerPath, true);
+        plugin.getConfig().set(markerPath, true);
+        try {
+            config.save(configFile);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Failed to save config.yml: " + e.getMessage());
         }
     }
 
