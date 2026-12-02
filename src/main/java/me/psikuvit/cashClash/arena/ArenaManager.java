@@ -19,6 +19,7 @@ import org.bukkit.util.BlockVector;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +36,7 @@ import java.util.regex.Pattern;
 public class ArenaManager {
 
     private static final Pattern ARENA_FILE = Pattern.compile("arena(\\d+)\\.yml");
+    private static final Pattern ARENA_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
 
     private final Map<Integer, Arena> arenas; // Arena number -> Arena
     private final Map<Integer, Integer> arenaPlayerCounts; // Track player count per arena
@@ -484,11 +486,72 @@ public class ArenaManager {
             && playerCount < maxPlayers;
     }
 
+    /**
+     * An arena by name (any case), or by its number.
+     */
     public Arena getArena(String name) {
-        return arenas.values().stream()
+        Arena byName = arenas.values().stream()
             .filter(a -> a.getName().equalsIgnoreCase(name))
             .findFirst()
             .orElse(null);
+        if (byName != null) return byName;
+        try {
+            return arenas.get(Integer.parseInt(name));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Whether {@code name} can name an arena: letters, digits, {@code _} and {@code -} only, since
+     * it also names the arena's game world copies.
+     */
+    public boolean isValidArenaName(String name) {
+        return ARENA_NAME.matcher(name).matches();
+    }
+
+    /**
+     * Whether another arena than {@code except} (null for none) already has this name, in any case.
+     */
+    public boolean isArenaNameTaken(String name, Arena except) {
+        return arenas.values().stream().anyMatch(a -> a != except && a.getName().equalsIgnoreCase(name));
+    }
+
+    /**
+     * Makes a new arena under the next free number and saves it.
+     *
+     * @param templateId the template it plays, or null to assign one later
+     * @return the new arena's number
+     */
+    public int createArena(String name, String templateId) {
+        int number = arenas.keySet().stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+        Arena arena = new Arena(name, templateId);
+        arena.setConfiguredFromFile(true);
+        arenas.put(number, arena);
+        arenaPlayerCounts.put(number, 0);
+        saveArena(number);
+        return number;
+    }
+
+    /**
+     * Removes an arena and its file. The template it played is kept.
+     */
+    public void deleteArena(int arenaNumber) {
+        if (arenas.remove(arenaNumber) == null) return;
+        arenaPlayerCounts.remove(arenaNumber);
+        File f = arenaFile(arenaNumber);
+        try {
+            Files.deleteIfExists(f.toPath());
+        } catch (IOException e) {
+            Messages.debug("ARENA", "Failed to delete arena file " + f.getAbsolutePath() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Whether a game - running, or loaded by the queue for its next game - is using the arena.
+     */
+    public boolean isArenaInUse(int arenaNumber) {
+        return gameManager.getSessionForArena(arenaNumber) != null;
     }
 
     private FileConfiguration config() {
