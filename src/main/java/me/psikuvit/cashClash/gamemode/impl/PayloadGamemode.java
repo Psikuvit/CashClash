@@ -291,7 +291,7 @@ public class PayloadGamemode extends Gamemode {
 
         List<Player> online = onlinePlayers();
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
-            cart.pushOut(online, config.getPayloadStuckPushDepth());
+            cart.collide(online);
             updateBar(online);
             return;
         }
@@ -299,11 +299,11 @@ public class PayloadGamemode extends Gamemode {
         if (!released) {
             cartState = CartState.STOPPED;
             attackersOnCart = 0;
-            cart.pushOut(online, config.getPayloadStuckPushDepth());
         } else {
             moveCart(online);
             if (overtime) tickOvertime();
         }
+        cart.collide(online);
         updateBar(online);
     }
 
@@ -332,9 +332,7 @@ public class PayloadGamemode extends Gamemode {
             }
         }
 
-        boolean moved = cart.moveTo(path.positionAt(distance), path.yawAt(distance),
-                config.getPayloadTurnDegreesPerSecond() / 20.0, online, config.getPayloadRiderHeightTolerance());
-        if (!moved) cart.pushOut(online, config.getPayloadStuckPushDepth());
+        cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0, online);
 
         if (path.length() - distance > config.getPayloadApproachDistance()) {
             approachAnnounced = false;

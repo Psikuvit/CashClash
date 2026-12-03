@@ -379,10 +379,17 @@ gamemodes:
     # A player whose feet are within this many blocks of the top of a collision part counts as
     # standing on the payload, and rides along with it
     rider-height-tolerance: 0.3
-    # A player the payload hasn't moved into this tick is only pushed out of it when they're
-    # this deep (blocks) inside it. Smaller overlaps are client/server lag, and pushing on them
-    # made movement jittery.
-    stuck-push-depth: 0.3
+    # The payload's sides use its own collision (vanilla's is only dependable on top, which
+    # players still stand and ride on): each collision part has a hitbox this many blocks wider
+    # on every side, and a player who walks or is pushed into it is sent back out with velocity -
+    # smoothly, before they reach the part itself
+    hitbox-margin: 0.3
+    # The fastest (blocks per tick) a player in that hitbox is pushed out, on top of how fast the
+    # payload is moving towards them. The less far in they are, the gentler the push.
+    push-speed: 0.2
+    # A player who still gets this deep (blocks) into a collision part itself - pinned against a
+    # wall, or lagging - is teleported out of it
+    stuck-push-depth: 0.1
     # How far (blocks) from the payload's collision a player still counts as on it - 0 is only
     # touching it or standing on it
     push-range: 0.5

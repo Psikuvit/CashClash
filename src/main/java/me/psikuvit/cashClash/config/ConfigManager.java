@@ -643,7 +643,15 @@ public class ConfigManager {
     }
 
     public double getPayloadStuckPushDepth() {
-        return config.getDouble("gamemodes.payload.stuck-push-depth", 0.3);
+        return config.getDouble("gamemodes.payload.stuck-push-depth", 0.1);
+    }
+
+    public double getPayloadHitboxMargin() {
+        return config.getDouble("gamemodes.payload.hitbox-margin", 0.3);
+    }
+
+    public double getPayloadPushSpeed() {
+        return config.getDouble("gamemodes.payload.push-speed", 0.2);
     }
 
     public double getPayloadPushRange() {
