@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.WorldFolders;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -95,8 +96,7 @@ public class ArenaManager {
 
             World w = Bukkit.getWorld(worldName);
             if (w == null) {
-                File worldFolder = new File(Bukkit.getWorldContainer(), worldName);
-                if (worldFolder.exists() && worldFolder.isDirectory()) {
+                if (WorldFolders.exists(worldName)) {
                     try {
                         w = Bukkit.createWorld(new WorldCreator(worldName));
                     } catch (Exception ex) {
@@ -394,8 +394,7 @@ public class ArenaManager {
     public boolean registerTemplate(String id, String worldName) {
         World w = Bukkit.getWorld(worldName);
         if (w == null) {
-            File worldFolder = new File(Bukkit.getWorldContainer(), worldName);
-            if (worldFolder.exists() && worldFolder.isDirectory()) {
+            if (WorldFolders.exists(worldName)) {
                 try {
                     w = Bukkit.createWorld(new WorldCreator(worldName));
                 } catch (Exception ex) {

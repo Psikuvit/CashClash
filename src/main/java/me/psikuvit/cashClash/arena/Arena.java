@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.arena;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.WorldFolders;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.World;
@@ -95,9 +96,9 @@ public class Arena {
         String copyWorldName = name + "_session_" + shortId;
 
         try {
-            File serverWorldContainer = Bukkit.getWorldContainer();
+            File worldsFolder = WorldFolders.parent();
             File templateWorldFolder = templateWorld.getWorldFolder();
-            File copyWorldFolder = new File(serverWorldContainer, copyWorldName);
+            File copyWorldFolder = new File(worldsFolder, WorldFolders.folderName(copyWorldName));
 
             // Try to reuse any already loaded world that matches our arena prefix
             for (World w : Bukkit.getWorlds()) {
@@ -111,13 +112,13 @@ public class Arena {
             }
 
             // Cleanup stale copied folders for this arena (best-effort). This prevents accumulation of many copies
-            File[] children = serverWorldContainer.listFiles();
+            File[] children = worldsFolder.listFiles();
             if (children != null) {
                 for (File child : children) {
                     if (!child.isDirectory()) continue;
                     String fname = child.getName();
-                    if (fname.startsWith(name + "_session_")) {
-                        if (fname.equals(copyWorldName)) continue;
+                    if (fname.startsWith(WorldFolders.folderName(name + "_session_"))) {
+                        if (fname.equals(copyWorldFolder.getName())) continue;
 
                         // If a world with this folder name is loaded -> try unloading it first
                         World loaded = Bukkit.getWorld(fname);
@@ -375,9 +376,9 @@ public class Arena {
                 try {
                     Path targetPath = target.resolve(source.relativize(sourcePath));
 
-                    // Skip session.lock and uid.dat
+                    // Skip session.lock and the world's unique id (uid.dat, metadata.dat from 26.1)
                     String fileName = sourcePath.getFileName().toString();
-                    if (fileName.equals("session.lock") || fileName.equals("uid.dat")) {
+                    if (fileName.equals("session.lock") || fileName.equals("uid.dat") || fileName.equals("metadata.dat")) {
                         return;
                     }
 
