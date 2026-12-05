@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class PayloadShell {
 
+    // A happy ghast's scale stops at 1, so none is ever bigger than this - wider boxes take several
     private static final double GHAST_SIZE = 4.0;
     // Where a client has moved further than 64 blocks it puts an entity there at once, instead of
     // sliding it over a few ticks
@@ -59,10 +60,12 @@ final class PayloadShell {
     private static int staysStillIndex = -1;
 
     /**
-     * @param part the collision part it stands in for
-     * @param drop how far its top is below the part's top
+     * @param part    the collision part it stands in for
+     * @param offsetX how far its middle is from the part's middle, along X
+     * @param offsetZ the same along Z
+     * @param drop    how far its top is below the part's top
      */
-    private record Cube(int entityId, int part, double edge, double drop) {}
+    private record Cube(int entityId, int part, double edge, double offsetX, double offsetZ, double drop) {}
 
     private record View(int loadedWorld, int revision) {}
 
@@ -90,12 +93,38 @@ final class PayloadShell {
         }
     }
 
+    /**
+     * Fills the part's box, {@code margin} wider on every side, with cubes: one if it fits in a
+     * single ghast, otherwise a row of overlapping ones along each side whose outer faces are
+     * exactly the box's.
+     */
     private void addCubes(int part, BoundingBox box, double margin) {
-        double edge = box.getWidthX() + margin * 2;
+        double widthX = box.getWidthX() + margin * 2;
+        double widthZ = box.getWidthZ() + margin * 2;
+        double edge = Math.min(GHAST_SIZE, Math.min(widthX, widthZ));
         if (edge <= 0) return;
+        List<Double> offsetsX = spread(widthX, edge);
+        List<Double> offsetsZ = spread(widthZ, edge);
         for (double drop = 0; drop < box.getHeight(); drop += edge) {
-            cubes.add(new Cube(NEXT_ENTITY_ID.decrementAndGet(), part, edge, drop));
+            for (double offsetX : offsetsX) {
+                for (double offsetZ : offsetsZ) {
+                    cubes.add(new Cube(NEXT_ENTITY_ID.decrementAndGet(), part, edge, offsetX, offsetZ, drop));
+                }
+            }
         }
+    }
+
+    /**
+     * Where the middles of the cubes covering {@code width} go, measured from its middle: as few
+     * as cover it, evenly overlapping, the first and last flush with its ends.
+     */
+    private static List<Double> spread(double width, double edge) {
+        int count = (int) Math.ceil(width / edge - 1e-9);
+        if (count <= 1) return List.of(0.0);
+        double step = (width - edge) / (count - 1);
+        List<Double> offsets = new ArrayList<>();
+        for (int i = 0; i < count; i++) offsets.add(-(width - edge) / 2 + i * step);
+        return offsets;
     }
 
     void moveTo(List<BoundingBox> boxes) {
@@ -160,7 +189,8 @@ final class PayloadShell {
 
     private Vector3d position(Cube cube) {
         BoundingBox box = boxes.get(cube.part());
-        return new Vector3d(box.getCenterX(), box.getMaxY() - cube.drop() - cube.edge(), box.getCenterZ());
+        return new Vector3d(box.getCenterX() + cube.offsetX(), box.getMaxY() - cube.drop() - cube.edge(),
+                box.getCenterZ() + cube.offsetZ());
     }
 
     /**
