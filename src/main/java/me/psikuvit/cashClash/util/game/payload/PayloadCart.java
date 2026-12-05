@@ -422,7 +422,7 @@ public class PayloadCart {
         BoundingBox playerBox = player.getBoundingBox().shift(clients.getPendingShift(player)).shift(pendingCarry(player));
         boolean standing = isStandingOn(playerBox, hitboxes);
         boolean riding = standing || isJumpingOn(player, playerBox, hitboxes);
-        if (riding) clients.resetFloating(player);
+        if (riding || isAbove(playerBox, hitboxes)) clients.resetFloating(player);
 
         Vector shift = null;
         Vector along = pushedAlong(player, playerBox, before, hitboxes);
@@ -456,6 +456,16 @@ public class PayloadCart {
     private boolean isStandingOn(BoundingBox playerBox, List<BoundingBox> hitboxes) {
         return hitboxes.stream().anyMatch(hitbox -> isOver(playerBox, hitbox)
                 && Math.abs(playerBox.getMinY() - hitbox.getMaxY()) <= settings.riderTolerance());
+    }
+
+    /**
+     * Whether a player is anywhere over the payload's top, up to a jump above it - the server has
+     * nothing solid there, so it would take them for flying.
+     */
+    private boolean isAbove(BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        return hitboxes.stream().anyMatch(hitbox -> isOver(playerBox, hitbox)
+                && playerBox.getMinY() >= hitbox.getMaxY() - settings.riderTolerance()
+                && playerBox.getMinY() < hitbox.getMaxY() + RIDE_HEIGHT);
     }
 
     /**
