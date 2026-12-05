@@ -677,7 +677,7 @@ messages:
   # TEMPLATE WORLD MESSAGES
   # ============================================
   template:
-    main-usage: "<red>Usage: /cc template <register|set|setspawn|list|tp|show|removevillager|resetborder|resetspawnlines|setpayload> ...</red>"
+    main-usage: "<red>Usage: /cc template <register|set|remove|setspawn|list|tp|show|removevillager|resetborder|resetspawnlines|setpayload> ...</red>"
     register-usage: "<red>Usage: /cc template register <templateId> <worldName></red>"
     register-success: "<green>Registered template '{template_id}' to world '{world_name}'</green>"
     register-failed: "<red>Failed to register template. Check world name and server logs.</red>"
@@ -685,6 +685,12 @@ messages:
     set-usage: "<red>Usage: /cc template set <templateId> <spectator|teamRed|teamBlue|shop|villager|minishop|ctf|finalstandflag|border|spawnline|payloadspawn> [index/team/corner]</red>"
     set-payload-spawn-usage: "<red>Usage: /cc template set <templateId> payloadspawn <red|blue> <player spot 1-4> spawncount <spawn 1-4></red>"
     set-payload-spawn-success: "<green>Set player spot {position} of {team}'s payload spawn {spawn} on template '{template_id}' to your location.</green>"
+    set-payload-minishop-usage: "<red>Usage: /cc template set <templateId> payloadspawn minishop <red|blue> spawncount <spawn 1-5></red>"
+    set-payload-minishop-success: "<green>Set the mini shop villager of {team}'s payload spawn {spawn} on template '{template_id}' to your location. It serves whichever team spawns there.</green>"
+    remove-usage: "<red>Usage: /cc template remove <templateId> payloadspawn <red|blue> <player spot 1-4> spawncount <spawn 1-4>, or payloadspawn minishop <red|blue> spawncount <spawn 1-5></red>"
+    remove-payload-spawn-success: "<green>Removed player spot {position} of {team}'s payload spawn {spawn} on template '{template_id}'.</green>"
+    remove-payload-minishop-success: "<green>Removed the mini shop villager of {team}'s payload spawn {spawn} on template '{template_id}'.</green>"
+    remove-payload-nothing: "<red>That isn't set.</red>"
     set-minishop-usage: "<red>Usage: /cc template set <templateId> minishop <red|blue> (stand where the villager goes)</red>"
     set-minishop-success: "<green>Set {team}'s mini shop villager on template '{template_id}' to your location.</green>"
     set-final-stand-flag-usage: "<red>Usage: /cc template set <templateId> finalstandflag <red|blue> (stand where the flag goes in a CTF Final Stand)</red>"
@@ -816,6 +822,7 @@ messages:
       spawn-use-both: "<gray>Defenders at checkpoint {checkpoint}, attackers at checkpoint {next}</gray>"
       spawn-use-none: "<gray>Not used - the attackers get a blue spawn at checkpoint {checkpoint}</gray>"
       wall: "<red><bold>Checkpoint {checkpoint} spawn wall</bold></red><newline><gray>{blocks} block(s)</gray>"
+      mini-shop: "<green><bold>Mini shop</bold></green><newline><gray>{team} spawn {spawn} - serves whoever spawns there</gray>"
     payload-invalid-checkpoint: "<red>The checkpoint must be 1, 2, 3 or 4.</red>"
     payload-invalid-point: "<red>The sub point must be from 1 to {max}.</red>"
     payload-invalid-direction: "<red>The direction must be north, northeast, east, southeast, south, southwest, west or northwest.</red>"

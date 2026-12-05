@@ -53,6 +53,7 @@ public class TemplateCommand extends AbstractArgCommand {
             case "register" -> templateRegister(sender, args);
             case "setspawn" -> templateSetSpawn(sender, args);
             case "set" -> templateSet(sender, args);
+            case "remove" -> templateRemove(sender, args);
             case "show" -> templateShow(sender, args);
             case "list" -> templateList(sender);
             case "tp" -> templateTeleport(sender, args);
@@ -89,7 +90,7 @@ public class TemplateCommand extends AbstractArgCommand {
         List<String> out = new ArrayList<>();
 
         if (args.length == 1) {
-            for (String a : List.of("register", "setspawn", "set", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "setpayload")) if (a.startsWith(last)) out.add(a);
+            for (String a : List.of("register", "setspawn", "set", "remove", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "setpayload")) if (a.startsWith(last)) out.add(a);
             return out;
         }
 
@@ -100,7 +101,7 @@ public class TemplateCommand extends AbstractArgCommand {
             return out;
         }
         if (args.length == 2) {
-            if (List.of("setspawn", "tp", "show", "removevillager", "resetborder", "resetspawnlines").contains(action)) {
+            if (List.of("setspawn", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "remove").contains(action)) {
                 out.addAll(CashClashPlugin.getInstance().getArenaManager().getAllTemplates().keySet().stream()
                         .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(last))
                         .toList());
@@ -116,7 +117,25 @@ public class TemplateCommand extends AbstractArgCommand {
                 out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
             } else if (action.equals("set")) {
                 for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "payloadspawn")) if (t.startsWith(last)) out.add(t);
+            } else if (action.equals("remove") && "payloadspawn".startsWith(last)) {
+                out.add("payloadspawn");
             }
+            return out;
+        }
+
+        boolean payloadSpawn = (action.equals("set") || action.equals("remove")) && args[2].equalsIgnoreCase("payloadspawn");
+        if (payloadSpawn && args.length >= 5 && args[3].equalsIgnoreCase("minishop")) {
+            List<String> options = switch (args.length) {
+                case 5 -> List.of("red", "blue");
+                case 6 -> List.of("spawncount");
+                case 7 -> List.of("1", "2", "3", "4", "5");
+                default -> List.of();
+            };
+            for (String t : options) if (t.startsWith(last)) out.add(t);
+            return out;
+        }
+        if (payloadSpawn && args.length == 4) {
+            for (String t : List.of("red", "blue", "minishop")) if (t.startsWith(last)) out.add(t);
             return out;
         }
 
@@ -142,7 +161,7 @@ public class TemplateCommand extends AbstractArgCommand {
             return out;
         }
 
-        if (action.equals("set") && args[2].equalsIgnoreCase("payloadspawn")) {
+        if (payloadSpawn) {
             List<String> options = switch (args.length) {
                 case 5, 7 -> List.of("1", "2", "3", "4");
                 case 6 -> List.of("spawncount");
@@ -593,6 +612,18 @@ public class TemplateCommand extends AbstractArgCommand {
                 if (!setSpawnLineEnd(player, tpl, args)) return;
             }
             case "payloadspawn" -> {
+                if (args.length >= 4 && args[3].equalsIgnoreCase("minishop")) {
+                    TeamColor team = args.length < 7 ? null : parseTeam(args[4]);
+                    int spawn = args.length < 7 ? 0 : parseIndex(args[6], TemplateWorld.PAYLOAD_MINI_SHOP_SPAWNS);
+                    if (team == null || spawn == 0 || !args[5].equalsIgnoreCase("spawncount")) {
+                        Messages.send(player, "template.set-payload-minishop-usage");
+                        return;
+                    }
+                    tpl.setPayloadMiniShop(team, spawn, stored);
+                    Messages.send(player, "template.set-payload-minishop-success", "team", team.getDisplayName(),
+                            "spawn", String.valueOf(spawn), "template_id", templateId);
+                    break;
+                }
                 TeamColor team = args.length < 7 ? null : parseTeam(args[3]);
                 int position = args.length < 7 ? 0 : parseIndex(args[4], TemplateWorld.PAYLOAD_SPAWN_POSITIONS);
                 int spawn = args.length < 7 ? 0 : parseIndex(args[6], TemplateWorld.PAYLOAD_SPAWNS);
@@ -629,6 +660,58 @@ public class TemplateCommand extends AbstractArgCommand {
         }
 
         CashClashPlugin.getInstance().getArenaManager().saveTemplate(templateId);
+    }
+
+    /**
+     * {@code remove <id> payloadspawn <red|blue> <spot 1-4> spawncount <spawn 1-4>} takes one player
+     * spot off a payload spawn; {@code remove <id> payloadspawn minishop <red|blue> spawncount <1-5>}
+     * takes away that spawn's mini shop villager.
+     */
+    private void templateRemove(CommandSender sender, String[] args) {
+        if (args.length < 3 || !args[2].equalsIgnoreCase("payloadspawn")) {
+            Messages.send(sender, "template.remove-usage");
+            return;
+        }
+        String templateId = args[1];
+        TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
+        if (tpl == null) {
+            Messages.send(sender, "template.not-found", "template_id", templateId);
+            return;
+        }
+
+        if (args.length >= 4 && args[3].equalsIgnoreCase("minishop")) {
+            TeamColor team = args.length < 7 ? null : parseTeam(args[4]);
+            int spawn = args.length < 7 ? 0 : parseIndex(args[6], TemplateWorld.PAYLOAD_MINI_SHOP_SPAWNS);
+            if (team == null || spawn == 0 || !args[5].equalsIgnoreCase("spawncount")) {
+                Messages.send(sender, "template.remove-usage");
+                return;
+            }
+            if (tpl.getPayloadMiniShop(team, spawn) == null) {
+                Messages.send(sender, "template.remove-payload-nothing");
+                return;
+            }
+            tpl.setPayloadMiniShop(team, spawn, null);
+            CashClashPlugin.getInstance().getArenaManager().saveTemplate(templateId);
+            Messages.send(sender, "template.remove-payload-minishop-success", "team", team.getDisplayName(),
+                    "spawn", String.valueOf(spawn), "template_id", templateId);
+            return;
+        }
+
+        TeamColor team = args.length < 7 ? null : parseTeam(args[3]);
+        int position = args.length < 7 ? 0 : parseIndex(args[4], TemplateWorld.PAYLOAD_SPAWN_POSITIONS);
+        int spawn = args.length < 7 ? 0 : parseIndex(args[6], TemplateWorld.PAYLOAD_SPAWNS);
+        if (team == null || position == 0 || spawn == 0 || !args[5].equalsIgnoreCase("spawncount")) {
+            Messages.send(sender, "template.remove-usage");
+            return;
+        }
+        if (tpl.getPayloadSpawn(team, spawn, position) == null) {
+            Messages.send(sender, "template.remove-payload-nothing");
+            return;
+        }
+        tpl.setPayloadSpawn(team, spawn, position, null);
+        CashClashPlugin.getInstance().getArenaManager().saveTemplate(templateId);
+        Messages.send(sender, "template.remove-payload-spawn-success", "team", team.getDisplayName(),
+                "position", String.valueOf(position), "spawn", String.valueOf(spawn), "template_id", templateId);
     }
 
     /**

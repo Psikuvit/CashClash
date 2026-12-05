@@ -38,8 +38,10 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -418,6 +420,7 @@ public class PayloadGamemode extends Gamemode {
         cartState = CartState.STOPPED;
         path = template != null ? new PayloadPath(template.getPayloadCheckpoint(number).getRoute()) : null;
         if (cart != null && path != null && !path.isEmpty()) cart.place(path.positionAt(0), path.yawAt(0));
+        placeMiniShops();
     }
 
     private void findCart() {
@@ -533,7 +536,7 @@ public class PayloadGamemode extends Gamemode {
         boolean attacker = session.getTeamRed().hasPlayer(playerId);
         if (!attacker && !session.getTeamBlue().hasPlayer(playerId)) return null;
 
-        List<Location> spots = attacker ? attackerSpawnSpots() : template.getPayloadSpawnPositions(TeamColor.BLUE, checkpoint);
+        List<Location> spots = (attacker ? attackerSpawn() : defenderSpawn()).spots(template);
         if (spots.isEmpty() && attacker) {
             Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
             if (spawn != null) spots = List.of(spawn);
@@ -543,16 +546,46 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
+     * One of a template's numbered payload spawns, by the colour it was set up under.
+     */
+    private record SpawnRef(TeamColor color, int number) {
+        List<Location> spots(TemplateWorld template) {
+            return template.getPayloadSpawnPositions(color, number);
+        }
+
+        Location miniShop(TemplateWorld template) {
+            return template.getPayloadMiniShop(color, number);
+        }
+    }
+
+    /**
      * Where the attackers spawn for the current checkpoint: red's spawn 1 for the first, then
      * the spawn the defenders held at the checkpoint just taken (blue's spawn {@code checkpoint - 1})
      * - falling back to red's own spawn of that number when blue's isn't set.
      */
-    private List<Location> attackerSpawnSpots() {
-        if (checkpoint > 1) {
-            List<Location> taken = template.getPayloadSpawnPositions(TeamColor.BLUE, checkpoint - 1);
-            if (!taken.isEmpty()) return taken;
+    private SpawnRef attackerSpawn() {
+        if (checkpoint > 1 && !template.getPayloadSpawnPositions(TeamColor.BLUE, checkpoint - 1).isEmpty()) {
+            return new SpawnRef(TeamColor.BLUE, checkpoint - 1);
         }
-        return template.getPayloadSpawnPositions(TeamColor.RED, checkpoint);
+        return new SpawnRef(TeamColor.RED, checkpoint);
+    }
+
+    private SpawnRef defenderSpawn() {
+        return new SpawnRef(TeamColor.BLUE, checkpoint);
+    }
+
+    /**
+     * Each team gets the mini shop of the spawn it's in for the current checkpoint, in its own
+     * colour - a blue spawn's shop turns red once the attackers have taken it over.
+     */
+    private void placeMiniShops() {
+        if (template == null) return;
+        Map<TeamColor, Location> shops = new EnumMap<>(TeamColor.class);
+        Location attackers = attackerSpawn().miniShop(template);
+        Location defenders = defenderSpawn().miniShop(template);
+        if (attackers != null) shops.put(TeamColor.RED, attackers);
+        if (defenders != null) shops.put(TeamColor.BLUE, defenders);
+        CashClashPlugin.getInstance().getShopManager().setPayloadMiniShops(session, shops);
     }
 
     // ========= NO SUDDEN DEATH, FINAL STAND OR BONUSES =========

@@ -316,6 +316,10 @@ public class ArenaManager {
                     if (location != null) tpl.setPayloadSpawn(team, spawn, position, location);
                 }
             }
+            for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_MINI_SHOP_SPAWNS; spawn++) {
+                Location shop = LocationUtils.deserializeLocation(cfg.getConfigurationSection(payloadMiniShopPath(team, spawn)));
+                if (shop != null) tpl.setPayloadMiniShop(team, spawn, shop);
+            }
         }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             String path = "payload.checkpoints." + number;
@@ -363,6 +367,10 @@ public class ArenaManager {
                     if (location != null) LocationUtils.serializeLocation(cfg, payloadSpawnPath(team, spawn, position), location);
                 }
             }
+            for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_MINI_SHOP_SPAWNS; spawn++) {
+                Location shop = tpl.getPayloadMiniShop(team, spawn);
+                if (shop != null) LocationUtils.serializeLocation(cfg, payloadMiniShopPath(team, spawn), shop);
+            }
         }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(number);
@@ -382,6 +390,10 @@ public class ArenaManager {
 
     private static String payloadSpawnPath(TeamColor team, int spawn, int position) {
         return "payload.spawns." + team.name().toLowerCase(Locale.ROOT) + "." + spawn + "." + position;
+    }
+
+    private static String payloadMiniShopPath(TeamColor team, int spawn) {
+        return "payload.minishops." + team.name().toLowerCase(Locale.ROOT) + "." + spawn;
     }
 
     private void savePayloadPoint(FileConfiguration cfg, String path, PayloadPoint point) {

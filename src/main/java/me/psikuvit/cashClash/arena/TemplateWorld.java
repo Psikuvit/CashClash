@@ -65,6 +65,10 @@ public class TemplateWorld {
     public static final int PAYLOAD_SPAWN_POSITIONS = 4;
     private final Map<TeamColor, Location[][]> payloadSpawns;
 
+    // A mini shop villager in a payload spawn, serving whichever team spawns there
+    public static final int PAYLOAD_MINI_SHOP_SPAWNS = 5;
+    private final Map<TeamColor, Location[]> payloadMiniShops;
+
     public TemplateWorld(String id, World world) {
         this.id = id;
         this.worldName = world != null ? world.getName() : null;
@@ -78,6 +82,7 @@ public class TemplateWorld {
         this.spawnLines = new EnumMap<>(TeamColor.class);
         this.payloadCheckpoints = new HashMap<>();
         this.payloadSpawns = new EnumMap<>(TeamColor.class);
+        this.payloadMiniShops = new EnumMap<>(TeamColor.class);
     }
 
     public String getId() {
@@ -356,6 +361,22 @@ public class TemplateWorld {
             if (location != null) positions.add(location);
         }
         return positions;
+    }
+
+    /**
+     * @param spawn 1 to {@link #PAYLOAD_MINI_SHOP_SPAWNS}
+     */
+    public void setPayloadMiniShop(TeamColor team, int spawn, Location location) {
+        payloadMiniShops.computeIfAbsent(team, t -> new Location[PAYLOAD_MINI_SHOP_SPAWNS])[spawn - 1] = LocationUtils.clone(location);
+    }
+
+    /**
+     * @return the mini shop villager's spot in a team's numbered payload spawn, null if it has none
+     */
+    public Location getPayloadMiniShop(TeamColor team, int spawn) {
+        Location[] shops = payloadMiniShops.get(team);
+        if (shops == null || spawn < 1 || spawn > PAYLOAD_MINI_SHOP_SPAWNS) return null;
+        return LocationUtils.clone(shops[spawn - 1]);
     }
 
     /**

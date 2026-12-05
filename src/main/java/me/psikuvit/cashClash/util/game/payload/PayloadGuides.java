@@ -68,6 +68,9 @@ public final class PayloadGuides {
             for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
                 guides.addSpawn(template, team, spawn);
             }
+            for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_MINI_SHOP_SPAWNS; spawn++) {
+                guides.addMiniShop(template, team, spawn);
+            }
         }
         return guides.guides;
     }
@@ -104,6 +107,13 @@ public final class PayloadGuides {
             addLabel(spawn, ATTACKERS_LABEL_HEIGHT, "attackers-spawn", "checkpoint", id);
         }
         addWall(id, checkpoint.getBarrierBlocks());
+    }
+
+    private void addMiniShop(TemplateWorld template, TeamColor team, int spawn) {
+        Location at = template.getPayloadMiniShop(team, spawn);
+        if (at == null) return;
+        addPad(at, Material.LIME_CONCRETE);
+        addLabel(at, ATTACKERS_LABEL_HEIGHT, "mini-shop", "team", team.getDisplayName(), "spawn", String.valueOf(spawn));
     }
 
     private static String direction(PayloadPoint point) {

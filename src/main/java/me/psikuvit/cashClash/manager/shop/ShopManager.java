@@ -50,6 +50,8 @@ public class ShopManager {
     private final Map<UUID, Integer> entityTeam;
     // Mini shop villagers, and the one team each serves
     private final Map<UUID, TeamColor> miniShopTeams;
+    // sessionId -> a Payload game's mini shops in the teams' current spawns
+    private final Map<UUID, List<UUID>> payloadMiniShops;
     // Shop villager -> the text display carrying its name
     private final Map<UUID, UUID> nameTags;
 
@@ -65,6 +67,7 @@ public class ShopManager {
         this.entityToSession = new HashMap<>();
         this.entityTeam = new HashMap<>();
         this.miniShopTeams = new HashMap<>();
+        this.payloadMiniShops = new HashMap<>();
         this.nameTags = new HashMap<>();
         startLookAtPlayerTask();
     }
@@ -108,19 +111,47 @@ public class ShopManager {
         for (TeamColor team : TeamColor.values()) {
             Location templateLoc = tpl.getMiniShopVillager(team);
             if (templateLoc == null) continue;
-
-            Component name = Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage("shop.mini-shop-villager-name",
-                    "color", team.getDisplayName().toLowerCase(), "team", team.getDisplayName()));
-            Villager villager = spawnShopVillager(session, LocationUtils.copyToWorld(templateLoc, world), name);
-            spawned.add(villager.getUniqueId());
-            entityTeam.put(villager.getUniqueId(), team.getTeamNumber());
-            miniShopTeams.put(villager.getUniqueId(), team);
+            spawned.add(spawnMiniShop(session, LocationUtils.copyToWorld(templateLoc, world), team));
         }
 
         if (!spawned.isEmpty()) {
-            sessionShops.put(session.getSessionId(), spawned);
+            sessionShops.computeIfAbsent(session.getSessionId(), id -> new ArrayList<>()).addAll(spawned);
             Messages.debug("SHOP", "Spawned " + spawned.size() + " shop villagers for session " + session.getSessionId());
         }
+    }
+
+    /**
+     * Puts a Payload game's mini shops in the spawns the teams are in now, taking away the ones
+     * of the spawns they were in before.
+     *
+     * @param shops each team's mini shop spot (template coordinates), for teams whose spawn has one
+     */
+    public void setPayloadMiniShops(GameSession session, Map<TeamColor, Location> shops) {
+        List<UUID> previous = payloadMiniShops.remove(session.getSessionId());
+        if (previous != null) {
+            List<UUID> all = sessionShops.get(session.getSessionId());
+            for (UUID id : previous) {
+                removeShop(id);
+                if (all != null) all.remove(id);
+            }
+        }
+
+        World world = session.getGameWorld();
+        if (world == null) return;
+        List<UUID> spawned = new ArrayList<>();
+        shops.forEach((team, templateLoc) -> spawned.add(spawnMiniShop(session, LocationUtils.copyToWorld(templateLoc, world), team)));
+        if (spawned.isEmpty()) return;
+        payloadMiniShops.put(session.getSessionId(), spawned);
+        sessionShops.computeIfAbsent(session.getSessionId(), id -> new ArrayList<>()).addAll(spawned);
+    }
+
+    private UUID spawnMiniShop(GameSession session, Location spawnLoc, TeamColor team) {
+        Component name = Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage("shop.mini-shop-villager-name",
+                "color", team.getDisplayName().toLowerCase(), "team", team.getDisplayName()));
+        Villager villager = spawnShopVillager(session, spawnLoc, name);
+        entityTeam.put(villager.getUniqueId(), team.getTeamNumber());
+        miniShopTeams.put(villager.getUniqueId(), team);
+        return villager.getUniqueId();
     }
 
     /**
@@ -170,20 +201,22 @@ public class ShopManager {
      * Remove any spawned shop NPCs for the session.
      */
     public void removeShopsForSession(GameSession session) {
+        payloadMiniShops.remove(session.getSessionId());
         List<UUID> list = sessionShops.remove(session.getSessionId());
         if (list == null || list.isEmpty()) return;
+        list.forEach(this::removeShop);
+    }
 
-        for (UUID id : list) {
-            Villager e = (Villager) Bukkit.getEntity(id);
-            if (e != null && !e.isDead()) e.remove();
-            UUID tagId = nameTags.remove(id);
-            Entity nameTag = tagId != null ? Bukkit.getEntity(tagId) : null;
-            if (nameTag != null) nameTag.remove();
+    private void removeShop(UUID id) {
+        Entity villager = Bukkit.getEntity(id);
+        if (villager != null && !villager.isDead()) villager.remove();
+        UUID tagId = nameTags.remove(id);
+        Entity nameTag = tagId != null ? Bukkit.getEntity(tagId) : null;
+        if (nameTag != null) nameTag.remove();
 
-            entityToSession.remove(id);
-            entityTeam.remove(id);
-            miniShopTeams.remove(id);
-        }
+        entityToSession.remove(id);
+        entityTeam.remove(id);
+        miniShopTeams.remove(id);
     }
 
     public UUID getSessionIdForEntity(UUID entityId) {
