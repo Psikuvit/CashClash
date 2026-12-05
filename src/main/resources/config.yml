@@ -422,9 +422,12 @@ gamemodes:
     part-search-radius: 24
     # Entity types whose hitboxes are the payload's collision. They're made invisible in a game.
     # Every other tagged part (item displays, armor stands...) is only the model. Shulkers aren't
-    # a good fit: one that isn't attached to a block teleports off to find one.
+    # a good fit: one that isn't attached to a block teleports off to find one. A happy ghast's box
+    # is a cube; an interaction's is width x width x height, so it can be a low, wide part like a
+    # cart's bed.
     collision-entity-types:
       - HAPPY_GHAST
+      - INTERACTION
     # Whether the collision parts are invisible in a game. Turn it off to see them while testing.
     collision-invisible: true
     # Whether a game deletes every block and liquid the collision parts move into. The payload
