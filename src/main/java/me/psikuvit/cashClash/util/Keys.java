@@ -239,6 +239,12 @@ public class Keys {
     public static final NamespacedKey PAYLOAD_PART;
 
     /**
+     * Marks something drawn in a payload template to set it up by, which is never part of the
+     * payload itself.
+     */
+    public static final NamespacedKey PAYLOAD_GUIDE;
+
+    /**
      * On the red concrete {@code /cc template setpayload set attackersspawn} hands out: the
      * checkpoint (1-4) whose attackers' spawn the blocks placed with it wall in.
      */
@@ -301,8 +307,8 @@ public class Keys {
         GUIDE_BOOK = new NamespacedKey(CashClashPlugin.getInstance(), "guide_book");
         CTF_FLAG_BANNER = new NamespacedKey(CashClashPlugin.getInstance(), "ctf_flag_banner");
         PAYLOAD_PART = new NamespacedKey(CashClashPlugin.getInstance(), "payload_part");
-        PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");
-    }
+        PAYLOAD_GUIDE = new NamespacedKey(CashClashPlugin.getInstance(), "payload_guide");
+        PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");    }
 
     private Keys() {
         throw new AssertionError("Nope.");

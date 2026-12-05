@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
+import me.psikuvit.cashClash.util.game.payload.PayloadGuide;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -291,7 +292,7 @@ public class PayloadTemplateSetup {
         String partTag = CashClashPlugin.getInstance().getConfigManager().getPayloadPartTag();
         int count = 0;
         for (Entity entity : player.getNearbyEntities(radius, radius, radius)) {
-            if (entity instanceof Player) continue;
+            if (entity instanceof Player || PayloadGuide.isGuide(entity)) continue;
             boolean changed = tag ? entity.addScoreboardTag(partTag) : entity.removeScoreboardTag(partTag);
             if (tag) PayloadCart.freeze(entity);
             if (changed) count++;
@@ -321,15 +322,15 @@ public class PayloadTemplateSetup {
             return;
         }
 
+        finishPreview(player.getUniqueId());
         ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
         PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
-                PayloadCart.Settings.from(config), false, CashClashPlugin.getInstance().getTeleportConfirmManager());
+                PayloadCart.Settings.from(config), PayloadCart.Use.PREVIEW, CashClashPlugin.getInstance().getClientMotionManager());
         if (cart.isEmpty()) {
             Messages.send(player, "template.payload-no-parts", "tag", config.getPayloadPartTag());
             return;
         }
 
-        stopPreview(player);
         PayloadPath path = new PayloadPath(cp.getRoute());
         cart.place(path.positionAt(0), path.yawAt(0));
         double step = config.getPayloadBaseSpeed() / 20.0;
@@ -340,7 +341,7 @@ public class PayloadTemplateSetup {
         BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
             distance[0] = Math.min(path.length(), distance[0] + step);
             List<Player> players = tpl.getWorld().getPlayers();
-            cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn, players);
+            cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
             cart.collide(players);
             if (distance[0] >= path.length()) finishPreview(uuid);
         }, 1L, 1L);
@@ -353,7 +354,7 @@ public class PayloadTemplateSetup {
         Preview preview = previews.remove(uuid);
         if (preview == null) return;
         preview.task().cancel();
-        preview.cart().returnToOrigin();
+        preview.cart().close();
     }
 
     private void stopPreview(CommandSender sender) {
@@ -393,7 +394,7 @@ public class PayloadTemplateSetup {
         if (tpl.getWorld() != null && origin != null && origin.direction() != null) {
             ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
             PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
-                    PayloadCart.Settings.from(config), false, null);
+                    PayloadCart.Settings.from(config), PayloadCart.Use.INSPECT, null);
             Messages.send(sender, "template.payload-show-parts", "parts", String.valueOf(cart.getPartCount()),
                     "collision", String.valueOf(cart.getCollisionPartCount()));
         }

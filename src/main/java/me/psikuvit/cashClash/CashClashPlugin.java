@@ -55,7 +55,7 @@ import me.psikuvit.cashClash.manager.player.LeaderboardManager;
 import me.psikuvit.cashClash.manager.player.PlayerDataManager;
 import me.psikuvit.cashClash.manager.player.ScoreboardManager;
 import me.psikuvit.cashClash.manager.player.TabListManager;
-import me.psikuvit.cashClash.manager.player.TeleportConfirmManager;
+import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.manager.player.WorldVisibilityManager;
 import me.psikuvit.cashClash.manager.shop.ShopManager;
 import me.psikuvit.cashClash.party.PartyManager;
@@ -115,7 +115,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private MythicHudManager mythicHudManager;
     private RankManager rankManager;
     private AdvancementManager advancementManager;
-    private TeleportConfirmManager teleportConfirmManager;
+    private ClientMotionManager clientMotionManager;
     // Spawn rooms are paused (full version on the spawn-rooms-wip branch)
     //private SpawnRoomManager spawnRoomManager;
 
@@ -142,7 +142,7 @@ public final class CashClashPlugin extends JavaPlugin {
             itemFactory = new ItemFactory();
             cooldownManager = new CooldownManager();
             advancementManager = new AdvancementManager();
-            teleportConfirmManager = new TeleportConfirmManager();
+            clientMotionManager = new ClientMotionManager();
 
             // Tier 1: depend only on tier 0 managers.
             tabListManager = new TabListManager(gameManager);
@@ -267,7 +267,7 @@ public final class CashClashPlugin extends JavaPlugin {
         managers.add(spawnLineManager);
         managers.add(tabListManager);
         managers.add(advancementManager);
-        managers.add(teleportConfirmManager);
+        managers.add(clientMotionManager);
         managers.add(mythicHudManager);
         //managers.add(spawnRoomManager);
         managers.add(playerDataManager);
@@ -338,7 +338,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public MythicHudManager getMythicHudManager() { return mythicHudManager; }
     public RankManager getRankManager() { return rankManager; }
     public AdvancementManager getAdvancementManager() { return advancementManager; }
-    public TeleportConfirmManager getTeleportConfirmManager() { return teleportConfirmManager; }
+    public ClientMotionManager getClientMotionManager() { return clientMotionManager; }
     //public SpawnRoomManager getSpawnRoomManager() { return spawnRoomManager; }
 
     private void registerEvents() {
@@ -361,7 +361,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 transferInputListener,
                 teamOutlineManager,
                 advancementManager,
-                teleportConfirmManager,
+                clientMotionManager,
                 rankManager,
                 queueManager,
                 practiceRangeManager

@@ -642,16 +642,12 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.rider-height-tolerance", 0.3);
     }
 
-    public double getPayloadStuckPushDepth() {
-        return config.getDouble("gamemodes.payload.stuck-push-depth", 0.1);
-    }
-
     public double getPayloadHitboxMargin() {
         return config.getDouble("gamemodes.payload.hitbox-margin", 0.3);
     }
 
-    public double getPayloadPushSpeed() {
-        return config.getDouble("gamemodes.payload.push-speed", 0.2);
+    public double getPayloadPushAhead() {
+        return config.getDouble("gamemodes.payload.push-ahead", 0.1);
     }
 
     public double getPayloadPushRange() {
@@ -704,10 +700,6 @@ public class ConfigManager {
 
     public double getPayloadClearBlocksMargin() {
         return config.getDouble("gamemodes.payload.clear-blocks-margin", 0.1);
-    }
-
-    public int getPayloadTeleportConfirmTimeoutTicks() {
-        return config.getInt("gamemodes.payload.teleport-confirm-timeout-ticks", 20);
     }
 
     /**

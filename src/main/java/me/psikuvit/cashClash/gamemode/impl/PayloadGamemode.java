@@ -203,6 +203,7 @@ public class PayloadGamemode extends Gamemode {
         cancel(setupTask);
         setupTask = null;
         hideBar();
+        if (cart != null) cart.close();
         suddenDeathManager.cleanup();
     }
 
@@ -300,14 +301,14 @@ public class PayloadGamemode extends Gamemode {
             cartState = CartState.STOPPED;
             attackersOnCart = 0;
         } else {
-            moveCart(online);
+            moveCart();
             if (overtime) tickOvertime();
         }
         cart.collide(online);
         updateBar(online);
     }
 
-    private void moveCart(List<Player> online) {
+    private void moveCart() {
         int attackers = countOnCart(session.getTeamRed().getPlayers());
         int defenders = countOnCart(session.getTeamBlue().getPlayers());
         attackersOnCart = attackers;
@@ -332,7 +333,7 @@ public class PayloadGamemode extends Gamemode {
             }
         }
 
-        cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0, online);
+        cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0);
 
         if (path.length() - distance > config.getPayloadApproachDistance()) {
             approachAnnounced = false;
@@ -422,7 +423,7 @@ public class PayloadGamemode extends Gamemode {
         if (origin == null || origin.location() == null || origin.direction() == null) return;
 
         cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), PayloadCart.Settings.from(config),
-                true, CashClashPlugin.getInstance().getTeleportConfirmManager());
+                PayloadCart.Use.GAME, CashClashPlugin.getInstance().getClientMotionManager());
         if (cart.isEmpty()) {
             Messages.debug("GAME", "Payload: no '" + config.getPayloadPartTag() + "' parts found around checkpoint 1's start yet");
             return;

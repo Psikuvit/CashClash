@@ -1,13 +1,18 @@
 package me.psikuvit.cashClash.util.game.payload;
 
+import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
-import me.psikuvit.cashClash.manager.player.TeleportConfirmManager;
+import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Keys;
 import io.papermc.paper.entity.TeleportFlag;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -15,17 +20,21 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.PolarBear;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,49 +44,73 @@ import java.util.UUID;
  * to checkpoint 1's start, so the plugin only ever works out one position and one direction per
  * tick and puts every part there - the model and the collision can't drift apart.
  * <p>
- * Collision parts (the {@code collision-entity-types}, e.g. happy ghasts) are made invisible (while
- * {@code collision-invisible} is on) and give the payload its solid shape; every other part (item displays, armor stands) is only the
- * model. Entity hitboxes never rotate, so a collision part's box only moves - turning the payload
- * slides its boxes round to their new spots instead of spinning them. Vanilla's collision is only
- * used for the top players stand on; the sides are the plugin's own ({@link #collide}).
+ * Collision parts (the {@code collision-entity-types}, e.g. happy ghasts) give the payload its
+ * solid shape; every other part (item displays, armor stands) is only the model. The built entities
+ * are never what players bump into: a game takes them out and leaves something only projectiles
+ * hit, and players get the {@link PayloadShell} - solid to their own client, like a block, and not
+ * there at all for the server. Hitboxes never rotate, so turning the payload slides its boxes round
+ * to their new spots instead of spinning them.
  */
 public class PayloadCart {
 
     private static final double OVERLAP_EPSILON = 0.01;
-    private static final double GRAVITY = 0.08;
-    private static final double VERTICAL_DRAG = 0.98;
     private static final double GROUND_FRICTION = 0.546;
     private static final double AIR_FRICTION = 0.91;
+    private static final double SMALLEST_PUSH = 0.0001;
+    // How high above the payload a jumping rider is still carried along
+    private static final double RIDE_HEIGHT = 4.0;
+    // Getting this far into the solid shape for this long only happens when a client lagged through
+    // it. Less than that is leaning on the shell's inner wall
+    private static final double INSIDE_DEPTH = 0.2;
+    private static final int INSIDE_TICKS = 3;
+    // How far into a side a player may already be for it to still push them along
+    private static final double SIDE_SLACK = 0.35;
+    // Closer than this to a side moving towards them, a player is shifted instead of pushed
+    private static final double TOUCHING = 0.02;
+    private static final double CLEARANCE = 0.05;
+    private static final double MILLIS_PER_TICK = 50.0;
+    private static final int MOST_TICKS_BEHIND = 20;
 
-    private record Part(Entity entity, Vector offset, float yawOffset, float pitch, boolean collision) {}
+    /**
+     * What the payload's parts are found for.
+     */
+    public enum Use {
+        /** A game: the parts are taken over, collision parts swapped for what projectiles hit. */
+        GAME,
+        /** A template preview: copies of the parts move, the built ones stay where they are. */
+        PREVIEW,
+        /** Only to look at: nothing is touched, and nothing moves. */
+        INSPECT
+    }
+
+    /**
+     * @param entity what's moved along with the payload, or null for nothing
+     */
+    private record Part(Entity entity, Vector offset, float yawOffset, float pitch, double width, double height, boolean collision) {}
 
     /**
      * How the payload's parts are found and treated, from {@code gamemodes.payload} in config.yml.
      *
-     * @param hideCollision        whether a game makes the collision parts invisible
-     * @param clearBlocks          whether a game deletes the blocks and liquids the collision moves into
-     * @param clearMargin          how far (blocks) a block may reach into the collision before it's
-     *                             deleted, so the floor it rides on is never dug out
-     * @param confirmTimeoutTicks  how long a player's unconfirmed teleport holds back their next shift
-     * @param riderTolerance       how far (blocks) a player's feet may be from the top of a collision
-     *                             part and still count as standing on it
-     * @param stuckDepth           how far (blocks) into a collision part's own hitbox a player may get
-     *                             before they're teleported out
-     * @param hitboxMargin         how much (blocks) wider than a collision part, each side, the hitbox
-     *                             players are pushed off is
-     * @param pushSpeed            the speed (blocks per tick) a player in that hitbox is pushed out at
+     * @param hideCollision  whether the solid shape is invisible
+     * @param clearBlocks    whether a game deletes the blocks and liquids the collision moves into
+     * @param clearMargin    how far (blocks) a block may reach into the collision before it's
+     *                       deleted, so the floor it rides on is never dug out
+     * @param riderTolerance how far (blocks) a player's feet may be from the top of a collision
+     *                       part and still count as standing on it
+     * @param hitboxMargin   how much (blocks) wider than a collision part the solid shape is, each side
+     * @param pushAhead      how close (blocks) to a side that's moving towards them a player is
+     *                       pushed along by it
      */
     public record Settings(String tag, double searchRadius, Set<EntityType> collisionTypes, int displayTeleportTicks,
-                           boolean hideCollision, boolean clearBlocks, double clearMargin, int confirmTimeoutTicks,
-                           double riderTolerance, double stuckDepth, double hitboxMargin, double pushSpeed) {
+                           boolean hideCollision, boolean clearBlocks, double clearMargin,
+                           double riderTolerance, double hitboxMargin, double pushAhead) {
 
         public static Settings from(ConfigManager config) {
             return new Settings(config.getPayloadPartTag(), config.getPayloadPartSearchRadius(),
                     config.getPayloadCollisionEntityTypes(), config.getPayloadDisplayTeleportTicks(),
                     config.isPayloadCollisionInvisible(), config.isPayloadClearingBlocks(),
-                    config.getPayloadClearBlocksMargin(), config.getPayloadTeleportConfirmTimeoutTicks(),
-                    config.getPayloadRiderHeightTolerance(), config.getPayloadStuckPushDepth(),
-                    config.getPayloadHitboxMargin(), config.getPayloadPushSpeed());
+                    config.getPayloadClearBlocksMargin(), config.getPayloadRiderHeightTolerance(),
+                    config.getPayloadHitboxMargin(), config.getPayloadPushAhead());
         }
     }
 
@@ -85,27 +118,34 @@ public class PayloadCart {
     private final Vector origin;
     private final float originYaw;
     private final List<Part> parts;
+    private final List<Entity> builtParts;
     private final Settings settings;
-    private final boolean forGame;
-    private final TeleportConfirmManager teleports;
-    private final Map<UUID, Vector> owed = new HashMap<>();
+    private final Use use;
+    private final ClientMotionManager clients;
+    private final Map<UUID, Vector> carrySpeeds = new HashMap<>();
+    private final Map<UUID, Deque<Vector>> recentCarries = new HashMap<>();
     private final Map<UUID, Vector> lastFeet = new HashMap<>();
-    private final Map<UUID, Vector> sentShifts = new HashMap<>();
-    private List<BoundingBox> lastBoxes = List.of();
+    private final Map<UUID, Integer> ticksInside = new HashMap<>();
+    private PayloadShell shell;
+    private List<BoundingBox> lastHitboxes = List.of();
+    private Vector lastPosition;
+    private float lastTurn;
     private Vector position;
     private float yaw;
 
-    private PayloadCart(World world, Vector origin, float originYaw, List<Part> parts, Settings settings, boolean forGame,
-                        TeleportConfirmManager teleports) {
+    private PayloadCart(World world, Vector origin, float originYaw, List<Part> parts, List<Entity> builtParts,
+                        Settings settings, Use use, ClientMotionManager clients) {
         this.world = world;
         this.origin = origin;
         this.originYaw = originYaw;
         this.parts = parts;
+        this.builtParts = builtParts;
         this.settings = settings;
-        this.forGame = forGame;
-        this.teleports = teleports;
+        this.use = use;
+        this.clients = clients;
         this.position = origin.clone();
         this.yaw = originYaw;
+        this.lastPosition = origin.clone();
     }
 
     /**
@@ -113,33 +153,62 @@ public class PayloadCart {
      *
      * @param origin     checkpoint 1's start - what the parts' offsets are measured from
      * @param originYaw  the direction checkpoint 1 starts in, the one the payload was built facing
-     * @param forGame    true to take the parts over for a game: AI, sound and damage off, collision
-     *                   parts invisible when set to be, every part marked {@link Keys#PAYLOAD_PART},
-     *                   and blocks in its way deleted. A template preview leaves the map alone.
      */
-    public static PayloadCart discover(World world, Location origin, float originYaw, Settings settings, boolean forGame,
-                                       TeleportConfirmManager teleports) {
+    public static PayloadCart discover(World world, Location origin, float originYaw, Settings settings, Use use,
+                                       ClientMotionManager clients) {
         Location center = origin.clone();
         center.setWorld(world);
         double radius = settings.searchRadius();
         List<Part> parts = new ArrayList<>();
+        List<Entity> builtParts = new ArrayList<>();
         for (Entity entity : world.getNearbyEntities(center, radius, radius, radius,
                 e -> e.getScoreboardTags().contains(settings.tag()) && !(e instanceof Player))) {
             boolean collision = settings.collisionTypes().contains(entity.getType());
             Location loc = entity.getLocation();
-            Vector offset = loc.toVector().subtract(center.toVector());
-            parts.add(new Part(entity, offset, loc.getYaw() - originYaw, loc.getPitch(), collision));
+            double width = entity.getWidth();
+            double height = entity.getHeight();
 
-            if (entity instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
-            if (forGame) takeOver(entity, collision && settings.hideCollision());
+            Entity moved = switch (use) {
+                case GAME -> collision ? replaceCollision(entity) : takeOver(entity);
+                case PREVIEW -> collision ? null : copy(entity, settings.tag());
+                case INSPECT -> null;
+            };
+            if (use == Use.PREVIEW) builtParts.add(entity);
+            if (moved instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
+            parts.add(new Part(moved, loc.toVector().subtract(center.toVector()), loc.getYaw() - originYaw, loc.getPitch(),
+                    width, height, collision));
         }
-        return new PayloadCart(world, center.toVector(), originYaw, parts, settings, forGame, teleports);
+        return new PayloadCart(world, center.toVector(), originYaw, parts, builtParts, settings, use, clients);
     }
 
-    private static void takeOver(Entity entity, boolean hide) {
+    private static Entity takeOver(Entity entity) {
         freeze(entity);
-        entity.setInvisible(hide);
         entity.getPersistentDataContainer().set(Keys.PAYLOAD_PART, PersistentDataType.BYTE, (byte) 1);
+        return entity;
+    }
+
+    private static Entity copy(Entity built, String tag) {
+        Entity copy = built.copy(built.getLocation());
+        PayloadGuide.mark(copy);
+        copy.removeScoreboardTag(tag);
+        return copy;
+    }
+
+    /**
+     * Swaps a built collision part for a hidden polar bear of its size (an exact cube, like a
+     * ghast), which stops projectiles but no player - a happy ghast turns solid for the server as
+     * soon as someone stands on one, and the server then refuses the movement of everyone touching it.
+     */
+    private static Entity replaceCollision(Entity built) {
+        Entity target = built.getWorld().spawn(built.getLocation(), PolarBear.class, bear -> {
+            bear.setAdult();
+            bear.setVisibleByDefault(false);
+            AttributeInstance scale = bear.getAttribute(Attribute.SCALE);
+            if (scale != null) scale.setBaseValue(built.getWidth() / bear.getWidth());
+            takeOver(bear);
+        });
+        built.remove();
+        return target;
     }
 
     /**
@@ -178,61 +247,61 @@ public class PayloadCart {
 
     /**
      * Puts the payload straight at {@code position} facing {@code yaw}, with no turn in between -
-     * a new round's start.
+     * a new round's start. Nobody rides along.
      */
     public void place(Vector position, float yaw) {
         this.position = position.clone();
         this.yaw = yaw;
         apply();
-        lastBoxes = List.of();
+        settle();
+        lastHitboxes = List.of();
     }
 
     /**
      * Moves the payload to {@code position} and turns it towards {@code targetYaw} by at most
      * {@code maxTurnDegrees}, so a new direction is reached over a few ticks rather than snapped to.
-     * Players standing on top of it ride along; {@link #collide} keeps everyone else out of it.
-     *
-     * @return whether it moved or turned at all
+     * {@link #collide} then takes the players on it and against it along.
      */
-    public boolean moveTo(Vector position, float targetYaw, double maxTurnDegrees, Collection<Player> players) {
+    public void moveTo(Vector position, float targetYaw, double maxTurnDegrees) {
         float difference = wrap(targetYaw - yaw);
         float turn = (float) Math.max(-maxTurnDegrees, Math.min(maxTurnDegrees, difference));
-        if (position.equals(this.position) && turn == 0) return false;
+        if (position.equals(this.position) && turn == 0) return;
 
-        List<Player> riders = players.stream().filter(this::isStandingOn).toList();
-        Vector oldPosition = this.position;
-        float oldTurn = yaw - originYaw;
         this.position = position.clone();
         this.yaw = wrap(yaw + turn);
         apply();
-
-        float newTurn = yaw - originYaw;
-        for (Player rider : riders) {
-            Vector feet = feet(rider);
-            Vector local = rotate(feet.clone().subtract(oldPosition), -oldTurn);
-            Vector carried = this.position.clone().add(rotate(local, newTurn));
-            owe(rider, carried.subtract(feet));
-        }
-        return true;
     }
 
     /**
-     * Puts every part back where it was built - the template's own payload after a preview.
+     * Takes the payload's solid shape away from everyone's client, and ends a preview: the copies
+     * go and the built parts show again.
      */
-    public void returnToOrigin() {
-        place(origin, originYaw);
+    public void close() {
+        if (shell != null) shell.remove();
+        shell = null;
+        if (use != Use.PREVIEW) return;
+
+        parts.stream().map(Part::entity).filter(Objects::nonNull).forEach(Entity::remove);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            builtParts.forEach(entity -> player.showEntity(CashClashPlugin.getInstance(), entity));
+        }
     }
 
     private void apply() {
         float turn = yaw - originYaw;
         for (Part part : parts) {
             Entity entity = part.entity();
-            if (!entity.isValid()) continue;
+            if (entity == null || !entity.isValid()) continue;
             Vector at = position.clone().add(rotate(part.offset(), turn));
             entity.teleport(new Location(world, at.getX(), at.getY(), at.getZ(), wrap(yaw + part.yawOffset()), part.pitch()),
                     TeleportFlag.EntityState.RETAIN_PASSENGERS);
         }
-        if (forGame && settings.clearBlocks()) clearBlocksInside();
+        if (use == Use.GAME && settings.clearBlocks()) clearBlocksInside();
+    }
+
+    private void settle() {
+        lastPosition = position.clone();
+        lastTurn = yaw - originYaw;
     }
 
     /**
@@ -255,14 +324,38 @@ public class PayloadCart {
     }
 
     /**
-     * @return the collision parts' current hitboxes
+     * @return the collision parts' boxes where the payload is now
      */
     public List<BoundingBox> getCollisionBoxes() {
+        return collisionBoxesAt(position, yaw);
+    }
+
+    private List<BoundingBox> collisionBoxesAt(Vector position, float yaw) {
+        float turn = yaw - originYaw;
         List<BoundingBox> boxes = new ArrayList<>();
         for (Part part : parts) {
-            if (part.collision() && part.entity().isValid()) boxes.add(part.entity().getBoundingBox());
+            if (!part.collision()) continue;
+            Vector at = position.clone().add(rotate(part.offset(), turn));
+            double half = part.width() / 2;
+            boxes.add(new BoundingBox(at.getX() - half, at.getY(), at.getZ() - half,
+                    at.getX() + half, at.getY() + part.height(), at.getZ() + half));
         }
         return boxes;
+    }
+
+    /**
+     * @return what players bump into: the collision boxes, {@code hitbox-margin} wider on every side
+     */
+    public List<BoundingBox> getHitboxes() {
+        return getHitboxesAt(position, yaw);
+    }
+
+    /**
+     * @return the {@link #getHitboxes hitboxes} the payload would have somewhere else
+     */
+    public List<BoundingBox> getHitboxesAt(Vector position, float yaw) {
+        return collisionBoxesAt(position, yaw).stream()
+                .map(box -> box.expand(settings.hitboxMargin(), 0, settings.hitboxMargin())).toList();
     }
 
     /**
@@ -273,230 +366,240 @@ public class PayloadCart {
     public boolean isOn(Player player, double range, double fallbackRadius) {
         if (!isActive(player)) return false;
 
-        List<BoundingBox> boxes = getCollisionBoxes();
-        if (boxes.isEmpty()) return player.getLocation().toVector().distance(position) <= fallbackRadius;
+        List<BoundingBox> hitboxes = getHitboxes();
+        if (hitboxes.isEmpty()) return player.getLocation().toVector().distance(position) <= fallbackRadius;
 
-        BoundingBox playerBox = box(player);
-        for (BoundingBox box : boxes) {
-            if (hitbox(box).expand(range).overlaps(playerBox)) return true;
+        BoundingBox playerBox = player.getBoundingBox();
+        for (BoundingBox hitbox : hitboxes) {
+            if (hitbox.clone().expand(range).overlaps(playerBox)) return true;
         }
         return false;
     }
 
     /**
-     * Whether a player is standing on top of a collision part: over it, feet within
-     * {@code rider-height-tolerance} of its top. Checked every move, so a player who jumps or
-     * walks off stops being carried at once.
-     */
-    private boolean isStandingOn(Player player) {
-        if (!isActive(player)) return false;
-        BoundingBox playerBox = box(player);
-        for (BoundingBox box : getCollisionBoxes()) {
-            boolean over = playerBox.getMaxX() > box.getMinX() && playerBox.getMinX() < box.getMaxX()
-                    && playerBox.getMaxZ() > box.getMinZ() && playerBox.getMinZ() < box.getMaxZ();
-            if (over && Math.abs(playerBox.getMinY() - box.getMaxY()) <= settings.riderTolerance()) return true;
-        }
-        return false;
-    }
-
-    /**
-     * The payload's own collision for its sides, run every tick. A collision part's vanilla
-     * collision is only dependable from above (vanilla keeps the top players stand on), so each
-     * part gets a hitbox {@code hitbox-margin} wider than its own on every side: anyone below its
-     * top who gets into that hitbox is pushed back out with velocity, which the client plays out
-     * smoothly, before they ever reach the part itself. Anyone who still ends up more than
-     * {@code stuck-push-depth} inside a part (pinned against a wall, or lagging) is teleported out
-     * by the shortest way that isn't into a block or another part: out a side, or up onto it.
+     * Keeps the payload solid for everyone around it and takes them along with whatever it has
+     * moved since the last time, run every tick. The collision itself is each client's own
+     * ({@link PayloadShell}); all that's left to do here is what a client can't work out alone:
+     * carrying whoever stands on top, and pushing along whoever it's moving into.
      */
     public void collide(Collection<Player> players) {
-        List<BoundingBox> boxes = getCollisionBoxes();
-        List<BoundingBox> previous = lastBoxes.size() == boxes.size() ? lastBoxes : boxes;
-        for (Player player : players) {
-            if (!isActive(player)) continue;
-            BoundingBox playerBox = box(player);
-            BoundingBox stuckIn = boxes.stream()
-                    .filter(box -> isBeside(playerBox, box) && box.clone().expand(-settings.stuckDepth()).overlaps(playerBox))
-                    .findFirst().orElse(null);
-            if (stuckIn != null) {
-                Vector way = shortestWayOut(player, stuckIn, playerBox, boxes);
-                if (way != null) owe(player, way);
-                continue;
-            }
-
-            Vector push = pushAway(playerBox, boxes, previous);
-            if (push != null) applyPush(player, push);
+        List<BoundingBox> hitboxes = getHitboxes();
+        List<BoundingBox> before = lastHitboxes.size() == hitboxes.size() ? lastHitboxes : hitboxes;
+        if (shell == null && !hitboxes.isEmpty()) {
+            shell = new PayloadShell(world, getCollisionBoxes(), settings.hitboxMargin(), settings.hideCollision(), clients);
         }
-        flush(players);
-        rememberMotion(players);
-        lastBoxes = boxes;
-    }
+        if (shell == null) return;
 
-    /**
-     * The velocity that sends a player out of the payload's hitboxes by the nearest side that
-     * isn't into another one - parts built next to each other act as one solid shape. It's as fast
-     * as they're deep, up to {@code push-speed}, plus the payload's own movement that way: a
-     * constant speed threw players ahead of a slow payload in little hops.
-     *
-     * @return null for a player who isn't in any of them
-     */
-    private Vector pushAway(BoundingBox playerBox, List<BoundingBox> boxes, List<BoundingBox> previous) {
-        List<BoundingBox> hitboxes = boxes.stream().map(this::hitbox).toList();
-        Vector nearest = null;
-        Vector moved = null;
-        for (int i = 0; i < boxes.size(); i++) {
-            if (!isBeside(playerBox, boxes.get(i)) || !hitboxes.get(i).overlaps(playerBox)) continue;
-            for (Vector way : sidesOut(hitboxes.get(i), playerBox)) {
-                if (nearest != null && way.lengthSquared() >= nearest.lengthSquared()) continue;
-                if (isInAny(playerBox.clone().shift(way), hitboxes)) continue;
-                nearest = way;
-                moved = boxes.get(i).getCenter().subtract(previous.get(i).getCenter());
-            }
-        }
-        if (nearest == null) return null;
-
-        Vector direction = nearest.clone().normalize();
-        return direction.multiply(Math.min(settings.pushSpeed(), nearest.length()) + Math.max(0, moved.dot(direction)));
-    }
-
-    private BoundingBox hitbox(BoundingBox box) {
-        return box.clone().expand(settings.hitboxMargin(), 0, settings.hitboxMargin());
-    }
-
-    /**
-     * Whether a player's feet are below a part's top, so its sides are in their way.
-     */
-    private boolean isBeside(BoundingBox playerBox, BoundingBox box) {
-        return playerBox.getMinY() < box.getMaxY() - settings.riderTolerance();
-    }
-
-    private boolean isInAny(BoundingBox playerBox, List<BoundingBox> boxes) {
-        return boxes.stream().anyMatch(box -> isBeside(playerBox, box) && box.overlaps(playerBox));
-    }
-
-    /**
-     * Sets a player's velocity along the pushed axis, unless they're already moving out faster.
-     * A velocity replaces the whole of the client's motion, so the rest of it is rebuilt from how
-     * the player moved last tick - otherwise every push would cut a jump short or stop them
-     * walking along the payload.
-     */
-    private void applyPush(Player player, Vector push) {
-        Vector velocity = currentMotion(player);
-        if (push.getX() != 0 && !(Math.signum(velocity.getX()) == Math.signum(push.getX())
-                && Math.abs(velocity.getX()) >= Math.abs(push.getX()))) {
-            velocity.setX(push.getX());
-        }
-        if (push.getZ() != 0 && !(Math.signum(velocity.getZ()) == Math.signum(push.getZ())
-                && Math.abs(velocity.getZ()) >= Math.abs(push.getZ()))) {
-            velocity.setZ(push.getZ());
-        }
-        player.setVelocity(velocity);
-    }
-
-    /**
-     * A player's motion as their client has it this tick: last tick's movement with vanilla's
-     * friction and gravity applied, the way the client carries it into its next move.
-     */
-    private Vector currentMotion(Player player) {
-        Vector last = lastFeet.get(player.getUniqueId());
-        Vector moved = last != null ? player.getLocation().toVector().subtract(last) : new Vector();
-        boolean onGround = player.isOnGround();
-        double friction = onGround ? GROUND_FRICTION : AIR_FRICTION;
-        double vertical = onGround ? -GRAVITY * VERTICAL_DRAG : (moved.getY() - GRAVITY) * VERTICAL_DRAG;
-        return new Vector(moved.getX() * friction, vertical, moved.getZ() * friction);
-    }
-
-    /**
-     * Notes where each player is for next tick's {@link #currentMotion}, counting a shift just sent
-     * as already made so it never reads as the player's own movement.
-     */
-    private void rememberMotion(Collection<Player> players) {
+        shell.moveTo(getCollisionBoxes());
         Set<UUID> present = new HashSet<>();
         for (Player player : players) {
-            UUID uuid = player.getUniqueId();
-            present.add(uuid);
-            Vector feet = player.getLocation().toVector();
-            Vector shift = sentShifts.get(uuid);
-            lastFeet.put(uuid, shift != null ? feet.add(shift) : feet);
-        }
-        lastFeet.keySet().retainAll(present);
-        sentShifts.clear();
-    }
-
-    /**
-     * Where a player's feet are once the shifts they're still owed have gone through.
-     */
-    private Vector feet(Player player) {
-        Vector feet = player.getLocation().toVector();
-        Vector debt = owed.get(player.getUniqueId());
-        return debt != null ? feet.add(debt) : feet;
-    }
-
-    private BoundingBox box(Player player) {
-        Vector debt = owed.get(player.getUniqueId());
-        BoundingBox box = player.getBoundingBox();
-        return debt != null ? box.shift(debt) : box;
-    }
-
-    private void owe(Player player, Vector offset) {
-        owed.merge(player.getUniqueId(), offset.clone(), Vector::add);
-    }
-
-    /**
-     * Sends each player the shifts they're owed, as one relative teleport - but only once their
-     * last one is confirmed. Until a client confirms a teleport the server ignores its movement
-     * and, a second later, snaps it back, so a teleport every tick froze players in front of and
-     * on top of the payload. Shifts made meanwhile add up and go out together.
-     * <p>
-     * Every part of the teleport is relative: an absolute position would put the player back where
-     * the server last heard they were, a tick or two behind, and that snap made the camera jitter.
-     */
-    private void flush(Collection<Player> players) {
-        if (owed.isEmpty()) return;
-        Set<UUID> present = new HashSet<>();
-        for (Player player : players) {
+            if (!player.getWorld().equals(world)) continue;
             present.add(player.getUniqueId());
-            Vector debt = owed.get(player.getUniqueId());
-            if (debt == null) continue;
-            if (!isActive(player) || debt.lengthSquared() == 0) {
-                owed.remove(player.getUniqueId());
-                continue;
-            }
-            if (teleports != null && teleports.isAwaiting(player, settings.confirmTimeoutTicks())) continue;
-
-            owed.remove(player.getUniqueId());
-            sentShifts.put(player.getUniqueId(), debt);
-            boolean sent = player.teleport(player.getLocation().add(debt),
-                    TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z,
-                    TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
-                    TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
-                    TeleportFlag.Relative.VELOCITY_ROTATION, TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY);
-            if (sent && teleports != null) teleports.markTeleported(player);
+            builtParts.forEach(entity -> player.hideEntity(CashClashPlugin.getInstance(), entity));
+            shell.update(player, isActive(player) ? takeAlong(player, before, hitboxes) : null);
+            lastFeet.put(player.getUniqueId(), player.getLocation().toVector());
         }
-        owed.keySet().retainAll(present);
+        carrySpeeds.keySet().retainAll(present);
+        recentCarries.keySet().retainAll(present);
+        lastFeet.keySet().retainAll(present);
+        ticksInside.keySet().retainAll(present);
+        lastHitboxes = hitboxes;
+        settle();
     }
 
-    private boolean isActive(Player player) {
-        return player.getWorld().equals(world) && player.getGameMode() != GameMode.SPECTATOR && !player.isDead();
+    /**
+     * @return how far to shift the player as the payload moves, or null for not at all
+     */
+    private Vector takeAlong(Player player, List<BoundingBox> before, List<BoundingBox> hitboxes) {
+        BoundingBox playerBox = player.getBoundingBox().shift(clients.getPendingShift(player)).shift(pendingCarry(player));
+        boolean standing = isStandingOn(playerBox, hitboxes);
+        boolean riding = standing || isJumpingOn(player, playerBox, hitboxes);
+        if (riding) clients.resetFloating(player);
+
+        Vector shift = null;
+        Vector along = pushedAlong(player, playerBox, before, hitboxes);
+        if (along == null && riding) {
+            along = carriedBy(playerBox);
+            if (standing && along.getY() > 0) shift = new Vector(0, along.getY(), 0);
+        } else if (along != null && isWalkingAgainst(player, along)) {
+            shift = along;
+            along = null;
+        } else if (along != null && isTouching(playerBox, hitboxes)) {
+            shift = along.clone().normalize().multiply(CLEARANCE);
+        }
+
+        if (along != null) {
+            carry(player, along, standing || player.isOnGround());
+        } else {
+            carrySpeeds.remove(player.getUniqueId());
+        }
+        rememberCarry(player, along);
+
+        Vector out = wayOutOfLag(player, shift != null ? playerBox.clone().shift(shift) : playerBox, hitboxes);
+        if (out == null) return shift;
+        return shift != null ? shift.add(out) : out;
     }
 
-    private Vector shortestWayOut(Player player, BoundingBox box, BoundingBox playerBox, List<BoundingBox> boxes) {
-        List<Vector> ways = new ArrayList<>(sidesOut(box, playerBox));
-        ways.add(new Vector(0, box.getMaxY() - playerBox.getMinY() + OVERLAP_EPSILON, 0));
+    private static boolean isOver(BoundingBox playerBox, BoundingBox hitbox) {
+        return playerBox.getMaxX() > hitbox.getMinX() && playerBox.getMinX() < hitbox.getMaxX()
+                && playerBox.getMaxZ() > hitbox.getMinZ() && playerBox.getMinZ() < hitbox.getMaxZ();
+    }
+
+    private boolean isStandingOn(BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        return hitboxes.stream().anyMatch(hitbox -> isOver(playerBox, hitbox)
+                && Math.abs(playerBox.getMinY() - hitbox.getMaxY()) <= settings.riderTolerance());
+    }
+
+    /**
+     * Whether someone the payload was carrying is in a jump over it - they keep moving with it, as
+     * they would on anything else that moves.
+     */
+    private boolean isJumpingOn(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        if (!carrySpeeds.containsKey(player.getUniqueId())) return false;
+        return hitboxes.stream().anyMatch(hitbox -> isOver(playerBox, hitbox)
+                && playerBox.getMinY() > hitbox.getMaxY() && playerBox.getMinY() < hitbox.getMaxY() + RIDE_HEIGHT);
+    }
+
+    /**
+     * How far the payload's last move takes whoever stands where this player does, its turn included.
+     */
+    private Vector carriedBy(BoundingBox playerBox) {
+        Vector feet = new Vector(playerBox.getCenterX(), playerBox.getMinY(), playerBox.getCenterZ());
+        Vector local = rotate(feet.clone().subtract(lastPosition), -lastTurn);
+        return position.clone().add(rotate(local, yaw - originYaw)).subtract(feet);
+    }
+
+    /**
+     * How far a carried player has already been moved that the server hasn't heard about yet.
+     */
+    private Vector pendingCarry(Player player) {
+        Vector pending = new Vector();
+        Deque<Vector> recent = recentCarries.get(player.getUniqueId());
+        if (recent != null) recent.stream().limit(ticksBehind(player)).forEach(pending::add);
+        return pending;
+    }
+
+    private void rememberCarry(Player player, Vector by) {
+        Deque<Vector> recent = recentCarries.computeIfAbsent(player.getUniqueId(), k -> new ArrayDeque<>());
+        recent.addFirst(by != null ? new Vector(by.getX(), 0, by.getZ()) : new Vector());
+        while (recent.size() > MOST_TICKS_BEHIND) recent.removeLast();
+    }
+
+    private static int ticksBehind(Player player) {
+        return (int) Math.round(player.getPing() / MILLIS_PER_TICK);
+    }
+
+    private static boolean isTouching(BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        BoundingBox reach = playerBox.clone().expand(TOUCHING, 0, TOUCHING);
+        return hitboxes.stream().anyMatch(reach::overlaps);
+    }
+
+    private static boolean isWalkingAgainst(Player player, Vector push) {
+        Input input = player.getCurrentInput();
+        int forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
+        int left = (input.isLeft() ? 1 : 0) - (input.isRight() ? 1 : 0);
+        double yaw = Math.toRadians(player.getYaw());
+        double x = -Math.sin(yaw) * forward + Math.cos(yaw) * left;
+        double z = Math.cos(yaw) * forward + Math.sin(yaw) * left;
+        return x * push.getX() + z * push.getZ() < 0;
+    }
+
+    /**
+     * Gives a player the speed that moves them {@code by} this tick. Their client slows them down by
+     * friction every tick, so what's still left of the last push counts towards this one.
+     */
+    private void carry(Player player, Vector by, boolean onGround) {
+        Vector left = carrySpeeds.getOrDefault(player.getUniqueId(), new Vector());
+        Vector push = new Vector(by.getX() - left.getX(), 0, by.getZ() - left.getZ());
+        if (push.length() > SMALLEST_PUSH) clients.push(player, push);
+
+        double friction = onGround ? GROUND_FRICTION : AIR_FRICTION;
+        carrySpeeds.put(player.getUniqueId(), new Vector(by.getX() * friction, 0, by.getZ() * friction));
+    }
+
+    /**
+     * How far the sides moving towards a player push them along: exactly as far as those sides
+     * moved, so there's nothing to bounce off.
+     */
+    private Vector pushedAlong(Player player, BoundingBox playerBox, List<BoundingBox> before, List<BoundingBox> hitboxes) {
+        double pushX = 0;
+        double pushZ = 0;
+        for (int i = 0; i < hitboxes.size(); i++) {
+            BoundingBox from = before.get(i);
+            BoundingBox to = hitboxes.get(i);
+            if (playerBox.getMinY() >= to.getMaxY() - OVERLAP_EPSILON || playerBox.getMaxY() <= to.getMinY()) continue;
+            Vector moved = to.getCenter().subtract(from.getCenter());
+
+            boolean inLineX = playerBox.getMaxZ() > to.getMinZ() && playerBox.getMinZ() < to.getMaxZ();
+            if (inLineX && isAhead(moved.getX(), playerBox.getMinX() - from.getMaxX(), from.getMinX() - playerBox.getMaxX(),
+                    reach(player, 1, 0, moved.getX()))) {
+                pushX = Math.abs(moved.getX()) > Math.abs(pushX) ? moved.getX() : pushX;
+            }
+            boolean inLineZ = playerBox.getMaxX() > to.getMinX() && playerBox.getMinX() < to.getMaxX();
+            if (inLineZ && isAhead(moved.getZ(), playerBox.getMinZ() - from.getMaxZ(), from.getMinZ() - playerBox.getMaxZ(),
+                    reach(player, 0, 1, moved.getZ()))) {
+                pushZ = Math.abs(moved.getZ()) > Math.abs(pushZ) ? moved.getZ() : pushZ;
+            }
+        }
+        if (pushX == 0 && pushZ == 0) return null;
+
+        Vector push = new Vector(pushX, 0, pushZ);
+        return isClear(player, playerBox.clone().shift(push)) ? push : null;
+    }
+
+    private static boolean isAhead(double moved, double gapUp, double gapDown, double reach) {
+        if (moved == 0) return false;
+        double gap = moved > 0 ? gapUp : gapDown;
+        return gap > -SIDE_SLACK && gap < reach;
+    }
+
+    /**
+     * How far off a side can be from a player and still be about to touch them: the server sees
+     * them a moment late, so it's further for someone running at it.
+     */
+    private double reach(Player player, int x, int z, double moved) {
+        Vector last = lastFeet.get(player.getUniqueId());
+        if (last == null) return settings.pushAhead();
+        Vector speed = player.getLocation().toVector().subtract(last);
+        double closing = -(speed.getX() * x + speed.getZ() * z) * Math.signum(moved);
+        return settings.pushAhead() + Math.max(0, closing) * (ticksBehind(player) + 2);
+    }
+
+    /**
+     * The way out for someone who's really inside the payload - their client lagged through its
+     * side, or it was put down on top of them. Null for everyone else.
+     */
+    private Vector wayOutOfLag(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        List<BoundingBox> around = hitboxes.stream()
+                .filter(hitbox -> hitbox.clone().expand(-INSIDE_DEPTH).overlaps(playerBox)).toList();
+        if (around.isEmpty()) {
+            ticksInside.remove(player.getUniqueId());
+            return null;
+        }
+        if (ticksInside.merge(player.getUniqueId(), 1, Integer::sum) < INSIDE_TICKS) return null;
+
+        List<Vector> ways = new ArrayList<>();
+        for (BoundingBox hitbox : around) {
+            ways.add(new Vector(hitbox.getMaxX() - playerBox.getMinX() + OVERLAP_EPSILON, 0, 0));
+            ways.add(new Vector(hitbox.getMinX() - playerBox.getMaxX() - OVERLAP_EPSILON, 0, 0));
+            ways.add(new Vector(0, 0, hitbox.getMaxZ() - playerBox.getMinZ() + OVERLAP_EPSILON));
+            ways.add(new Vector(0, 0, hitbox.getMinZ() - playerBox.getMaxZ() - OVERLAP_EPSILON));
+            ways.add(new Vector(0, hitbox.getMaxY() - playerBox.getMinY() + OVERLAP_EPSILON, 0));
+        }
         ways.sort(Comparator.comparingDouble(Vector::lengthSquared));
 
         for (Vector way : ways) {
             BoundingBox outside = playerBox.clone().shift(way);
-            if (!isInAny(outside, boxes) && isClear(player, outside)) return way;
+            if (hitboxes.stream().noneMatch(outside::overlaps) && isClear(player, outside)) {
+                ticksInside.remove(player.getUniqueId());
+                return way;
+            }
         }
         return null;
     }
 
-    private static List<Vector> sidesOut(BoundingBox box, BoundingBox playerBox) {
-        return List.of(
-                new Vector(box.getMaxX() - playerBox.getMinX() + OVERLAP_EPSILON, 0, 0),
-                new Vector(box.getMinX() - playerBox.getMaxX() - OVERLAP_EPSILON, 0, 0),
-                new Vector(0, 0, box.getMaxZ() - playerBox.getMinZ() + OVERLAP_EPSILON),
-                new Vector(0, 0, box.getMinZ() - playerBox.getMaxZ() - OVERLAP_EPSILON));
+    private boolean isActive(Player player) {
+        return player.getWorld().equals(world) && player.getGameMode() != GameMode.SPECTATOR && !player.isDead();
     }
 
     private boolean isClear(Player player, BoundingBox box) {

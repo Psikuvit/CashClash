@@ -379,17 +379,13 @@ gamemodes:
     # A player whose feet are within this many blocks of the top of a collision part counts as
     # standing on the payload, and rides along with it
     rider-height-tolerance: 0.3
-    # The payload's sides use its own collision (vanilla's is only dependable on top, which
-    # players still stand and ride on): each collision part has a hitbox this many blocks wider
-    # on every side, and a player who walks or is pushed into it is sent back out with velocity -
-    # smoothly, before they reach the part itself
+    # Players bump into the payload like a block, at any speed. Its solid shape is this many
+    # blocks wider than the collision parts on every side - a little is enough to keep players
+    # out of the model.
     hitbox-margin: 0.3
-    # The fastest (blocks per tick) a player in that hitbox is pushed out, on top of how fast the
-    # payload is moving towards them. The less far in they are, the gentler the push.
-    push-speed: 0.2
-    # A player who still gets this deep (blocks) into a collision part itself - pinned against a
-    # wall, or lagging - is teleported out of it
-    stuck-push-depth: 0.1
+    # How close (blocks) to a side that's moving towards them a player is pushed along by it, at
+    # the payload's own speed
+    push-ahead: 0.1
     # How far (blocks) from the payload's collision a player still counts as on it - 0 is only
     # touching it or standing on it
     push-range: 0.5
@@ -424,10 +420,6 @@ gamemodes:
     # clear-blocks-margin (blocks) into a part, so the floor it rides along isn't dug out.
     clear-blocks: true
     clear-blocks-margin: 0.1
-    # The payload shifts a player (carrying them on top, or pushing them out) only once they've
-    # confirmed their last teleport - a client that hasn't yet has its movement ignored. A
-    # teleport unconfirmed for this many ticks stops holding them back.
-    teleport-confirm-timeout-ticks: 20
     # Ticks a display part's slide to each new spot takes on the client. Match it to how
     # smoothly the collision parts move so the model doesn't lag behind.
     display-teleport-ticks: 3
