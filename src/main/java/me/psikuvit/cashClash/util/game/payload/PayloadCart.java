@@ -69,6 +69,9 @@ public class PayloadCart {
     private static final double MILLIS_PER_TICK = 50.0;
     private static final int MOST_TICKS_BEHIND = 20;
     private static final String DEBUG = "PAYLOAD";
+    private static final float QUARTER_TURN = 90f;
+    // How far past a diagonal the payload turns before its collision shape takes the next quarter turn
+    private static final float TURN_HYSTERESIS = 5f;
 
     /**
      * What the payload's parts are found for.
@@ -117,6 +120,7 @@ public class PayloadCart {
     private final Vector origin;
     private final float originYaw;
     private final List<Part> parts;
+    private final Vector collisionCenter;
     private final List<Entity> builtParts;
     private final Settings settings;
     private final Use use;
@@ -130,6 +134,7 @@ public class PayloadCart {
     private List<BoundingBox> lastHitboxes = List.of();
     private Vector lastPosition;
     private float lastTurn;
+    private float collisionTurn;
     private Vector position;
     private float yaw;
 
@@ -139,6 +144,7 @@ public class PayloadCart {
         this.origin = origin;
         this.originYaw = originYaw;
         this.parts = parts;
+        this.collisionCenter = centerOf(parts);
         this.builtParts = builtParts;
         this.settings = settings;
         this.use = use;
@@ -185,6 +191,23 @@ public class PayloadCart {
         if (use != Use.INSPECT) Messages.debug(DEBUG, use + " payload found around " + fmt(center.toVector()) + " facing " + originYaw + ": "
                 + parts.size() + " parts, " + parts.stream().filter(Part::collision).count() + " collision");
         return new PayloadCart(world, center.toVector(), originYaw, parts, builtParts, settings, use, clients);
+    }
+
+    /**
+     * @return the middle of the collision parts' footprint, as an offset from the payload's position
+     */
+    private static Vector centerOf(List<Part> parts) {
+        double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        for (Part part : parts) {
+            if (!part.collision()) continue;
+            double half = part.width() / 2;
+            minX = Math.min(minX, part.offset().getX() - half);
+            maxX = Math.max(maxX, part.offset().getX() + half);
+            minZ = Math.min(minZ, part.offset().getZ() - half);
+            maxZ = Math.max(maxZ, part.offset().getZ() + half);
+        }
+        if (minX > maxX) return new Vector();
+        return new Vector((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     }
 
     private static Entity takeOver(Entity entity) {
@@ -268,6 +291,7 @@ public class PayloadCart {
     public void place(Vector position, float yaw) {
         this.position = position.clone();
         this.yaw = yaw;
+        this.collisionTurn = nearestQuarterTurn(yaw - originYaw);
         apply();
         settle();
         lastHitboxes = List.of();
@@ -285,7 +309,27 @@ public class PayloadCart {
 
         this.position = position.clone();
         this.yaw = wrap(yaw + turn);
+        turnCollisionShape();
         apply();
+    }
+
+    /**
+     * Turns the collision shape a quarter turn once the payload has turned past the diagonal
+     * between the two, and a little more - right on a diagonal it would otherwise flip back and
+     * forth every tick.
+     */
+    private void turnCollisionShape() {
+        float turn = yaw - originYaw;
+        if (Math.abs(wrap(turn - collisionTurn)) <= QUARTER_TURN / 2 + TURN_HYSTERESIS) return;
+
+        float before = collisionTurn;
+        collisionTurn = nearestQuarterTurn(turn);
+        Messages.debug(DEBUG, use + " collision shape turned " + before + " -> " + collisionTurn + " (payload yaw " + yaw
+                + ", around its center " + fmt(position.clone().add(rotate(collisionCenter, turn))) + "), hitboxes " + getHitboxes());
+    }
+
+    private static float nearestQuarterTurn(float turn) {
+        return Math.round(wrap(turn) / QUARTER_TURN) * QUARTER_TURN;
     }
 
     /**
@@ -343,15 +387,21 @@ public class PayloadCart {
      * @return the collision parts' boxes where the payload is now
      */
     public List<BoundingBox> getCollisionBoxes() {
-        return collisionBoxesAt(position, yaw);
+        return collisionBoxesAt(position, yaw, collisionTurn);
     }
 
-    private List<BoundingBox> collisionBoxesAt(Vector position, float yaw) {
+    /**
+     * Boxes can't turn, so the collision shape turns as a whole in quarter turns
+     * ({@code quarterTurns}) around its own center while that center follows the payload's real
+     * turn - at a diagonal every box would otherwise slide round on its own and pull the shape apart.
+     */
+    private List<BoundingBox> collisionBoxesAt(Vector position, float yaw, float quarterTurns) {
         float turn = yaw - originYaw;
+        Vector center = position.clone().add(rotate(collisionCenter, turn));
         List<BoundingBox> boxes = new ArrayList<>();
         for (Part part : parts) {
             if (!part.collision()) continue;
-            Vector at = position.clone().add(rotate(part.offset(), turn));
+            Vector at = center.clone().add(rotate(part.offset().clone().subtract(collisionCenter), quarterTurns));
             double half = part.width() / 2;
             boxes.add(new BoundingBox(at.getX() - half, at.getY(), at.getZ() - half,
                     at.getX() + half, at.getY() + part.height(), at.getZ() + half));
@@ -363,15 +413,18 @@ public class PayloadCart {
      * @return what players bump into: the collision boxes, {@code hitbox-margin} wider on every side
      */
     public List<BoundingBox> getHitboxes() {
-        return getHitboxesAt(position, yaw);
+        return expandToHitboxes(getCollisionBoxes());
     }
 
     /**
      * @return the {@link #getHitboxes hitboxes} the payload would have somewhere else
      */
     public List<BoundingBox> getHitboxesAt(Vector position, float yaw) {
-        return collisionBoxesAt(position, yaw).stream()
-                .map(box -> box.expand(settings.hitboxMargin(), 0, settings.hitboxMargin())).toList();
+        return expandToHitboxes(collisionBoxesAt(position, yaw, nearestQuarterTurn(yaw - originYaw)));
+    }
+
+    private List<BoundingBox> expandToHitboxes(List<BoundingBox> collisionBoxes) {
+        return collisionBoxes.stream().map(box -> box.expand(settings.hitboxMargin(), 0, settings.hitboxMargin())).toList();
     }
 
     /**
