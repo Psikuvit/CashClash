@@ -129,25 +129,26 @@ public class RejoinManager implements Shutdownable {
 
         int timeout = configManager.getRejoinTimeoutSeconds();
 
-        for (Map.Entry<UUID, RejoinData> entry : pendingRejoins.entrySet()) {
-            RejoinData data = entry.getValue();
+        List<RejoinData> expired = pendingRejoins.values().stream()
+                .filter(data -> data.isExpired(timeout))
+                .toList();
 
-            if (data.isExpired(timeout)) {
-                // Notify the session that the player didn't rejoin in time
-                GameSession session = gameManager.getActiveSessions().stream()
-                        .filter(s -> s.getSessionId().equals(data.sessionId()))
-                        .findFirst()
-                        .orElse(null);
+        for (RejoinData data : expired) {
+            if (pendingRejoins.get(data.playerUuid()) != data) continue;
+            pendingRejoins.remove(data.playerUuid());
 
-                if (session != null) {
-                    session.handleRejoinTimeout(data.playerUuid());
-                    Messages.broadcast(session.getPlayers(), "rejoin.timeout-removed-broadcast",
-                            "player_name", getPlayerName(data.playerUuid()));
-                }
+            GameSession session = gameManager.getActiveSessions().stream()
+                    .filter(s -> s.getSessionId().equals(data.sessionId()))
+                    .findFirst()
+                    .orElse(null);
 
-                Messages.debug("REJOIN", "Removed expired rejoin data for " + data.playerUuid());
-                pendingRejoins.remove(entry.getKey());
+            if (session != null) {
+                session.handleRejoinTimeout(data.playerUuid());
+                Messages.broadcast(session.getPlayers(), "rejoin.timeout-removed-broadcast",
+                        "player_name", getPlayerName(data.playerUuid()));
             }
+
+            Messages.debug("REJOIN", "Removed expired rejoin data for " + data.playerUuid());
         }
     }
 
