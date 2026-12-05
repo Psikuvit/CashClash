@@ -658,6 +658,14 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.projectile-stuck-seconds", 3);
     }
 
+    public double getPayloadDefenseTrailParticlesPerBlock() {
+        return config.getDouble("gamemodes.payload.defense-trail.particles-per-block", 4.0);
+    }
+
+    public int getPayloadDefenseTrailIntervalTicks() {
+        return config.getInt("gamemodes.payload.defense-trail.interval-ticks", 5);
+    }
+
     public double getPayloadPushRange() {
         return config.getDouble("gamemodes.payload.push-range", 0.5);
     }

@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.arena.ArenaManager;
 import me.psikuvit.cashClash.arena.PayloadCheckpoint;
 import me.psikuvit.cashClash.arena.PayloadDirection;
 import me.psikuvit.cashClash.arena.PayloadPoint;
+import me.psikuvit.cashClash.arena.PayloadTrail;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.util.Keys;
@@ -43,6 +44,9 @@ import java.util.stream.IntStream;
  *     <li>{@code addpoint <1-20> checkpoint <1-4> <direction> <templateId>} - a sub point</li>
  *     <li>{@code removepoint <1-20> checkpoint <1-4> <templateId>}</li>
  *     <li>{@code end checkpoint <1-4> <templateId>} - the checkpoint's end (no direction)</li>
+ *     <li>{@code start|end defensetrail spawncount <1-4> <templateId>} and
+ *         {@code addpoint|removepoint defensetrail spawncount <1-4> <1-20> <templateId>} - the
+ *         trail shown to the defenders out of that spawn during setup time</li>
  *     <li>{@code set attackersspawn <templateId> <1-4>} - the attackers' spawn for that checkpoint,
  *         and the red concrete that walls them in there during setup</li>
  *     <li>{@code clearbarriers checkpoint <1-4> <templateId>}</li>
@@ -82,6 +86,12 @@ public class PayloadTemplateSetup {
             return;
         }
 
+        if (args.length >= 3 && args[2].equalsIgnoreCase("defensetrail")
+                && List.of("start", "addpoint", "removepoint", "end").contains(action)) {
+            editDefenseTrail(sender, args, action);
+            return;
+        }
+
         switch (action) {
             case "start" -> setStart(sender, args);
             case "addpoint" -> addPoint(sender, args);
@@ -109,16 +119,25 @@ public class PayloadTemplateSetup {
         if (args.length == 2) {
             options = new ArrayList<>(ACTIONS);
             options.addAll(templates);
+        } else if (args.length > 3 && args[2].equalsIgnoreCase("defensetrail")) {
+            boolean numbered = args[1].equalsIgnoreCase("addpoint") || args[1].equalsIgnoreCase("removepoint");
+            int i = args.length;
+            List<String> spawns = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_SPAWNS).mapToObj(String::valueOf).toList();
+            options = i == 4 ? List.of("spawncount") : i == 5 ? spawns
+                    : numbered && i == 6 ? subPoints : i == (numbered ? 7 : 6) ? templates : List.of();
         } else {
             String action = args[1].toLowerCase(Locale.ROOT);
             int i = args.length;
+            List<String> pointsOrTrail = new ArrayList<>(subPoints);
+            pointsOrTrail.add("defensetrail");
             options = switch (action) {
-                case "start" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? DIRECTIONS : i == 6 ? templates : List.of();
-                case "addpoint" -> i == 3 ? subPoints : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
+                case "start" -> i == 3 ? List.of("checkpoint", "defensetrail") : i == 4 ? checkpoints : i == 5 ? DIRECTIONS : i == 6 ? templates : List.of();
+                case "addpoint" -> i == 3 ? pointsOrTrail : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
                         : i == 6 ? DIRECTIONS : i == 7 ? templates : List.of();
-                case "removepoint" -> i == 3 ? subPoints : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
+                case "removepoint" -> i == 3 ? pointsOrTrail : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
                         : i == 6 ? templates : List.of();
-                case "end", "clearbarriers" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
+                case "end" -> i == 3 ? List.of("checkpoint", "defensetrail") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
+                case "clearbarriers" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
                 case "set" -> i == 3 ? List.of("attackersspawn") : i == 4 ? templates : i == 5 ? checkpoints : List.of();
                 case "tagparts", "untagparts" -> i == 3 ? templates : i == 4 ? List.of("8", "16") : List.of();
                 case "preview" -> i == 3 ? templates : i == 4 ? checkpoints : List.of();
@@ -210,6 +229,49 @@ public class PayloadTemplateSetup {
         tpl.getPayloadCheckpoint(checkpoint).setEnd(standingSpot(player));
         save(args[4]);
         Messages.send(player, "template.payload-end-set", "checkpoint", String.valueOf(checkpoint), "template_id", args[4]);
+    }
+
+    // ==================== DEFENSE TRAIL ====================
+
+    /**
+     * {@code start|end defensetrail spawncount <1-4> <templateId>} and
+     * {@code addpoint|removepoint defensetrail spawncount <1-4> <1-20> <templateId>}: the trail shown
+     * to the defenders out of their spawn of that number during setup time. Points are stood on.
+     */
+    private void editDefenseTrail(CommandSender sender, String[] args, String action) {
+        boolean numbered = action.equals("addpoint") || action.equals("removepoint");
+        int length = numbered ? 7 : 6;
+        if (args.length < length || !args[3].equalsIgnoreCase("spawncount")) {
+            Messages.send(sender, "template.payload-trail-usage");
+            return;
+        }
+        Integer spawn = spawn(sender, args[4]);
+        Integer point = numbered ? subPoint(sender, args[5]) : Integer.valueOf(0);
+        if (spawn == null || point == null) return;
+        String templateId = args[length - 1];
+
+        PayloadTrail trail;
+        String key;
+        if (action.equals("removepoint")) {
+            TemplateWorld tpl = template(sender, templateId);
+            if (tpl == null) return;
+            trail = tpl.getPayloadCheckpoint(spawn).getDefenseTrail();
+            trail.setPoint(point, null);
+            key = "template.payload-trail-point-removed";
+        } else {
+            Player player = playerIn(sender, templateId);
+            if (player == null) return;
+            trail = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId).getPayloadCheckpoint(spawn).getDefenseTrail();
+            Location spot = standingSpot(player);
+            switch (action) {
+                case "start" -> trail.setStart(spot);
+                case "end" -> trail.setEnd(spot);
+                default -> trail.setPoint(point, spot);
+            }
+            key = "template.payload-trail-" + action + "-set";
+        }
+        save(templateId);
+        Messages.send(sender, key, "spawn", String.valueOf(spawn), "point", String.valueOf(point), "template_id", templateId);
     }
 
     // ==================== ATTACKERS' SPAWN ====================
@@ -475,6 +537,12 @@ public class PayloadTemplateSetup {
     private static Integer checkpoint(CommandSender sender, String arg) {
         Integer number = parseInRange(arg, TemplateWorld.PAYLOAD_CHECKPOINTS);
         if (number == null) Messages.send(sender, "template.payload-invalid-checkpoint");
+        return number;
+    }
+
+    private static Integer spawn(CommandSender sender, String arg) {
+        Integer number = parseInRange(arg, TemplateWorld.PAYLOAD_SPAWNS);
+        if (number == null) Messages.send(sender, "template.payload-invalid-spawn");
         return number;
     }
 

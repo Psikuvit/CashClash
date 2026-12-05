@@ -398,6 +398,13 @@ gamemodes:
     respawn-seconds: 8
     # Projectiles stop at the payload like at a block. Seconds an arrow stays stuck in it.
     projectile-stuck-seconds: 3
+    # The defenders' trail out of their spawn (/cc template setpayload start|addpoint|end
+    # defensetrail ...): blue particles shown to the defenders during setup time
+    defense-trail:
+      # Particles per block of trail
+      particles-per-block: 4
+      # Ticks between redraws
+      interval-ticks: 5
     overtime:
       # Overtime's timer: it counts down from this whenever no attacker is on the payload, and
       # goes back to full whenever one is

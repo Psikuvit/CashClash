@@ -14,8 +14,9 @@ import java.util.TreeMap;
 /**
  * One stretch of a payload map's route: the start (with its direction), up to
  * {@link #MAX_SUB_POINTS} numbered sub points in between, and the end the attackers push the
- * payload to. Also the attackers' spawn while this is the checkpoint being pushed to, and the red
- * concrete that walls them in there during the defenders' setup time.
+ * payload to. Also the attackers' spawn while this is the checkpoint being pushed to, the red
+ * concrete that walls them in there during the defenders' setup time, and the trail shown to the
+ * defenders out of their spawn then.
  */
 public class PayloadCheckpoint {
 
@@ -26,6 +27,7 @@ public class PayloadCheckpoint {
     private Location end;
     private Location attackerSpawn;
     private final Set<BlockVector> barrierBlocks = new LinkedHashSet<>();
+    private final PayloadTrail defenseTrail = new PayloadTrail();
 
     public PayloadPoint getStart() {
         return start;
@@ -77,6 +79,14 @@ public class PayloadCheckpoint {
 
     public void clearBarrierBlocks() {
         barrierBlocks.clear();
+    }
+
+    /**
+     * @return the trail out of the defenders' spawn while this checkpoint is defended - changes to
+     *         it are this checkpoint's own
+     */
+    public PayloadTrail getDefenseTrail() {
+        return defenseTrail;
     }
 
     /**

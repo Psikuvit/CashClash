@@ -107,6 +107,21 @@ public final class ParticleUtils {
         atDensity(count, n -> player.spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra));
     }
 
+    /**
+     * Coloured dust only the given players see.
+     */
+    public static void spawnDustFor(Collection<UUID> players, Location location, Color color, float size, int count) {
+        if (players == null || location == null || color == null) return;
+        Particle.DustOptions dust = new Particle.DustOptions(color, size);
+        atDensity(count, n -> {
+            for (UUID u : players) {
+                Player p = u != null ? Bukkit.getPlayer(u) : null;
+                if (p == null || !p.isOnline() || !p.getWorld().equals(location.getWorld())) continue;
+                p.spawnParticle(Particle.DUST, location, n, 0, 0, 0, 0, dust);
+            }
+        });
+    }
+
     public static void spawnFor(Collection<UUID> players, Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra) {
         if (players == null || particle == null || location == null) return;
         atDensity(count, n -> {

@@ -18,6 +18,7 @@ import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
@@ -26,6 +27,7 @@ import me.psikuvit.cashClash.util.game.payload.PayloadProjectiles;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -65,6 +67,10 @@ public class PayloadGamemode extends Gamemode {
     public static final int ATTACKERS = 1;
     public static final int DEFENDERS = 2;
 
+    // The defense trail floats this far over the ground it was set on
+    private static final double TRAIL_HEIGHT = 0.15;
+    private static final float TRAIL_PARTICLE_SIZE = 1.2f;
+
     private enum CartState { FORWARD, BACKWARD, CONTESTED, STOPPED }
 
     private final ConfigManager config;
@@ -92,6 +98,7 @@ public class PayloadGamemode extends Gamemode {
 
     private BukkitTask tickTask;
     private BukkitTask setupTask;
+    private BukkitTask trailTask;
     private int ticks;
 
     public PayloadGamemode(GameSession session) {
@@ -138,6 +145,7 @@ public class PayloadGamemode extends Gamemode {
         }
 
         setBarriers(checkpoint, true);
+        showDefenseTrail();
         session.getSequenceManager().playUntracked(Sequences.payloadSetup());
         Messages.broadcast(session.getTeamRed().getPlayers(), "gamemode-payload.setup-started-attackers",
                 "seconds", String.valueOf(setupRemaining));
@@ -163,6 +171,7 @@ public class PayloadGamemode extends Gamemode {
     private void release() {
         cancel(setupTask);
         setupTask = null;
+        hideDefenseTrail();
         setupRemaining = 0;
         released = true;
         setBarriers(checkpoint, false);
@@ -183,6 +192,7 @@ public class PayloadGamemode extends Gamemode {
     public void onRoundEnd() {
         cancel(setupTask);
         setupTask = null;
+        hideDefenseTrail();
         setBarriers(checkpoint, false);
         released = false;
         overtime = false;
@@ -197,6 +207,7 @@ public class PayloadGamemode extends Gamemode {
     public void onGameEnd() {
         cancel(setupTask);
         setupTask = null;
+        hideDefenseTrail();
         hideBar();
     }
 
@@ -206,6 +217,7 @@ public class PayloadGamemode extends Gamemode {
         tickTask = null;
         cancel(setupTask);
         setupTask = null;
+        hideDefenseTrail();
         hideBar();
         if (cart != null) cart.close();
         suddenDeathManager.cleanup();
@@ -464,6 +476,37 @@ public class PayloadGamemode extends Gamemode {
                 }
             }
         }
+    }
+
+    /**
+     * Draws the current checkpoint's defense trail out of the defenders' spawn - to the defenders
+     * only, through the setup time - in straight lines from point to point.
+     */
+    private void showDefenseTrail() {
+        hideDefenseTrail();
+        if (template == null || world == null) return;
+        List<Location> line = template.getPayloadCheckpoint(checkpoint).getDefenseTrail().getLine();
+        if (line.isEmpty()) return;
+
+        double perBlock = Math.max(0.1, config.getPayloadDefenseTrailParticlesPerBlock());
+        List<Location> points = new ArrayList<>();
+        for (int i = 0; i + 1 < line.size(); i++) {
+            Vector from = line.get(i).toVector().add(new Vector(0, TRAIL_HEIGHT, 0));
+            Vector step = line.get(i + 1).toVector().add(new Vector(0, TRAIL_HEIGHT, 0)).subtract(from);
+            int count = Math.max(1, (int) Math.ceil(step.length() * perBlock));
+            for (int s = 0; s <= count; s++) {
+                points.add(from.clone().add(step.clone().multiply((double) s / count)).toLocation(world));
+            }
+        }
+        Color color = TeamColor.BLUE.getParticleColor();
+        trailTask = SchedulerUtils.runTaskTimer(() -> points.forEach(point ->
+                ParticleUtils.spawnDustFor(session.getTeamBlue().getPlayers(), point, color, TRAIL_PARTICLE_SIZE, 1)),
+                0L, Math.max(1, config.getPayloadDefenseTrailIntervalTicks()));
+    }
+
+    private void hideDefenseTrail() {
+        cancel(trailTask);
+        trailTask = null;
     }
 
     /**

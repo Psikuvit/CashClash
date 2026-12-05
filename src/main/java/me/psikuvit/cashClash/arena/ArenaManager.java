@@ -339,6 +339,7 @@ public class ArenaManager {
             }
             checkpoint.setEnd(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".end")));
             checkpoint.setAttackerSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".attackers-spawn")));
+            loadTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail(), tpl.getId());
             for (String block : cfg.getStringList(path + ".barriers")) {
                 String[] parts = block.split(",");
                 if (parts.length != 3) continue;
@@ -350,6 +351,26 @@ public class ArenaManager {
                 }
             }
         }
+    }
+
+    private void loadTrail(FileConfiguration cfg, String path, PayloadTrail trail, String templateId) {
+        trail.setStart(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".start")));
+        trail.setEnd(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".end")));
+        ConfigurationSection points = cfg.getConfigurationSection(path + ".points");
+        if (points == null) return;
+        for (String key : points.getKeys(false)) {
+            try {
+                trail.setPoint(Integer.parseInt(key), LocationUtils.deserializeLocation(points.getConfigurationSection(key)));
+            } catch (NumberFormatException ignored) {
+                Messages.debug("ARENA", "Template " + templateId + " has a bad trail point number: " + key);
+            }
+        }
+    }
+
+    private void saveTrail(FileConfiguration cfg, String path, PayloadTrail trail) {
+        if (trail.getStart() != null) LocationUtils.serializeLocation(cfg, path + ".start", trail.getStart());
+        trail.getPoints().forEach((number, point) -> LocationUtils.serializeLocation(cfg, path + ".points." + number, point));
+        if (trail.getEnd() != null) LocationUtils.serializeLocation(cfg, path + ".end", trail.getEnd());
     }
 
     private PayloadPoint loadPayloadPoint(FileConfiguration cfg, String path) {
@@ -378,6 +399,7 @@ public class ArenaManager {
             savePayloadPoint(cfg, path + ".start", checkpoint.getStart());
             checkpoint.getSubPoints().forEach((key, point) -> savePayloadPoint(cfg, path + ".points." + key, point));
             if (checkpoint.getEnd() != null) LocationUtils.serializeLocation(cfg, path + ".end", checkpoint.getEnd());
+            saveTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail());
             if (checkpoint.getAttackerSpawn() != null) {
                 LocationUtils.serializeLocation(cfg, path + ".attackers-spawn", checkpoint.getAttackerSpawn());
             }

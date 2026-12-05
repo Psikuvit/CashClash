@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util.game.payload;
 
 import me.psikuvit.cashClash.arena.PayloadCheckpoint;
 import me.psikuvit.cashClash.arena.PayloadPoint;
+import me.psikuvit.cashClash.arena.PayloadTrail;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.util.Messages;
@@ -107,6 +108,18 @@ public final class PayloadGuides {
             addLabel(spawn, ATTACKERS_LABEL_HEIGHT, "attackers-spawn", "checkpoint", id);
         }
         addWall(id, checkpoint.getBarrierBlocks());
+        addDefenseTrail(id, checkpoint.getDefenseTrail());
+    }
+
+    private void addDefenseTrail(String spawn, PayloadTrail trail) {
+        if (trail.getStart() != null) addLabel(trail.getStart(), LABEL_HEIGHT, "trail-start", "spawn", spawn);
+        trail.getPoints().forEach((number, point) ->
+                addLabel(point, SPOT_LABEL_HEIGHT, "trail-point", "spawn", spawn, "point", String.valueOf(number)));
+        if (trail.getEnd() != null) addLabel(trail.getEnd(), LABEL_HEIGHT, "trail-end", "spawn", spawn);
+        List<Location> line = trail.getLine();
+        for (int i = 1; i < line.size(); i++) {
+            addLine(above(line.get(i - 1), THIN), above(line.get(i), THIN), Material.LIGHT_BLUE_CONCRETE, ROUTE_WIDTH, THIN);
+        }
     }
 
     private void addMiniShop(TemplateWorld template, TeamColor team, int spawn) {
