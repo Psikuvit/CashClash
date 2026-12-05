@@ -34,6 +34,7 @@ import me.psikuvit.cashClash.listener.lobby.LobbyListener;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.manager.game.GamemodeManager;
+import me.psikuvit.cashClash.manager.game.PayloadGuideManager;
 import me.psikuvit.cashClash.manager.game.RejoinManager;
 import me.psikuvit.cashClash.manager.game.RespawnManager;
 import me.psikuvit.cashClash.manager.game.SpawnLineManager;
@@ -112,6 +113,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private WeaponItemManager weaponItemManager;
     private TeamOutlineManager teamOutlineManager;
     private SpawnLineManager spawnLineManager;
+    private PayloadGuideManager payloadGuideManager;
     private MythicHudManager mythicHudManager;
     private RankManager rankManager;
     private AdvancementManager advancementManager;
@@ -166,6 +168,7 @@ public final class CashClashPlugin extends JavaPlugin {
             customArmorManager = new CustomArmorManager(cooldownManager, itemsConfig);
             mythicItemManager = new MythicItemManager(itemsConfig, cooldownManager, itemFactory);
             spawnLineManager = new SpawnLineManager(gameManager, arenaManager, configManager);
+            payloadGuideManager = new PayloadGuideManager(this);
 
             // Tier 3: depend on tier 2 managers.
             layoutManager = new LayoutManager(playerDataManager, lobbyManager);
@@ -204,6 +207,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
             // Step 4.87: Start drawing the maps' spawn lines
             spawnLineManager.start();
+            payloadGuideManager.start();
 
             // Step 4.88: Start the check for game tab names left on players out of a game
             tabListManager.start();
@@ -265,6 +269,7 @@ public final class CashClashPlugin extends JavaPlugin {
         managers.add(chatManager);
         managers.add(teamOutlineManager);
         managers.add(spawnLineManager);
+        managers.add(payloadGuideManager);
         managers.add(tabListManager);
         managers.add(advancementManager);
         managers.add(clientMotionManager);
@@ -335,6 +340,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public WeaponItemManager getWeaponItemManager() { return weaponItemManager; }
     public TeamOutlineManager getTeamOutlineManager() { return teamOutlineManager; }
     public SpawnLineManager getSpawnLineManager() { return spawnLineManager; }
+    public PayloadGuideManager getPayloadGuideManager() { return payloadGuideManager; }
     public MythicHudManager getMythicHudManager() { return mythicHudManager; }
     public RankManager getRankManager() { return rankManager; }
     public AdvancementManager getAdvancementManager() { return advancementManager; }

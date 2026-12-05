@@ -50,21 +50,22 @@ import java.util.stream.IntStream;
  *         as payload parts and freezes them where they are (or untags them)</li>
  *     <li>{@code preview <templateId> <1-4>} / {@code previewstop} - drives the template's payload
  *         along a checkpoint and back</li>
- *     <li>{@code show <templateId>}</li>
+ *     <li>{@code guides <templateId>} - shows or hides the lines and labels drawn in the template</li>
+ *     <li>{@code show <templateId>} - what's set and what's still missing</li>
  * </ul>
  * Every point is stood on: the player's spot, centred on its block.
  */
 public class PayloadTemplateSetup {
 
     private static final List<String> ACTIONS = List.of("start", "addpoint", "removepoint", "end", "set",
-            "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "show");
+            "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "guides", "show");
     private static final List<String> DIRECTIONS = Arrays.stream(PayloadDirection.values())
             .map(d -> d.name().toLowerCase(Locale.ROOT)).toList();
     private static final int BARRIER_STACK = 64;
 
     private final Map<UUID, Preview> previews = new HashMap<>();
 
-    private record Preview(PayloadCart cart, BukkitTask task) {}
+    private record Preview(World world, PayloadCart cart, BukkitTask task) {}
 
     /**
      * @param args the template command's arguments, {@code setpayload} first
@@ -92,6 +93,7 @@ public class PayloadTemplateSetup {
             case "untagparts" -> tagParts(sender, args, false);
             case "preview" -> startPreview(sender, args);
             case "previewstop" -> stopPreview(sender);
+            case "guides" -> toggleGuides(sender, args);
             case "show" -> show(sender, args);
             default -> Messages.send(sender, "template.payload-usage");
         }
@@ -120,7 +122,7 @@ public class PayloadTemplateSetup {
                 case "set" -> i == 3 ? List.of("attackersspawn") : i == 4 ? templates : i == 5 ? checkpoints : List.of();
                 case "tagparts", "untagparts" -> i == 3 ? templates : i == 4 ? List.of("8", "16") : List.of();
                 case "preview" -> i == 3 ? templates : i == 4 ? checkpoints : List.of();
-                case "show" -> i == 3 ? templates : List.of();
+                case "guides", "show" -> i == 3 ? templates : List.of();
                 default -> i == 3 ? List.of("map") : List.of();
             };
         }
@@ -345,7 +347,8 @@ public class PayloadTemplateSetup {
             cart.collide(players);
             if (distance[0] >= path.length()) finishPreview(uuid);
         }, 1L, 1L);
-        previews.put(uuid, new Preview(cart, task));
+        previews.put(uuid, new Preview(tpl.getWorld(), cart, task));
+        CashClashPlugin.getInstance().getPayloadGuideManager().followPreview(tpl.getWorld(), cart);
         Messages.send(player, "template.payload-preview-started", "checkpoint", String.valueOf(checkpoint),
                 "parts", String.valueOf(cart.getPartCount()), "collision", String.valueOf(cart.getCollisionPartCount()));
     }
@@ -355,6 +358,7 @@ public class PayloadTemplateSetup {
         if (preview == null) return;
         preview.task().cancel();
         preview.cart().close();
+        CashClashPlugin.getInstance().getPayloadGuideManager().endPreview(preview.world(), preview.cart());
     }
 
     private void stopPreview(CommandSender sender) {
@@ -366,6 +370,16 @@ public class PayloadTemplateSetup {
 
     // ==================== SHOW ====================
 
+    private void toggleGuides(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            Messages.send(sender, "template.payload-guides-usage");
+            return;
+        }
+        if (template(sender, args[2]) == null) return;
+        boolean showing = CashClashPlugin.getInstance().getPayloadGuideManager().toggle(args[2]);
+        Messages.send(sender, showing ? "template.payload-guides-on" : "template.payload-guides-off", "template_id", args[2]);
+    }
+
     private void show(CommandSender sender, String[] args) {
         if (args.length < 3) {
             Messages.send(sender, "template.payload-show-usage");
@@ -376,18 +390,26 @@ public class PayloadTemplateSetup {
 
         Messages.send(sender, "template.payload-show-title", "template_id", args[2],
                 "map", tpl.isPayloadMap() ? "yes" : "no");
+        List<String> missing = new ArrayList<>();
+        if (!tpl.isPayloadMap()) missing.add("map");
         for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) {
             PayloadCheckpoint cp = tpl.getPayloadCheckpoint(c);
             PayloadPoint start = cp.getStart();
-            Messages.send(sender, "template.payload-show-checkpoint", "checkpoint", String.valueOf(c),
-                    "start", start != null ? formatLoc(start.location()) + " " + start.direction().getDisplayName() : "unset",
+            Messages.send(sender, "template.payload-status-checkpoint", "mark", mark(cp.isComplete()), "checkpoint", String.valueOf(c),
+                    "start", start != null ? formatLoc(start.location()) + " " + start.direction().getDisplayName() : formatLoc(null),
                     "points", String.valueOf(cp.getSubPoints().size()),
                     "end", formatLoc(cp.getEnd()),
-                    "spawn", formatLoc(cp.getAttackerSpawn()),
                     "barriers", String.valueOf(cp.getBarrierBlocks().size()));
+            if (start == null) missing.add("start-" + c);
+            if (cp.getEnd() == null) missing.add("end-" + c);
         }
 
-        Messages.send(sender, "template.payload-show-spawns", "red", spawnSummary(tpl, TeamColor.RED),
+        boolean spawns = !tpl.getPayloadSpawnPositions(TeamColor.RED, 1).isEmpty();
+        for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
+            spawns &= !tpl.getPayloadSpawnPositions(TeamColor.BLUE, spawn).isEmpty();
+        }
+        if (!spawns) missing.add("spawns");
+        Messages.send(sender, "template.payload-status-spawns", "mark", mark(spawns), "red", spawnSummary(tpl, TeamColor.RED),
                 "blue", spawnSummary(tpl, TeamColor.BLUE));
 
         PayloadPoint origin = tpl.getPayloadCheckpoint(1).getStart();
@@ -395,9 +417,22 @@ public class PayloadTemplateSetup {
             ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
             PayloadCart cart = PayloadCart.discover(tpl.getWorld(), origin.location(), origin.direction().getYaw(),
                     PayloadCart.Settings.from(config), PayloadCart.Use.INSPECT, null);
-            Messages.send(sender, "template.payload-show-parts", "parts", String.valueOf(cart.getPartCount()),
+            boolean solid = cart.getCollisionPartCount() > 0;
+            Messages.send(sender, "template.payload-status-parts", "mark", mark(solid), "parts", String.valueOf(cart.getPartCount()),
                     "collision", String.valueOf(cart.getCollisionPartCount()));
+            if (!solid) missing.add("parts");
         }
+
+        if (missing.isEmpty()) Messages.send(sender, "template.payload-show-complete");
+        for (String item : missing) {
+            String[] parts = item.split("-");
+            Messages.send(sender, "template.payload-missing-" + parts[0], "template_id", args[2],
+                    "checkpoint", parts.length > 1 ? parts[1] : "");
+        }
+    }
+
+    private static String mark(boolean done) {
+        return CashClashPlugin.getInstance().getMessagesConfig().getRaw(done ? "template.payload-mark-done" : "template.payload-mark-missing");
     }
 
     /**
