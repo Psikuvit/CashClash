@@ -48,6 +48,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Shelf;
 import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
@@ -162,7 +163,7 @@ public class InteractListener implements Listener {
      * never sees left-clicks.
      */
     /**
-     * Chests, barrels, pots (decorated and flower) and crafting tables can't be opened or filled
+     * Chests, barrels, pots (decorated and flower), shelves and crafting tables can't be opened or filled
      * outside creative mode, in a game or in the hub. Only the block's own use is refused, so an
      * item held while clicking one still works.
      */
@@ -174,7 +175,8 @@ public class InteractListener implements Listener {
         Material type = event.getClickedBlock().getType();
         boolean locked = type == Material.CHEST || type == Material.TRAPPED_CHEST || type == Material.BARREL
                 || type == Material.DECORATED_POT || type == Material.CRAFTING_TABLE
-                || Tag.COPPER_CHESTS.isTagged(type) || Tag.FLOWER_POTS.isTagged(type);
+                || Tag.COPPER_CHESTS.isTagged(type) || Tag.FLOWER_POTS.isTagged(type)
+                || event.getClickedBlock().getBlockData() instanceof Shelf;
         if (locked) {
             event.setUseInteractedBlock(Event.Result.DENY);
         }
