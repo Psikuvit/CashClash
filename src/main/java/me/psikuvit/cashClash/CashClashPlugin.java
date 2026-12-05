@@ -363,7 +363,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 new ArenaNPCListener(),
                 new ChatListener(),
                 new OpOnlyCommandListener(configManager),
-                new PayloadListener(arenaManager),
+                new PayloadListener(arenaManager, gameManager),
                 transferInputListener,
                 teamOutlineManager,
                 advancementManager,

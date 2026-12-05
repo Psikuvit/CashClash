@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gamemode.Gamemode;
+import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
@@ -60,8 +61,10 @@ public class RespawnManager implements Shutdownable {
      * in a round adds the seconds of the zone it happened in (own zone, neutral, enemy zone) to
      * the player's timer, which starts each round at {@code respawn-delay}. Each death adds only
      * what its own spot is worth - an earlier death's zone never changes what a later one adds.
+     * Payload has its own flat timer instead, {@code gamemodes.payload.respawn-seconds}.
      */
     public int recordDeath(Player player, GameSession session, Location deathLocation) {
+        if (session.getGamemode() instanceof PayloadGamemode) return configManager.getPayloadRespawnSeconds();
         UUID uuid = player.getUniqueId();
         RoundPenalty earlier = roundPenalties.get(uuid);
         boolean sameRound = earlier != null && earlier.sessionId().equals(session.getSessionId())

@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.arena.ArenaManager;
 import me.psikuvit.cashClash.arena.PayloadCheckpoint;
 import me.psikuvit.cashClash.arena.TemplateWorld;
+import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
@@ -11,6 +12,7 @@ import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -37,10 +39,12 @@ import java.util.Set;
 public class PayloadListener implements Listener {
 
     private final ArenaManager arenaManager;
+    private final GameManager gameManager;
     private final Set<String> pendingSaves = new HashSet<>();
 
-    public PayloadListener(ArenaManager arenaManager) {
+    public PayloadListener(ArenaManager arenaManager, GameManager gameManager) {
         this.arenaManager = arenaManager;
+        this.gameManager = gameManager;
     }
 
     /**
@@ -106,6 +110,15 @@ public class PayloadListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPartMount(EntityMountEvent event) {
         if (isPart(event.getMount())) event.setCancelled(true);
+    }
+
+    /**
+     * Nobody in a game rides a happy ghast, payload part or not.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHappyGhastMount(EntityMountEvent event) {
+        if (!(event.getMount() instanceof HappyGhast) || !(event.getEntity() instanceof Player player)) return;
+        if (gameManager.getPlayerSession(player) != null) event.setCancelled(true);
     }
 
     /**

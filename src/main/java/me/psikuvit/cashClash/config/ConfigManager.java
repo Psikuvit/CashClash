@@ -650,6 +650,10 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.push-ahead", 0.1);
     }
 
+    public int getPayloadRespawnSeconds() {
+        return config.getInt("gamemodes.payload.respawn-seconds", 8);
+    }
+
     public int getPayloadProjectileStuckSeconds() {
         return config.getInt("gamemodes.payload.projectile-stuck-seconds", 3);
     }

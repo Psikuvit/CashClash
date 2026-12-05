@@ -393,6 +393,9 @@ gamemodes:
     no-collision-push-radius: 3.0
     # How fast the payload turns to a new direction (degrees per second)
     turn-degrees-per-second: 90
+    # Respawn timer (seconds) for every death in Payload. It replaces game.respawn-delay and the
+    # spawn-zone seconds.
+    respawn-seconds: 8
     # Projectiles stop at the payload like at a block. Seconds an arrow stays stuck in it.
     projectile-stuck-seconds: 3
     overtime:
