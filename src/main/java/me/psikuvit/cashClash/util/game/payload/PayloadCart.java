@@ -272,6 +272,13 @@ public class PayloadCart {
         return parts.size();
     }
 
+    /**
+     * @return the model's entities - every part that isn't collision, as moved with the payload
+     */
+    public List<Entity> getModelParts() {
+        return parts.stream().filter(part -> !part.collision()).map(Part::entity).filter(Objects::nonNull).toList();
+    }
+
     public int getCollisionPartCount() {
         return (int) parts.stream().filter(Part::collision).count();
     }

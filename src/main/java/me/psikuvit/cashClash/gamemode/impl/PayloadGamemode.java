@@ -21,6 +21,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.payload.PayloadAnimation;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import me.psikuvit.cashClash.util.game.payload.PayloadProjectiles;
@@ -84,6 +85,7 @@ public class PayloadGamemode extends Gamemode {
     private final Set<UUID> barViewers = new HashSet<>();
 
     private PayloadCart cart;
+    private PayloadAnimation animation;
     private PayloadPath path;
     private int checkpoint = 1;
     private double distance;
@@ -330,9 +332,22 @@ public class PayloadGamemode extends Gamemode {
         } else {
             moveCart();
             if (overtime) tickOvertime();
+            animate();
         }
         cart.collide(online);
         updateBar(online);
+    }
+
+    /**
+     * The cart's animation only plays while it rolls: forwards, or backwards and slower.
+     */
+    private void animate() {
+        if (animation == null) return;
+        switch (cartState) {
+            case FORWARD -> animation.tick(config.getPayloadAnimationForwardTicksPerFrame(), false);
+            case BACKWARD -> animation.tick(config.getPayloadAnimationBackwardTicksPerFrame(), true);
+            default -> { }
+        }
     }
 
     private void moveCart() {
@@ -493,6 +508,7 @@ public class PayloadGamemode extends Gamemode {
             return;
         }
         Messages.debug("GAME", "Payload: found " + cart.getPartCount() + " part(s), " + cart.getCollisionPartCount() + " collision");
+        animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadAnimationFrames());
         if (path != null && !path.isEmpty()) cart.place(path.positionAt(distance), path.yawAt(distance));
     }
 

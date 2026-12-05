@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.config;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -704,6 +705,30 @@ public class ConfigManager {
 
     public int getPayloadDisplayTeleportTicks() {
         return config.getInt("gamemodes.payload.display-teleport-ticks", 3);
+    }
+
+    /**
+     * The item models the cart's animation steps through, in order; unparsable keys are skipped.
+     */
+    public List<NamespacedKey> getPayloadAnimationFrames() {
+        List<NamespacedKey> frames = new ArrayList<>();
+        for (String frame : config.getStringList("gamemodes.payload.animation.frames")) {
+            NamespacedKey key = NamespacedKey.fromString(frame.toLowerCase(Locale.ROOT));
+            if (key != null) {
+                frames.add(key);
+            } else {
+                Messages.debug("CONFIG", "Unknown payload animation frame: " + frame);
+            }
+        }
+        return frames;
+    }
+
+    public int getPayloadAnimationForwardTicksPerFrame() {
+        return config.getInt("gamemodes.payload.animation.forward-ticks-per-frame", 6);
+    }
+
+    public int getPayloadAnimationBackwardTicksPerFrame() {
+        return config.getInt("gamemodes.payload.animation.backward-ticks-per-frame", 12);
     }
 
     public boolean isPayloadCollisionInvisible() {

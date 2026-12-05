@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.payload.PayloadAnimation;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadGuide;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
@@ -401,11 +402,14 @@ public class PayloadTemplateSetup {
         double turn = config.getPayloadTurnDegreesPerSecond() / 20.0;
         double[] distance = {0};
         UUID uuid = player.getUniqueId();
+        PayloadAnimation animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadAnimationFrames());
+        int ticksPerFrame = config.getPayloadAnimationForwardTicksPerFrame();
 
         BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
             distance[0] = Math.min(path.length(), distance[0] + step);
             List<Player> players = tpl.getWorld().getPlayers();
             cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
+            animation.tick(ticksPerFrame, false);
             cart.collide(players);
             if (distance[0] >= path.length()) finishPreview(uuid);
         }, 1L, 1L);

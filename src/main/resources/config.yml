@@ -435,6 +435,21 @@ gamemodes:
     # Ticks a display part's slide to each new spot takes on the client. Match it to how
     # smoothly the collision parts move so the model doesn't lag behind.
     display-teleport-ticks: 3
+    # The cart's animation: every item display part showing one of these item models (the pack's
+    # assets/<namespace>/items/<name>.json) steps through them in order while the payload rolls
+    # forward, more slowly while it rolls back, and holds its frame while it's stopped. The cart's
+    # frames turn its wheels 17.5 degrees each; at 1.35x scale 6 / 12 ticks keep them rolling with
+    # the ground at base-speed 0.6 and rollback-speed 0.3.
+    animation:
+      frames:
+        - cc:cartpayloadanimated_1
+        - cc:cartpayloadanimated_2
+        - cc:cartpayloadanimated_3
+        - cc:cartpayloadanimated_4
+        - cc:cartpayloadanimated_5
+        - cc:cartpayloadanimated_6
+      forward-ticks-per-frame: 6
+      backward-ticks-per-frame: 12
 
   # Protect the President settings
   protect-the-president:
