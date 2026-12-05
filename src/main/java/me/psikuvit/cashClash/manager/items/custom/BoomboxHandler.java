@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.BlockModelDisplay;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -72,6 +73,10 @@ public class BoomboxHandler extends CustomItemHandler {
 
         if (placeBlock.getType() != Material.AIR) {
             Messages.send(player, "customitem.cannot-place-boombox");
+            return;
+        }
+        if (PayloadObstacles.isInside(placeBlock)) {
+            Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
 

@@ -471,6 +471,7 @@ messages:
     side-attacker: "<red>Attacker</red>"
     side-defender: "<blue>Defender</blue>"
     overtime-time: "{seconds}s"
+    cannot-place-in-payload: "<red>You can't place that inside the payload!</red>"
 
   # ============================================
   # PARTY INFO MESSAGES

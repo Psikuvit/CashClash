@@ -250,6 +250,11 @@ public class Keys {
      */
     public static final NamespacedKey PAYLOAD_BARRIER;
 
+    /**
+     * Marks a projectile already stopped by a game's payload, so it isn't stopped twice.
+     */
+    public static final NamespacedKey PAYLOAD_HIT;
+
     static {
         ITEM_ID = new NamespacedKey(CashClashPlugin.getInstance(), "item_id");
         ITEM_MAXED = new NamespacedKey(CashClashPlugin.getInstance(), "item_maxed");
@@ -308,7 +313,9 @@ public class Keys {
         CTF_FLAG_BANNER = new NamespacedKey(CashClashPlugin.getInstance(), "ctf_flag_banner");
         PAYLOAD_PART = new NamespacedKey(CashClashPlugin.getInstance(), "payload_part");
         PAYLOAD_GUIDE = new NamespacedKey(CashClashPlugin.getInstance(), "payload_guide");
-        PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");    }
+        PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");
+        PAYLOAD_HIT = new NamespacedKey(CashClashPlugin.getInstance(), "payload_hit");
+    }
 
     private Keys() {
         throw new AssertionError("Nope.");

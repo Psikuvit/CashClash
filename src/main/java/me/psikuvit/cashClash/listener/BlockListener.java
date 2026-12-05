@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -229,6 +230,12 @@ public class BlockListener implements Listener {
         }
 
         Block target = event.getBlock();
+        if (PayloadObstacles.isInside(target)) {
+            event.setCancelled(true);
+            player.updateInventory();
+            Messages.send(player, "gamemode-payload.cannot-place-in-payload");
+            return;
+        }
 
         if (bucket == Material.WATER_BUCKET && target.getBlockData() instanceof Waterlogged) {
             event.setCancelled(true);
@@ -315,6 +322,11 @@ public class BlockListener implements Listener {
             Messages.debug(player, "FLUID", "bucket refused: " + describe(clicked) + " is waterloggable, "
                     + describe(inFront) + " in front of it");
             Messages.send(player, "listener.water-bucket-waterlog-blocked");
+            player.updateInventory();
+            return;
+        }
+        if (PayloadObstacles.isInside(inFront)) {
+            Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             player.updateInventory();
             return;
         }
@@ -1024,6 +1036,7 @@ public class BlockListener implements Listener {
     private boolean canFlowInto(Block block, Material fluid) {
         Material type = block.getType();
         if (type == Material.WATER || type == Material.LAVA) return false;
+        if (PayloadObstacles.isInside(block)) return false;
         if (fluid == Material.LAVA && isPlacedLeaves(block)) return true;
         if (block.getBlockData() instanceof Waterlogged) return false;
         return !type.isSolid();

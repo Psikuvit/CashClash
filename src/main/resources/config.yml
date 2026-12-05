@@ -393,6 +393,8 @@ gamemodes:
     no-collision-push-radius: 3.0
     # How fast the payload turns to a new direction (degrees per second)
     turn-degrees-per-second: 90
+    # Projectiles stop at the payload like at a block. Seconds an arrow stays stuck in it.
+    projectile-stuck-seconds: 3
     overtime:
       # Overtime's timer: it counts down from this whenever no attacker is on the payload, and
       # goes back to full whenever one is

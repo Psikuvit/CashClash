@@ -11,8 +11,6 @@ import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -20,7 +18,6 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.PolarBear;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -46,10 +43,10 @@ import java.util.UUID;
  * <p>
  * Collision parts (the {@code collision-entity-types}, e.g. happy ghasts) give the payload its
  * solid shape; every other part (item displays, armor stands) is only the model. The built entities
- * are never what players bump into: a game takes them out and leaves something only projectiles
- * hit, and players get the {@link PayloadShell} - solid to their own client, like a block, and not
- * there at all for the server. Hitboxes never rotate, so turning the payload slides its boxes round
- * to their new spots instead of spinning them.
+ * are never what players bump into: a game takes them out, players get the {@link PayloadShell} -
+ * solid to their own client, like a block, and not there at all for the server - and projectiles,
+ * line of sight and placed blocks go by {@link #getHitboxes}. Hitboxes never rotate, so turning the
+ * payload slides its boxes round to their new spots instead of spinning them.
  */
 public class PayloadCart {
 
@@ -159,6 +156,7 @@ public class PayloadCart {
         Location center = origin.clone();
         center.setWorld(world);
         double radius = settings.searchRadius();
+        if (use != Use.INSPECT) loadChunksAround(world, center, radius);
         List<Part> parts = new ArrayList<>();
         List<Entity> builtParts = new ArrayList<>();
         for (Entity entity : world.getNearbyEntities(center, radius, radius, radius,
@@ -169,7 +167,7 @@ public class PayloadCart {
             double height = entity.getHeight();
 
             Entity moved = switch (use) {
-                case GAME -> collision ? replaceCollision(entity) : takeOver(entity);
+                case GAME -> collision ? removeBuilt(entity) : takeOver(entity);
                 case PREVIEW -> collision ? null : copy(entity, settings.tag());
                 case INSPECT -> null;
             };
@@ -195,20 +193,30 @@ public class PayloadCart {
     }
 
     /**
-     * Swaps a built collision part for a hidden polar bear of its size (an exact cube, like a
-     * ghast), which stops projectiles but no player - a happy ghast turns solid for the server as
-     * soon as someone stands on one, and the server then refuses the movement of everyone touching it.
+     * A game has nothing standing in for a collision part: a happy ghast turns solid for the
+     * server as soon as someone stands on one, and the server then refuses the movement of
+     * everyone touching it. Players get the {@link PayloadShell}, and projectiles are stopped
+     * by {@link PayloadProjectiles}.
      */
-    private static Entity replaceCollision(Entity built) {
-        Entity target = built.getWorld().spawn(built.getLocation(), PolarBear.class, bear -> {
-            bear.setAdult();
-            bear.setVisibleByDefault(false);
-            AttributeInstance scale = bear.getAttribute(Attribute.SCALE);
-            if (scale != null) scale.setBaseValue(built.getWidth() / bear.getWidth());
-            takeOver(bear);
-        });
+    private static Entity removeBuilt(Entity built) {
         built.remove();
-        return target;
+        return null;
+    }
+
+    /**
+     * Loads every chunk the parts can be in first - a game's world copy may not have loaded them
+     * yet, and a part left behind stays a real happy ghast players get stuck on.
+     */
+    private static void loadChunksAround(World world, Location center, double radius) {
+        int minX = (int) Math.floor(center.getX() - radius) >> 4;
+        int maxX = (int) Math.floor(center.getX() + radius) >> 4;
+        int minZ = (int) Math.floor(center.getZ() - radius) >> 4;
+        int maxZ = (int) Math.floor(center.getZ() + radius) >> 4;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                world.getChunkAt(x, z).getEntities();
+            }
+        }
     }
 
     /**

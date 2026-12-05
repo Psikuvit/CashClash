@@ -650,6 +650,10 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.push-ahead", 0.1);
     }
 
+    public int getPayloadProjectileStuckSeconds() {
+        return config.getInt("gamemodes.payload.projectile-stuck-seconds", 3);
+    }
+
     public double getPayloadPushRange() {
         return config.getDouble("gamemodes.payload.push-range", 0.5);
     }

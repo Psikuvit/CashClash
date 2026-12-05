@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -30,7 +31,8 @@ import java.util.Set;
 
 /**
  * Payload's world rules: the attackers'-spawn red concrete being placed and broken in a template,
- * and a game's payload parts being left alone - no damage, leashing, harnessing or riding.
+ * a game's payload parts being left alone - no damage, leashing, harnessing or riding - and nothing
+ * placed inside the payload.
  */
 public class PayloadListener implements Listener {
 
@@ -104,6 +106,17 @@ public class PayloadListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPartMount(EntityMountEvent event) {
         if (isPart(event.getMount())) event.setCancelled(true);
+    }
+
+    /**
+     * Nothing is placed inside a game's payload: it's solid to everyone, though the server has
+     * nothing there.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlaceInPayload(BlockPlaceEvent event) {
+        if (!PayloadObstacles.isInside(event.getBlock())) return;
+        event.setCancelled(true);
+        Messages.send(event.getPlayer(), "gamemode-payload.cannot-place-in-payload");
     }
 
     private static boolean isPart(Entity entity) {

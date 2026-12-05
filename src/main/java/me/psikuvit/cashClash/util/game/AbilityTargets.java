@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -44,13 +45,14 @@ public final class AbilityTargets {
      * The entity a player is looking straight at within {@code range} that {@code filter} accepts,
      * with a clear line of sight to it - or null. {@code hitboxSize} scales how wide a target
      * counts as: 1 is as it is, 2 twice as wide, 0.5 half. Blink Swap and the Dragon set's
-     * teleport both aim through this.
+     * teleport both aim through this. A game's payload blocks the view like a wall.
      */
     public static LivingEntity lookedAt(Player player, double range, double hitboxSize, Predicate<Entity> filter) {
         Location eye = player.getEyeLocation();
         double raySize = Math.max(0.0, BASE_RAY_SIZE + PLAYER_HALF_WIDTH * (hitboxSize - 1.0));
         RayTraceResult result = player.getWorld().rayTraceEntities(eye, eye.getDirection().normalize(), range, raySize, filter);
         if (result == null || !(result.getHitEntity() instanceof LivingEntity target)) return null;
+        if (PayloadObstacles.blocksSight(eye, result.getHitPosition().toLocation(player.getWorld()))) return null;
         return player.hasLineOfSight(target) ? target : null;
     }
 

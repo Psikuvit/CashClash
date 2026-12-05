@@ -22,6 +22,7 @@ import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
+import me.psikuvit.cashClash.util.game.payload.PayloadProjectiles;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -33,6 +34,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BlockVector;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -284,6 +286,7 @@ public class PayloadGamemode extends Gamemode {
             if (ticks % 20 == 0) findCart();
             if (cart == null || cart.isEmpty()) return;
         }
+        PayloadProjectiles.stop(world, cart.getHitboxes(), config.getPayloadProjectileStuckSeconds() * 20L);
 
         if (session.getState() != GameState.COMBAT) {
             hideBar();
@@ -621,6 +624,13 @@ public class PayloadGamemode extends Gamemode {
 
     public boolean isOvertime() {
         return overtime;
+    }
+
+    /**
+     * @return the shape players bump into where the payload is now, empty before it's found
+     */
+    public List<BoundingBox> getHitboxes() {
+        return cart != null ? cart.getHitboxes() : List.of();
     }
 
     /**

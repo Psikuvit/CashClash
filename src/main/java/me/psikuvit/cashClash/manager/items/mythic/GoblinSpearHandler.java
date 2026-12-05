@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.game.TimerDisplayUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.items.CustomModelDataMapper;
 import me.psikuvit.cashClash.util.items.ItemUtils;
@@ -160,7 +161,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
                 // Check for wall collision
                 Location checkLoc = player.getLocation().add(chargeDirection.clone().multiply(0.5));
-                if (checkLoc.getBlock().getType().isSolid()) {
+                if (checkLoc.getBlock().getType().isSolid() || PayloadObstacles.isInside(checkLoc)
+                        || PayloadObstacles.isInside(checkLoc.clone().add(0, player.getHeight() / 2, 0))) {
                     endCharge(player, true, ticks, chargeDirection);
                     cancel();
                     return;

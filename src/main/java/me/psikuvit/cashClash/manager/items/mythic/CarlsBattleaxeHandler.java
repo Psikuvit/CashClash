@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.CustomModelDataMapper;
 import me.psikuvit.cashClash.util.items.ItemUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
@@ -304,7 +305,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                 if (!returning) {
                     Location nextLoc = carrierLoc.clone().add(direction.clone().multiply(stepSize));
                     traveled += stepSize;
-                    boolean hitWall = nextLoc.getBlock().getType().isSolid();
+                    boolean hitWall = nextLoc.getBlock().getType().isSolid() || PayloadObstacles.isInside(nextLoc);
                     moveTo(nextLoc, direction);
 
                     for (Entity entity : carrier.getNearbyEntities(catchRadius, catchRadius, catchRadius)) {

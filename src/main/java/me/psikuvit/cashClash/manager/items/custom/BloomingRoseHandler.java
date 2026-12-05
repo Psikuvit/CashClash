@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -29,6 +30,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,6 +53,8 @@ public class BloomingRoseHandler extends CustomItemHandler {
     private static final long ROSE_HP_REVEAL_DISPLAY_MS = 1000L;
     // The boundary ring's colour outside a game, where there's no team: the tree's cherry-log bark
     private static final Color OUTSIDE_GAME_RING_COLOR = Color.fromRGB(112, 52, 110);
+    private static final int TRUNK_HEIGHT = 6;
+    private static final int CANOPY_RADIUS = 2;
 
     // Blooming Rose - placed sakura zones keyed by trunk location
     private final Map<Location, BloomingRoseZone> bloomingRoseZones;
@@ -90,6 +94,10 @@ public class BloomingRoseHandler extends CustomItemHandler {
         if (session == null && countPracticeRoses(owner) >= cfg.getBloomingRosePracticeMaxPlaced()) {
             Messages.send(player, "customitem.blooming-rose-practice-limit",
                     "max", String.valueOf(cfg.getBloomingRosePracticeMaxPlaced()));
+            return;
+        }
+        if (PayloadObstacles.overlaps(loc.getWorld(), roseBounds(loc.getBlock()))) {
+            Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
 
@@ -132,22 +140,30 @@ public class BloomingRoseHandler extends CustomItemHandler {
      * so the structure can be fully torn down (and the map restored, not left as air) on expiry
      * or manual destruction (the intended counterplay).
      */
+    /**
+     * The space the tree grown on {@code origin} takes up: trunk, canopy and crown.
+     */
+    private static BoundingBox roseBounds(Block origin) {
+        return new BoundingBox(origin.getX() - CANOPY_RADIUS, origin.getY() + 1, origin.getZ() - CANOPY_RADIUS,
+                origin.getX() + CANOPY_RADIUS + 1, origin.getY() + TRUNK_HEIGHT + 3, origin.getZ() + CANOPY_RADIUS + 1);
+    }
+
     private void buildRoseStructure(Block origin, Map<Block, BlockData> originalBlocks) {
         World world = origin.getWorld();
         int baseX = origin.getX();
         int baseY = origin.getY() + 1;
         int baseZ = origin.getZ();
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < TRUNK_HEIGHT; i++) {
             Block b = world.getBlockAt(baseX, baseY + i, baseZ);
             originalBlocks.put(b, b.getBlockData());
             b.setType(Material.CHERRY_LOG, false);
         }
 
-        int canopyY = baseY + 6;
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                if (Math.abs(dx) == 2 && Math.abs(dz) == 2) continue; // rounded canopy
+        int canopyY = baseY + TRUNK_HEIGHT;
+        for (int dx = -CANOPY_RADIUS; dx <= CANOPY_RADIUS; dx++) {
+            for (int dz = -CANOPY_RADIUS; dz <= CANOPY_RADIUS; dz++) {
+                if (Math.abs(dx) == CANOPY_RADIUS && Math.abs(dz) == CANOPY_RADIUS) continue; // rounded canopy
                 Block b = world.getBlockAt(baseX + dx, canopyY, baseZ + dz);
                 originalBlocks.put(b, b.getBlockData());
                 b.setType(Material.CHERRY_LEAVES, false);

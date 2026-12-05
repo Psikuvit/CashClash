@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import org.bukkit.Bukkit;
@@ -198,7 +199,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
         for (Entity entity : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
             if (!(entity instanceof LivingEntity target) || target.equals(owner)) continue;
             if (!canHit(inGame, target) || isSpectating(target)) continue;
-            if (!target.hasLineOfSight(center)) continue;
+            if (!target.hasLineOfSight(center) || PayloadObstacles.blocksSight(target.getEyeLocation(), center)) continue;
             if (team != null) {
                 Team targetTeam = session.getPlayerTeam((Player) target);
                 if (targetTeam != null && targetTeam.getTeamNumber() == team.getTeamNumber()) continue;

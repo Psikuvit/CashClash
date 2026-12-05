@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.BlockModelDisplay;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -77,6 +78,10 @@ public class BouncePadHandler extends CustomItemHandler {
 
         if (!placeBlock.getType().isAir()) {
             Messages.send(player, "customitem.cannot-place-bounce-pad");
+            return;
+        }
+        if (PayloadObstacles.isInside(placeBlock)) {
+            Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
 
