@@ -41,6 +41,7 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,7 @@ public class PayloadGamemode extends Gamemode {
     public static final int ATTACKERS = 1;
     public static final int DEFENDERS = 2;
 
+    private static final String DEBUG = "PAYLOAD";
     // The defense trail floats this far over the ground it was set on
     private static final double TRAIL_HEIGHT = 0.15;
     private static final float TRAIL_PARTICLE_SIZE = 1.2f;
@@ -96,6 +98,7 @@ public class PayloadGamemode extends Gamemode {
     private int overtimeStartTick;
     private double overtimeRemaining;
 
+    private final Map<UUID, String> onCartDebug = new HashMap<>();
     private BukkitTask tickTask;
     private BukkitTask setupTask;
     private BukkitTask trailTask;
@@ -139,6 +142,8 @@ public class PayloadGamemode extends Gamemode {
         cartState = CartState.STOPPED;
 
         setupRemaining = config.getPayloadSetupSeconds();
+        Messages.debug(DEBUG, "combat phase started at checkpoint " + checkpoint + ", setup " + setupRemaining + "s, payload "
+                + (cart == null ? "NOT FOUND" : cart.getPartCount() + " parts (" + cart.getCollisionPartCount() + " collision)"));
         if (setupRemaining <= 0) {
             release();
             return;
@@ -174,6 +179,7 @@ public class PayloadGamemode extends Gamemode {
         hideDefenseTrail();
         setupRemaining = 0;
         released = true;
+        Messages.debug(DEBUG, "attackers released at checkpoint " + checkpoint);
         setBarriers(checkpoint, false);
         Messages.broadcast(session.getPlayers(), "gamemode-payload.attackers-released");
         session.playCombatStart();
@@ -274,6 +280,7 @@ public class PayloadGamemode extends Gamemode {
 
     private void startOvertime() {
         overtime = true;
+        Messages.debug(DEBUG, "overtime started at distance " + String.format("%.2f", distance));
         overtimeStartTick = Bukkit.getCurrentTick();
         overtimeRemaining = config.getPayloadOvertimeSeconds();
         SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.0f, 1.0f);
@@ -282,12 +289,14 @@ public class PayloadGamemode extends Gamemode {
 
     private void attackersWin() {
         if (getRecordedRoundWinner() != 0) return;
+        Messages.debug(DEBUG, "attackers took checkpoint " + checkpoint);
         recordRoundWin(ATTACKERS);
         Messages.broadcast(session.getPlayers(), "gamemode-payload.checkpoint-reached", "checkpoint", String.valueOf(checkpoint));
     }
 
     private void defendersWin() {
         if (getRecordedRoundWinner() != 0) return;
+        Messages.debug(DEBUG, "defenders held checkpoint " + checkpoint + " at distance " + String.format("%.2f", distance));
         recordRoundWin(DEFENDERS);
         Messages.broadcast(session.getPlayers(), "gamemode-payload.checkpoint-defended", "checkpoint", String.valueOf(checkpoint));
     }
@@ -308,6 +317,7 @@ public class PayloadGamemode extends Gamemode {
         }
 
         List<Player> online = onlinePlayers();
+        if (ticks % 40 == 0) debugStatus(online);
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
             cart.collide(online);
             updateBar(online);
@@ -328,6 +338,15 @@ public class PayloadGamemode extends Gamemode {
     private void moveCart() {
         int attackers = countOnCart(session.getTeamRed().getPlayers());
         int defenders = countOnCart(session.getTeamBlue().getPlayers());
+        CartState before = cartState;
+        moveCart(attackers, defenders);
+        if (cartState != before) {
+            Messages.debug(DEBUG, "payload " + before + " -> " + cartState + " (attackers on " + attackers + ", defenders on " + defenders
+                    + ", distance " + String.format("%.2f", distance) + "/" + String.format("%.2f", path.length()) + ")");
+        }
+    }
+
+    private void moveCart(int attackers, int defenders) {
         attackersOnCart = attackers;
 
         if (attackers > 0) {
@@ -414,10 +433,35 @@ public class PayloadGamemode extends Gamemode {
         double fallback = config.getPayloadNoCollisionPushRadius();
         for (UUID uuid : team) {
             Player player = Bukkit.getPlayer(uuid);
-            if (player == null || !player.isOnline() || CashClashPlayer.isPlayerDead(player)) continue;
-            if (cart.isOn(player, range, fallback)) count++;
+            String why = player == null || !player.isOnline() ? "offline"
+                    : CashClashPlayer.isPlayerDead(player) ? "out of lives"
+                    : cart.isOn(player, range, fallback) ? null : "not close enough";
+            if (why == null) count++;
+            debugOnCart(uuid, player, why);
         }
         return count;
+    }
+
+    private void debugOnCart(UUID uuid, Player player, String whyNot) {
+        String now = whyNot == null ? "on" : whyNot;
+        if (now.equals(onCartDebug.put(uuid, now)) || !Messages.isDebugEnabled()) return;
+        String name = player != null ? player.getName() : uuid.toString();
+        String team = session.getTeamRed().getPlayers().contains(uuid) ? "attacker" : "defender";
+        Messages.debug(DEBUG, team + " " + name + " counts as " + (whyNot == null ? "ON the payload" : "off the payload (" + whyNot + ")")
+                + (player != null ? " - box " + player.getBoundingBox() + ", gamemode " + player.getGameMode() : ""));
+    }
+
+    /**
+     * Logs (debug only) where the round's payload stands, every couple of seconds.
+     */
+    private void debugStatus(List<Player> online) {
+        if (!Messages.isDebugEnabled()) return;
+        Messages.debug(DEBUG, "status: checkpoint " + checkpoint + ", released " + released + ", overtime " + overtime
+                + ", state " + cartState + ", distance " + String.format("%.2f", distance) + "/" + (path == null ? "no route" : String.format("%.2f", path.length()))
+                + ", attackers on " + attackersOnCart + ", ticks without attackers " + ticksWithoutAttackers
+                + ", round ending " + session.isRoundEnding() + ", winner " + getRecordedRoundWinner()
+                + ", payload at " + cart.getPosition() + " yaw " + cart.getYaw() + ", hitboxes " + cart.getHitboxes().size()
+                + ", players in world " + online.stream().map(Player::getName).toList());
     }
 
     /**
@@ -431,6 +475,8 @@ public class PayloadGamemode extends Gamemode {
         attackersOnCart = 0;
         cartState = CartState.STOPPED;
         path = template != null ? new PayloadPath(template.getPayloadCheckpoint(number).getRoute()) : null;
+        Messages.debug(DEBUG, "route " + number + " set: " + (path == null || path.isEmpty() ? "NO ROUTE"
+                : String.format("%.2f", path.length()) + " blocks from " + path.positionAt(0) + " facing " + path.yawAt(0)));
         if (cart != null && path != null && !path.isEmpty()) cart.place(path.positionAt(0), path.yawAt(0));
         placeMiniShops();
     }

@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Keys;
+import me.psikuvit.cashClash.util.Messages;
 import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -67,6 +68,7 @@ public class PayloadCart {
     private static final double CLEARANCE = 0.05;
     private static final double MILLIS_PER_TICK = 50.0;
     private static final int MOST_TICKS_BEHIND = 20;
+    private static final String DEBUG = "PAYLOAD";
 
     /**
      * What the payload's parts are found for.
@@ -123,6 +125,7 @@ public class PayloadCart {
     private final Map<UUID, Deque<Vector>> recentCarries = new HashMap<>();
     private final Map<UUID, Vector> lastFeet = new HashMap<>();
     private final Map<UUID, Integer> ticksInside = new HashMap<>();
+    private final Map<UUID, String> rideStates = new HashMap<>();
     private PayloadShell shell;
     private List<BoundingBox> lastHitboxes = List.of();
     private Vector lastPosition;
@@ -175,7 +178,12 @@ public class PayloadCart {
             if (moved instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
             parts.add(new Part(moved, loc.toVector().subtract(center.toVector()), loc.getYaw() - originYaw, loc.getPitch(),
                     width, height, collision));
+            if (use != Use.INSPECT) Messages.debug(DEBUG, use + " part " + entity.getType() + " at " + fmt(loc.toVector()) + " offset "
+                    + fmt(loc.toVector().subtract(center.toVector())) + " yaw " + loc.getYaw() + " size " + width + "x" + height
+                    + (collision ? " (collision)" : " (model)"));
         }
+        if (use != Use.INSPECT) Messages.debug(DEBUG, use + " payload found around " + fmt(center.toVector()) + " facing " + originYaw + ": "
+                + parts.size() + " parts, " + parts.stream().filter(Part::collision).count() + " collision");
         return new PayloadCart(world, center.toVector(), originYaw, parts, builtParts, settings, use, clients);
     }
 
@@ -395,6 +403,7 @@ public class PayloadCart {
         List<BoundingBox> before = lastHitboxes.size() == hitboxes.size() ? lastHitboxes : hitboxes;
         if (shell == null && !hitboxes.isEmpty()) {
             shell = new PayloadShell(world, getCollisionBoxes(), settings.hitboxMargin(), settings.hideCollision(), clients);
+            Messages.debug(DEBUG, use + " shell made for " + hitboxes.size() + " hitboxes: " + hitboxes);
         }
         if (shell == null) return;
 
@@ -407,6 +416,7 @@ public class PayloadCart {
             shell.update(player, isActive(player) ? takeAlong(player, before, hitboxes) : null);
             lastFeet.put(player.getUniqueId(), player.getLocation().toVector());
         }
+        rideStates.keySet().retainAll(present);
         carrySpeeds.keySet().retainAll(present);
         recentCarries.keySet().retainAll(present);
         lastFeet.keySet().retainAll(present);
@@ -442,10 +452,38 @@ public class PayloadCart {
             carrySpeeds.remove(player.getUniqueId());
         }
         rememberCarry(player, along);
+        logRideState(player, playerBox, hitboxes, standing, riding, along, shift);
 
         Vector out = wayOutOfLag(player, shift != null ? playerBox.clone().shift(shift) : playerBox, hitboxes);
+        if (out != null) Messages.debug(DEBUG, player.getName() + " was inside the payload, shifted out by " + fmt(out));
         if (out == null) return shift;
         return shift != null ? shift.add(out) : out;
+    }
+
+    /**
+     * Logs (debug only) whenever a player's relation to the payload changes: standing on it,
+     * jumping over it, being pushed by a side, or nothing - with how far their feet are from the
+     * nearest top they're over.
+     */
+    private void logRideState(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes, boolean standing,
+                              boolean riding, Vector along, Vector shift) {
+        String state = standing ? "standing on" : riding ? "jumping over" : along != null ? "pushed by" : shift != null ? "shifted by" : "off";
+        if (state.equals(rideStates.put(player.getUniqueId(), state))) return;
+        if (!Messages.isDebugEnabled()) return;
+
+        double feet = playerBox.getMinY();
+        String nearestTop = hitboxes.stream().filter(hitbox -> isOver(playerBox, hitbox))
+                .map(hitbox -> String.format("%.3f (gap %.3f)", hitbox.getMaxY(), feet - hitbox.getMaxY()))
+                .findFirst().orElse("not over any hitbox");
+        Messages.debug(DEBUG, player.getName() + " is now " + state + " the payload: feet " + fmt(new Vector(playerBox.getCenterX(), feet,
+                playerBox.getCenterZ())) + ", top " + nearestTop + ", tolerance " + settings.riderTolerance()
+                + ", server pos " + fmt(player.getLocation().toVector()) + ", onGround " + player.isOnGround()
+                + ", ping " + player.getPing() + "ms, pending shift " + fmt(clients.getPendingShift(player))
+                + ", pending carry " + fmt(pendingCarry(player)) + ", payload at " + fmt(position) + " yaw " + yaw);
+    }
+
+    private static String fmt(Vector vector) {
+        return String.format("%.3f,%.3f,%.3f", vector.getX(), vector.getY(), vector.getZ());
     }
 
     private static boolean isOver(BoundingBox playerBox, BoundingBox hitbox) {
