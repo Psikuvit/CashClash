@@ -406,7 +406,7 @@ public class PayloadTemplateSetup {
         int ticksPerFrame = config.getPayloadAnimationForwardTicksPerFrame();
 
         BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
-            distance[0] = Math.min(path.length(), distance[0] + step);
+            if (cart.isFacing(path.yawAt(distance[0]))) distance[0] = Math.min(path.length(), distance[0] + step);
             List<Player> players = tpl.getWorld().getPlayers();
             cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
             animation.tick(ticksPerFrame, false);

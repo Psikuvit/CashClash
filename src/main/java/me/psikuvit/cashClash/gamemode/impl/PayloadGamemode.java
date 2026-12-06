@@ -444,6 +444,8 @@ public class PayloadGamemode extends Gamemode {
             }
         }
 
+        if (!cart.isFacing(path.yawAt(before))) distance = before;
+
         if (isDebugTick()) {
             Messages.debug(DEBUG, "move: " + cartState + " attackers " + attackers + " defenders " + defenders + " speed "
                     + String.format("%.3f", speed) + " b/s, distance " + String.format("%.3f", before) + " -> " + String.format("%.3f", distance)

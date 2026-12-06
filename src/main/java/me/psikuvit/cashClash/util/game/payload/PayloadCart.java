@@ -71,6 +71,8 @@ public class PayloadCart {
     // Closer than this to a side moving towards them, a player is shifted instead of pushed
     private static final double TOUCHING = 0.02;
     private static final double CLEARANCE = 0.05;
+    // The shell's sizes are float-rounded on the client: overlapping by less is standing against it
+    private static final double WALL_NOISE = 1.0E-4;
     private static final double MILLIS_PER_TICK = 50.0;
     private static final int MOST_TICKS_BEHIND = 20;
     private static final String DEBUG = "PAYLOAD";
@@ -146,6 +148,10 @@ public class PayloadCart {
     private float lastTurn;
     private Vector position;
     private float yaw;
+    // While the payload turns, whoever is on top keeps the shape it had when the turn began - the
+    // shape changing under them every tick bounced them up and down
+    private PayloadShape.Layout turnLayout;
+    private Vector turnPosition;
 
     private PayloadCart(World world, Vector origin, float originYaw, List<Part> parts, List<Entity> builtParts,
                         Settings settings, Use use, ClientMotionManager clients) {
@@ -320,6 +326,8 @@ public class PayloadCart {
         Vector from = this.position.clone();
         this.position = position.clone();
         this.yaw = yaw;
+        turnLayout = null;
+        turnPosition = null;
         apply();
         settle();
         lastHitboxes = List.of();
@@ -344,14 +352,32 @@ public class PayloadCart {
         float difference = wrap(targetYaw - yaw);
         float turn = (float) Math.max(-maxTurnDegrees, Math.min(maxTurnDegrees, difference));
         if (position.equals(this.position) && turn == 0) return;
+        if (turn != 0 && turnLayout == null) {
+            turnLayout = layoutAt(yaw);
+            turnPosition = this.position.clone();
+            Messages.debug(DEBUG, use + " payload turning from yaw " + yaw + " to " + targetYaw + " - whoever is on top keeps the shape it has now");
+        }
 
         Vector step = position.clone().subtract(this.position);
         this.position = position.clone();
-        this.yaw = wrap(yaw + turn);
+        this.yaw = Math.abs(difference) <= maxTurnDegrees ? wrap(targetYaw) : wrap(yaw + turn);
+        if (isFacing(targetYaw) && turnLayout != null) {
+            Messages.debug(DEBUG, use + " payload done turning, facing " + yaw + " - whoever is on top gets the turned shape");
+            turnLayout = null;
+            turnPosition = null;
+        }
         apply();
         if (isDebugTick()) Messages.debug(DEBUG, use + " payload moved to " + fmt(position) + " by " + fmt(step) + " ("
                 + String.format("%.4f", step.length()) + " blocks), yaw " + yaw + " target " + targetYaw + " turned " + turn
                 + " of max " + String.format("%.2f", maxTurnDegrees));
+    }
+
+    /**
+     * Whether the payload already faces {@code yaw} - it only moves along its route once it does,
+     * so a turn happens in place.
+     */
+    public boolean isFacing(float yaw) {
+        return wrap(yaw - this.yaw) == 0;
     }
 
     /**
@@ -529,7 +555,8 @@ public class PayloadCart {
         if (debug) Messages.debug(DEBUG, use + " tick: payload at " + fmt(position) + " yaw " + yaw + ", moved "
                 + fmt(position.clone().subtract(lastPosition)) + " turned " + wrap(yaw - originYaw - lastTurn) + " since last tick, "
                 + players.size() + " player(s) given");
-        shell.moveTo(position, layout.cubes());
+        List<BoundingBox> turnHitboxes = turnLayout == null ? null
+                : turnLayout.boxes().stream().map(box -> box.clone().shift(turnPosition)).toList();
         Set<UUID> present = new HashSet<>();
         for (Player player : players) {
             if (!player.getWorld().equals(world)) {
@@ -539,8 +566,10 @@ public class PayloadCart {
             present.add(player.getUniqueId());
             builtParts.forEach(entity -> player.hideEntity(CashClashPlugin.getInstance(), entity));
             boolean active = isActive(player);
-            if (active) {
-                shell.update(player, takeAlong(player, before, hitboxes, reshaped));
+            if (active && turnHitboxes != null && isAbove(predictedBox(player), turnHitboxes)) {
+                shell.update(player, takeAlong(player, turnHitboxes, turnHitboxes, false, true), turnPosition, turnLayout.cubes());
+            } else if (active) {
+                shell.update(player, takeAlong(player, before, hitboxes, reshaped, false), position, layout.cubes());
             } else {
                 if (debug) Messages.debug(DEBUG, "  " + player.getName() + " not collided: gamemode " + player.getGameMode()
                         + ", dead " + player.isDead());
@@ -559,28 +588,44 @@ public class PayloadCart {
     }
 
     /**
+     * Where a player's client has them: where the server last saw them, plus what it has moved
+     * them by since that the server hasn't heard about yet.
+     */
+    private BoundingBox predictedBox(Player player) {
+        return player.getBoundingBox().shift(clients.getPendingShift(player)).shift(pendingCarry(player));
+    }
+
+    /**
+     * @param still whether the player is on top of a turning payload, keeping the shape it had
+     *              when the turn began - nothing carries them then
      * @return how far to shift the player as the payload moves, or null for not at all
      */
-    private Vector takeAlong(Player player, List<BoundingBox> before, List<BoundingBox> hitboxes, boolean reshaped) {
+    private Vector takeAlong(Player player, List<BoundingBox> before, List<BoundingBox> hitboxes, boolean reshaped, boolean still) {
         BoundingBox seenBox = player.getBoundingBox().shift(clients.getPendingShift(player));
         BoundingBox playerBox = seenBox.clone().shift(pendingCarry(player));
-        boolean standing = isStandingOn(playerBox, hitboxes);
-        boolean riding = standing || isJumpingOn(player, playerBox, hitboxes);
+        boolean inWall = isInWall(playerBox, hitboxes);
+        boolean standing = !inWall && isStandingOn(playerBox, hitboxes);
+        boolean riding = standing || !inWall && isJumpingOn(player, playerBox, hitboxes);
         if (riding || isAbove(playerBox, hitboxes)) clients.resetFloating(player);
 
         Vector shift = null;
         Vector along = pushedAlong(player, playerBox, seenBox, before, hitboxes);
         if (along == null && riding) {
-            along = carriedBy(playerBox);
+            along = still ? new Vector() : carriedBy(playerBox);
             if (standing && along.getY() > 0) shift = new Vector(0, along.getY(), 0);
         } else if (along != null && isWalkingAgainst(player, along)) {
             shift = along;
             along = null;
         } else if (along != null && isTouching(playerBox, hitboxes)) {
             shift = along.clone().normalize().multiply(CLEARANCE);
-        } else if (along == null && reshaped) {
-            if (hitboxes.stream().anyMatch(hitbox -> hitbox.overlaps(playerBox))) shift = wayOut(player, playerBox, hitboxes, false);
-            if (shift != null) Messages.debug(DEBUG, player.getName() + " was in the way of the payload turning, moved by " + fmt(shift));
+        }
+        if (along == null) {
+            Vector out = wayOutOfWall(player, shift != null ? playerBox.clone().shift(shift) : playerBox, hitboxes);
+            if (out != null) {
+                Messages.debug(DEBUG, player.getName() + " was inside the payload's side" + (reshaped ? " as it turned" : "")
+                        + ", moved out by " + fmt(out));
+                shift = shift != null ? shift.add(out) : out;
+            }
         }
 
         if (along != null) {
@@ -854,7 +899,7 @@ public class PayloadCart {
                 + ": box " + playerBox + ", in " + around);
         if (inside < INSIDE_TICKS) return null;
 
-        Vector way = wayOut(player, playerBox, hitboxes, true);
+        Vector way = wayOut(player, playerBox, hitboxes, true, 0);
         if (way != null) {
             ticksInside.remove(player.getUniqueId());
         } else {
@@ -864,10 +909,34 @@ public class PayloadCart {
     }
 
     /**
-     * The shortest move that takes a player past one of the payload's sides into the open, or
-     * null for none.
+     * The way out for a player who's a little way into the payload's side - the turning shape came
+     * down on them, or their client got in before the shell's inner wall stopped it. In there the
+     * client crawls, climbs the shell's inner ledges, and counts as standing on a lower part
+     * inside a taller one's side. Null for everyone else.
      */
-    private Vector wayOut(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes, boolean upward) {
+    private Vector wayOutOfWall(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        if (!isInWall(playerBox, hitboxes)) return null;
+        return wayOut(player, playerBox, hitboxes, false, settings.riderTolerance());
+    }
+
+    /**
+     * Whether a player's body is in the payload's side. Feet within {@code rider-height-tolerance}
+     * of a top are on it, not in it.
+     */
+    private boolean isInWall(BoundingBox playerBox, List<BoundingBox> hitboxes) {
+        BoundingBox body = raiseFeet(playerBox, settings.riderTolerance());
+        return hitboxes.stream().anyMatch(hitbox -> hitbox.clone().expand(-WALL_NOISE, 0, -WALL_NOISE).overlaps(body));
+    }
+
+    private static BoundingBox raiseFeet(BoundingBox box, double by) {
+        return box.clone().expand(0, -by, 0, 0, 0, 0);
+    }
+
+    /**
+     * The shortest move that takes a player past one of the payload's sides into the open, or
+     * null for none. {@code feetSlack} lets their feet end up that far below a top.
+     */
+    private Vector wayOut(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes, boolean upward, double feetSlack) {
         List<Vector> ways = new ArrayList<>();
         for (BoundingBox hitbox : hitboxes) {
             ways.add(new Vector(hitbox.getMaxX() - playerBox.getMinX() + OVERLAP_EPSILON, 0, 0));
@@ -880,7 +949,8 @@ public class PayloadCart {
 
         for (Vector way : ways) {
             BoundingBox outside = playerBox.clone().shift(way);
-            if (hitboxes.stream().noneMatch(outside::overlaps) && isClear(player, outside)) return way;
+            BoundingBox body = raiseFeet(outside, feetSlack);
+            if (hitboxes.stream().noneMatch(body::overlaps) && isClear(player, outside)) return way;
         }
         return null;
     }

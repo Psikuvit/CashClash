@@ -14,7 +14,10 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityPositionSync;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.HappyGhast;
@@ -56,6 +59,13 @@ final class PayloadShell {
 
     // The server's own entity ids count up from 0
     private static final AtomicInteger NEXT_ENTITY_ID = new AtomicInteger(-1_000_000);
+    private static final AtomicInteger NEXT_TEAM = new AtomicInteger();
+    // A client's own living entities push the player wherever their boxes overlap, and a turn's new
+    // cubes can end up a rounding error above a rider's feet - a dozen of those pushing at once
+    // threw riders off. Pushing goes by team, solid collision doesn't
+    private static final WrapperPlayServerTeams.ScoreBoardTeamInfo NO_PUSHING = new WrapperPlayServerTeams.ScoreBoardTeamInfo(
+            Component.empty(), Component.empty(), Component.empty(), WrapperPlayServerTeams.NameTagVisibility.NEVER,
+            WrapperPlayServerTeams.CollisionRule.NEVER, NamedTextColor.WHITE, WrapperPlayServerTeams.OptionData.NONE);
 
     private static int staysStillIndex = -1;
 
@@ -68,9 +78,9 @@ final class PayloadShell {
     private final boolean hidden;
     private final int staysStill;
     private final List<Integer> entityIds = new ArrayList<>();
+    private final List<UUID> entityUuids = new ArrayList<>();
+    private final String team = "cc_payload_shell_" + NEXT_TEAM.incrementAndGet();
     private final Map<UUID, View> views = new HashMap<>();
-    private List<Cube> cubes = List.of();
-    private Vector position = new Vector();
 
     /**
      * @param hidden whether the ghasts are invisible
@@ -83,30 +93,25 @@ final class PayloadShell {
     }
 
     /**
-     * @param cubes the layout's cubes, measured from {@code position}
+     * Brings a player's client up to date with a layout's {@code cubes} measured from
+     * {@code position} - not every player is sent the same one - and shifts them by {@code shift}
+     * (null for not at all) in the same moment, so the payload never moves into someone it's
+     * pushing along.
      */
-    void moveTo(Vector position, List<Cube> cubes) {
-        if (cubes != this.cubes) {
-            while (entityIds.size() < cubes.size()) entityIds.add(NEXT_ENTITY_ID.decrementAndGet());
-            Messages.debug(DEBUG, "shell layout " + this.cubes.size() + " -> " + cubes.size() + " cubes, edges "
-                    + cubes.stream().map(cube -> String.format("%.2f", cube.edge())).distinct().toList());
+    void update(Player player, Vector shift, Vector position, List<Cube> cubes) {
+        while (entityIds.size() < cubes.size()) {
+            entityIds.add(NEXT_ENTITY_ID.decrementAndGet());
+            entityUuids.add(UUID.randomUUID());
         }
-        this.cubes = cubes;
-        this.position = position.clone();
-    }
-
-    /**
-     * Brings a player's client up to date, and shifts them by {@code shift} (null for not at all)
-     * in the same moment, so the payload never moves into someone it's pushing along.
-     */
-    void update(Player player, Vector shift) {
         List<PacketWrapper<?>> packets = new ArrayList<>();
         if (shift != null) packets.add(clients.shift(player, shift));
 
         View view = views.get(player.getUniqueId());
         int loadedWorld = clients.getLoadedWorld(player);
         if (view == null || view.loadedWorld() != loadedWorld) {
-            for (int i = 0; i < cubes.size(); i++) addSpawn(packets, i);
+            for (int i = 0; i < cubes.size(); i++) addSpawn(packets, i, position, cubes);
+            if (view != null) packets.add(removeTeam());
+            packets.add(new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.CREATE, NO_PUSHING, teamEntries(0, cubes.size())));
             Messages.debug(DEBUG, "shell spawned for " + player.getName() + " (" + cubes.size() + " ghasts, "
                     + (view == null ? "first time" : "client loaded a new world " + view.loadedWorld() + " -> " + loadedWorld)
                     + ") at " + position + ", player at " + player.getLocation().toVector());
@@ -114,17 +119,21 @@ final class PayloadShell {
             List<Cube> had = view.cubes();
             for (int i = 0; i < cubes.size(); i++) {
                 if (i >= had.size()) {
-                    addSpawn(packets, i);
+                    addSpawn(packets, i, position, cubes);
                     continue;
                 }
-                if (had.get(i).edge() != cubes.get(i).edge()) packets.add(scale(i));
-                addMove(packets, i);
+                if (had.get(i).edge() != cubes.get(i).edge()) packets.add(scale(i, cubes));
+                addMove(packets, i, position, cubes);
             }
             if (had.size() > cubes.size()) packets.add(destroy(cubes.size(), had.size()));
+            if (cubes.size() > had.size()) {
+                packets.add(new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.ADD_ENTITIES, Optional.empty(),
+                        teamEntries(had.size(), cubes.size())));
+            }
         } else if (!view.position().equals(position)) {
-            for (int i = 0; i < cubes.size(); i++) addMove(packets, i);
+            for (int i = 0; i < cubes.size(); i++) addMove(packets, i, position, cubes);
         }
-        views.put(player.getUniqueId(), new View(loadedWorld, cubes, position));
+        views.put(player.getUniqueId(), new View(loadedWorld, cubes, position.clone()));
         clients.send(player, packets);
     }
 
@@ -136,7 +145,7 @@ final class PayloadShell {
     void hideFrom(Player player) {
         View view = views.remove(player.getUniqueId());
         if (view == null || clients.getLoadedWorld(player) != view.loadedWorld()) return;
-        clients.send(player, List.of(destroy(0, view.cubes().size())));
+        clients.send(player, List.of(destroy(0, view.cubes().size()), removeTeam()));
         Messages.debug(DEBUG, "shell hidden from " + player.getName() + " (" + player.getGameMode() + ", dead " + player.isDead() + ")");
     }
 
@@ -145,7 +154,7 @@ final class PayloadShell {
         for (Map.Entry<UUID, View> entry : views.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player == null || clients.getLoadedWorld(player) != entry.getValue().loadedWorld()) continue;
-            clients.send(player, List.of(destroy(0, entry.getValue().cubes().size())));
+            clients.send(player, List.of(destroy(0, entry.getValue().cubes().size()), removeTeam()));
             sent.add(player.getName());
         }
         Messages.debug(DEBUG, "shell removed: ghasts destroyed for " + sent + " (" + (views.size() - sent.size())
@@ -157,10 +166,18 @@ final class PayloadShell {
         return new WrapperPlayServerDestroyEntities(IntStream.range(from, to).map(entityIds::get).toArray());
     }
 
-    private void addSpawn(List<PacketWrapper<?>> packets, int i) {
+    private PacketWrapper<?> removeTeam() {
+        return new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE, Optional.empty(), List.of());
+    }
+
+    private List<String> teamEntries(int from, int to) {
+        return entityUuids.subList(from, to).stream().map(UUID::toString).toList();
+    }
+
+    private void addSpawn(List<PacketWrapper<?>> packets, int i, Vector position, List<Cube> cubes) {
         int entityId = entityIds.get(i);
-        packets.add(new WrapperPlayServerSpawnEntity(entityId, Optional.of(UUID.randomUUID()), EntityTypes.HAPPY_GHAST,
-                position(i), 0f, 0f, 0f, 0, Optional.of(Vector3d.zero())));
+        packets.add(new WrapperPlayServerSpawnEntity(entityId, Optional.of(entityUuids.get(i)), EntityTypes.HAPPY_GHAST,
+                position(position, cubes.get(i)), 0f, 0f, 0f, 0, Optional.of(Vector3d.zero())));
 
         List<EntityData<?>> data = new ArrayList<>();
         if (hidden) data.add(new EntityData<>(SHARED_FLAGS, EntityDataTypes.BYTE, INVISIBLE));
@@ -169,16 +186,16 @@ final class PayloadShell {
         data.add(new EntityData<>(MOB_FLAGS, EntityDataTypes.BYTE, NO_AI));
         data.add(new EntityData<>(staysStill, EntityDataTypes.BOOLEAN, true));
         packets.add(new WrapperPlayServerEntityMetadata(entityId, data));
-        packets.add(scale(i));
+        packets.add(scale(i, cubes));
     }
 
-    private PacketWrapper<?> scale(int i) {
+    private PacketWrapper<?> scale(int i, List<Cube> cubes) {
         return new WrapperPlayServerUpdateAttributes(entityIds.get(i), List.of(
                 new WrapperPlayServerUpdateAttributes.Property(Attributes.SCALE, cubes.get(i).edge() / GHAST_SIZE, List.of())));
     }
 
-    private void addMove(List<PacketWrapper<?>> packets, int i) {
-        Vector3d to = position(i);
+    private void addMove(List<PacketWrapper<?>> packets, int i, Vector position, List<Cube> cubes) {
+        Vector3d to = position(position, cubes.get(i));
         packets.add(sync(entityIds.get(i), new Vector3d(to.getX(), to.getY() + SNAP_HEIGHT, to.getZ())));
         packets.add(sync(entityIds.get(i), to));
     }
@@ -187,8 +204,7 @@ final class PayloadShell {
         return new WrapperPlayServerEntityPositionSync(entityId, new EntityPositionData(to, Vector3d.zero(), 0f, 0f), false);
     }
 
-    private Vector3d position(int i) {
-        Cube cube = cubes.get(i);
+    private static Vector3d position(Vector position, Cube cube) {
         return new Vector3d(position.getX() + cube.x(), position.getY() + cube.y(), position.getZ() + cube.z());
     }
 
