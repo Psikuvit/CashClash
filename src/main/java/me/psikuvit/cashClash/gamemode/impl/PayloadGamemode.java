@@ -208,6 +208,9 @@ public class PayloadGamemode extends Gamemode {
         resetRoundResult();
 
         int next = Math.min(TemplateWorld.PAYLOAD_CHECKPOINTS, session.getRoundWins(ATTACKERS) + 1);
+        Messages.debug(DEBUG, "round ended at checkpoint " + checkpoint + " (distance " + String.format("%.2f", distance)
+                + "), wins attackers " + session.getRoundWins(ATTACKERS) + " defenders " + session.getRoundWins(DEFENDERS)
+                + " - next route " + next);
         startRoute(next);
     }
 
@@ -321,6 +324,8 @@ public class PayloadGamemode extends Gamemode {
         List<Player> online = onlinePlayers();
         if (ticks % 40 == 0) debugStatus(online);
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
+            if (isDebugTick()) Messages.debug(DEBUG, "payload held: round ending " + session.isRoundEnding() + ", winner "
+                    + getRecordedRoundWinner() + ", route " + (path == null ? "none" : path.isEmpty() ? "empty" : "ok"));
             cart.collide(online);
             updateBar(online);
             return;
@@ -364,26 +369,39 @@ public class PayloadGamemode extends Gamemode {
     private void moveCart(int attackers, int defenders) {
         attackersOnCart = attackers;
 
+        double before = distance;
+        double speed = 0;
         if (attackers > 0) {
             ticksWithoutAttackers = 0;
             if (defenders > 0) {
                 cartState = CartState.CONTESTED;
             } else {
                 cartState = CartState.FORWARD;
-                double speed = config.getPayloadBaseSpeed()
+                speed = config.getPayloadBaseSpeed()
                         * (1 + config.getPayloadExtraAttackerSpeedPercent() / 100.0 * (attackers - 1));
                 distance = Math.min(path.length(), distance + speed / 20.0);
             }
         } else {
             ticksWithoutAttackers++;
+            if (ticksWithoutAttackers == config.getPayloadRollbackDelaySeconds() * 20 && distance > 0) {
+                Messages.debug(DEBUG, "no attacker on the payload for " + config.getPayloadRollbackDelaySeconds() + "s - rolling back from "
+                        + String.format("%.2f", distance));
+            }
             if (ticksWithoutAttackers >= config.getPayloadRollbackDelaySeconds() * 20 && distance > 0) {
                 cartState = CartState.BACKWARD;
+                speed = -config.getPayloadRollbackSpeed();
                 distance = Math.max(0, distance - config.getPayloadRollbackSpeed() / 20.0);
             } else {
                 cartState = CartState.STOPPED;
             }
         }
 
+        if (isDebugTick()) {
+            Messages.debug(DEBUG, "move: " + cartState + " attackers " + attackers + " defenders " + defenders + " speed "
+                    + String.format("%.3f", speed) + " b/s, distance " + String.format("%.3f", before) + " -> " + String.format("%.3f", distance)
+                    + " of " + String.format("%.2f", path.length()) + " (" + getProgressPercent() + "%), target " + path.positionAt(distance)
+                    + " yaw " + path.yawAt(distance) + ", ticks without attackers " + ticksWithoutAttackers);
+        }
         cart.moveTo(path.positionAt(distance), path.yawAt(distance), config.getPayloadTurnDegreesPerSecond() / 20.0);
 
         if (path.length() - distance > config.getPayloadApproachDistance()) {
@@ -404,6 +422,7 @@ public class PayloadGamemode extends Gamemode {
      */
     private void announceApproach() {
         approachAnnounced = true;
+        Messages.debug(DEBUG, "approaching checkpoint " + checkpoint + ": " + String.format("%.2f", path.length() - distance) + " blocks left");
         Messages.broadcast(session.getPlayers(), "gamemode-payload.approaching-checkpoint");
         int interval = Math.max(1, config.getPayloadApproachDingIntervalTicks());
         float volume = config.getPayloadApproachVolume();
@@ -422,6 +441,8 @@ public class PayloadGamemode extends Gamemode {
      */
     private void tickOvertime() {
         double total = overtimeTotalSeconds();
+        if (isDebugTick()) Messages.debug(DEBUG, "overtime: total " + total + "s, remaining " + String.format("%.2f", overtimeRemaining)
+                + "s, attackers on " + attackersOnCart);
         if (attackersOnCart > 0) {
             overtimeRemaining = total;
             return;
@@ -442,6 +463,13 @@ public class PayloadGamemode extends Gamemode {
                 config.getPayloadOvertimeSeconds() - Math.floor(elapsedSeconds / interval));
     }
 
+    /**
+     * Whether this tick's movement is logged: under debug, every {@code debug-movement-interval-ticks}.
+     */
+    private boolean isDebugTick() {
+        return ticks % config.getPayloadDebugMovementIntervalTicks() == 0;
+    }
+
     private int countOnCart(Iterable<UUID> team) {
         int count = 0;
         double range = config.getPayloadPushRange();
@@ -459,7 +487,7 @@ public class PayloadGamemode extends Gamemode {
 
     private void debugOnCart(UUID uuid, Player player, String whyNot) {
         String now = whyNot == null ? "on" : whyNot;
-        if (now.equals(onCartDebug.put(uuid, now)) || !Messages.isDebugEnabled()) return;
+        if (now.equals(onCartDebug.put(uuid, now))) return;
         String name = player != null ? player.getName() : uuid.toString();
         String team = session.getTeamRed().getPlayers().contains(uuid) ? "attacker" : "defender";
         Messages.debug(DEBUG, team + " " + name + " counts as " + (whyNot == null ? "ON the payload" : "off the payload (" + whyNot + ")")
@@ -470,7 +498,6 @@ public class PayloadGamemode extends Gamemode {
      * Logs (debug only) where the round's payload stands, every couple of seconds.
      */
     private void debugStatus(List<Player> online) {
-        if (!Messages.isDebugEnabled()) return;
         Messages.debug(DEBUG, "status: checkpoint " + checkpoint + ", released " + released + ", overtime " + overtime
                 + ", state " + cartState + ", distance " + String.format("%.2f", distance) + "/" + (path == null ? "no route" : String.format("%.2f", path.length()))
                 + ", attackers on " + attackersOnCart + ", ticks without attackers " + ticksWithoutAttackers
@@ -497,9 +524,15 @@ public class PayloadGamemode extends Gamemode {
     }
 
     private void findCart() {
-        if (template == null || world == null) return;
+        if (template == null || world == null) {
+            Messages.debug(DEBUG, "can't look for the payload: template " + (template != null) + ", game world " + (world != null));
+            return;
+        }
         PayloadPoint origin = template.getPayloadCheckpoint(1).getStart();
-        if (origin == null || origin.location() == null || origin.direction() == null) return;
+        if (origin == null || origin.location() == null || origin.direction() == null) {
+            Messages.debug(DEBUG, "can't look for the payload: checkpoint 1 has no start or no direction");
+            return;
+        }
 
         cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), PayloadCart.Settings.from(config),
                 PayloadCart.Use.GAME, CashClashPlugin.getInstance().getClientMotionManager());
@@ -538,6 +571,8 @@ public class PayloadGamemode extends Gamemode {
                 }
             }
         }
+        Messages.debug(DEBUG, "kept " + done.size() + " chunk(s) along the 4 routes loaded in " + world.getName() + " (radius "
+                + radius + " chunk(s))");
     }
 
     /**
@@ -577,14 +612,19 @@ public class PayloadGamemode extends Gamemode {
     private void setBarriers(int number, boolean up) {
         if (template == null || world == null) return;
         PayloadCheckpoint cp = template.getPayloadCheckpoint(number);
+        int changed = 0;
         for (BlockVector pos : cp.getBarrierBlocks()) {
             Block block = world.getBlockAt(pos.getBlockX(), pos.getBlockY(), pos.getBlockZ());
             if (up && (block.getType().isAir() || !block.getType().isSolid())) {
                 block.setType(Material.RED_CONCRETE, false);
+                changed++;
             } else if (!up && block.getType() == Material.RED_CONCRETE) {
                 block.setType(Material.AIR, false);
+                changed++;
             }
         }
+        if (changed > 0 || up) Messages.debug(DEBUG, "checkpoint " + number + " wall " + (up ? "up" : "down") + ": " + changed + " of "
+                + cp.getBarrierBlocks().size() + " block(s) changed");
     }
 
     // ========= BOSS BAR =========
@@ -641,13 +681,25 @@ public class PayloadGamemode extends Gamemode {
         boolean attacker = session.getTeamRed().hasPlayer(playerId);
         if (!attacker && !session.getTeamBlue().hasPlayer(playerId)) return null;
 
-        List<Location> spots = (attacker ? attackerSpawn() : defenderSpawn()).spots(template);
+        SpawnRef ref = attacker ? attackerSpawn() : defenderSpawn();
+        List<Location> spots = ref.spots(template);
+        String from = ref.color() + " spawn " + ref.number();
         if (spots.isEmpty() && attacker) {
             Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
             if (spawn != null) spots = List.of(spawn);
+            from = "checkpoint " + checkpoint + "'s attackers' spawn (" + from + " has no spots)";
         }
-        if (spots.isEmpty()) return null;
-        return LocationUtils.copyToWorld(spots.get(ThreadLocalRandom.current().nextInt(spots.size())), world);
+        Player player = Bukkit.getPlayer(playerId);
+        String name = player != null ? player.getName() : playerId.toString();
+        if (spots.isEmpty()) {
+            Messages.debug(DEBUG, (attacker ? "attacker " : "defender ") + name + " has no payload spawn at checkpoint " + checkpoint
+                    + " - the normal team spawn is used");
+            return null;
+        }
+        Location spot = LocationUtils.copyToWorld(spots.get(ThreadLocalRandom.current().nextInt(spots.size())), world);
+        Messages.debug(DEBUG, (attacker ? "attacker " : "defender ") + name + " spawns at " + spot.toVector() + " from " + from
+                + " (checkpoint " + checkpoint + ", " + spots.size() + " spot(s))");
+        return spot;
     }
 
     /**
@@ -690,6 +742,8 @@ public class PayloadGamemode extends Gamemode {
         Location defenders = defenderSpawn().miniShop(template);
         if (attackers != null) shops.put(TeamColor.RED, attackers);
         if (defenders != null) shops.put(TeamColor.BLUE, defenders);
+        Messages.debug(DEBUG, "checkpoint " + checkpoint + " mini shops: attackers " + (attackers != null ? attackers.toVector() : "none")
+                + " (" + attackerSpawn() + "), defenders " + (defenders != null ? defenders.toVector() : "none") + " (" + defenderSpawn() + ")");
         CashClashPlugin.getInstance().getShopManager().setPayloadMiniShops(session, shops);
     }
 

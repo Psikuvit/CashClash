@@ -102,17 +102,19 @@ public class PayloadCart {
      * @param hitboxMargin   how much (blocks) wider than a collision part the solid shape is, each side
      * @param pushAhead      how close (blocks) to a side that's moving towards them a player is
      *                       pushed along by it
+     * @param debugInterval  under debug, how often (ticks) movement is logged
      */
     public record Settings(String tag, double searchRadius, Set<EntityType> collisionTypes, int displayTeleportTicks,
                            boolean hideCollision, boolean clearBlocks, double clearMargin,
-                           double riderTolerance, double hitboxMargin, double pushAhead) {
+                           double riderTolerance, double hitboxMargin, double pushAhead, int debugInterval) {
 
         public static Settings from(ConfigManager config) {
             return new Settings(config.getPayloadPartTag(), config.getPayloadPartSearchRadius(),
                     config.getPayloadCollisionEntityTypes(), config.getPayloadDisplayTeleportTicks(),
                     config.isPayloadCollisionInvisible(), config.isPayloadClearingBlocks(),
                     config.getPayloadClearBlocksMargin(), config.getPayloadRiderHeightTolerance(),
-                    config.getPayloadHitboxMargin(), config.getPayloadPushAhead());
+                    config.getPayloadHitboxMargin(), config.getPayloadPushAhead(),
+                    config.getPayloadDebugMovementIntervalTicks());
         }
     }
 
@@ -130,6 +132,8 @@ public class PayloadCart {
     private final Map<UUID, Vector> lastFeet = new HashMap<>();
     private final Map<UUID, Integer> ticksInside = new HashMap<>();
     private final Map<UUID, String> rideStates = new HashMap<>();
+    private final Set<Entity> reportedGone = new HashSet<>();
+    private int debugTicks;
     private PayloadShell shell;
     private List<BoundingBox> lastHitboxes = List.of();
     private Vector lastPosition;
@@ -165,15 +169,23 @@ public class PayloadCart {
         Location center = origin.clone();
         center.setWorld(world);
         double radius = settings.searchRadius();
+        boolean debug = use != Use.INSPECT;
+        if (debug) Messages.debug(DEBUG, use + " looking for '" + settings.tag() + "' parts in world " + world.getName() + " within "
+                + radius + " of " + fmt(center.toVector()) + " facing " + originYaw + ", collision types " + settings.collisionTypes()
+                + ", loaded chunks before " + world.getLoadedChunks().length);
         if (use != Use.INSPECT) loadChunksAround(world, center, radius);
         List<Part> parts = new ArrayList<>();
         List<Entity> builtParts = new ArrayList<>();
-        for (Entity entity : world.getNearbyEntities(center, radius, radius, radius,
-                e -> e.getScoreboardTags().contains(settings.tag()) && !(e instanceof Player))) {
+        Collection<Entity> found = world.getNearbyEntities(center, radius, radius, radius,
+                e -> e.getScoreboardTags().contains(settings.tag()) && !(e instanceof Player));
+        if (debug) debugTaggedOutside(world, center, radius, settings.tag(), found);
+        for (Entity entity : found) {
             boolean collision = settings.collisionTypes().contains(entity.getType());
             Location loc = entity.getLocation();
             double width = entity.getWidth();
             double height = entity.getHeight();
+            String built = debug ? entity.getUniqueId() + " valid " + entity.isValid() + " persistent " + entity.isPersistent()
+                    + " vehicle " + (entity.getVehicle() != null) + " passengers " + entity.getPassengers().size() : "";
 
             Entity moved = switch (use) {
                 case GAME -> collision ? removeBuilt(entity) : takeOver(entity);
@@ -184,13 +196,33 @@ public class PayloadCart {
             if (moved instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
             parts.add(new Part(moved, loc.toVector().subtract(center.toVector()), loc.getYaw() - originYaw, loc.getPitch(),
                     width, height, collision));
-            if (use != Use.INSPECT) Messages.debug(DEBUG, use + " part " + entity.getType() + " at " + fmt(loc.toVector()) + " offset "
-                    + fmt(loc.toVector().subtract(center.toVector())) + " yaw " + loc.getYaw() + " size " + width + "x" + height
-                    + (collision ? " (collision)" : " (model)"));
+            if (debug) Messages.debug(DEBUG, use + " part " + entity.getType() + " at " + fmt(loc.toVector()) + " offset "
+                    + fmt(loc.toVector().subtract(center.toVector())) + " yaw " + loc.getYaw() + " pitch " + loc.getPitch()
+                    + " size " + width + "x" + height + (collision ? " (collision)" : " (model)") + " [" + built + "] -> "
+                    + (moved == null ? (use == Use.GAME ? "removed, built entity valid now " + entity.isValid() : "not moved")
+                    : moved == entity ? "taken over" : "copied as " + moved.getUniqueId() + " valid " + moved.isValid()));
         }
-        if (use != Use.INSPECT) Messages.debug(DEBUG, use + " payload found around " + fmt(center.toVector()) + " facing " + originYaw + ": "
-                + parts.size() + " parts, " + parts.stream().filter(Part::collision).count() + " collision");
-        return new PayloadCart(world, center.toVector(), originYaw, parts, builtParts, settings, use, clients);
+        PayloadCart cart = new PayloadCart(world, center.toVector(), originYaw, parts, builtParts, settings, use, clients);
+        if (debug) Messages.debug(DEBUG, use + " payload found around " + fmt(center.toVector()) + " facing " + originYaw + ": "
+                + parts.size() + " parts, " + parts.stream().filter(Part::collision).count() + " collision, collision center offset "
+                + fmt(cart.collisionCenter) + ", collision boxes " + cart.getCollisionBoxes() + ", loaded chunks after "
+                + world.getLoadedChunks().length);
+        return cart;
+    }
+
+    /**
+     * Logs (debug only) every entity with the part tag that's in the world but out of the search
+     * radius - a part built too far out is left behind as a real entity.
+     */
+    private static void debugTaggedOutside(World world, Location center, double radius, String tag, Collection<Entity> found) {
+        List<String> outside = new ArrayList<>();
+        for (Entity entity : world.getEntities()) {
+            if (!entity.getScoreboardTags().contains(tag) || found.contains(entity)) continue;
+            outside.add(entity.getType() + "@" + fmt(entity.getLocation().toVector()) + " (" + String.format("%.2f",
+                    entity.getLocation().distance(center)) + " away)");
+        }
+        Messages.debug(DEBUG, "tagged entities in loaded chunks: " + found.size() + " within the radius, " + outside.size()
+                + " outside it" + (outside.isEmpty() ? "" : ": " + outside) + " (search radius " + radius + ")");
     }
 
     /**
@@ -209,6 +241,7 @@ public class PayloadCart {
         if (minX > maxX) return new Vector();
         return new Vector((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     }
+
 
     private static Entity takeOver(Entity entity) {
         freeze(entity);
@@ -296,12 +329,22 @@ public class PayloadCart {
      * a new round's start. Nobody rides along.
      */
     public void place(Vector position, float yaw) {
+        Vector from = this.position.clone();
         this.position = position.clone();
         this.yaw = yaw;
         this.collisionTurn = nearestQuarterTurn(yaw - originYaw);
         apply();
         settle();
         lastHitboxes = List.of();
+        Messages.debug(DEBUG, use + " payload placed at " + fmt(position) + " yaw " + yaw + " (from " + fmt(from) + "), collision turn "
+                + collisionTurn + ", hitboxes " + getHitboxes());
+    }
+
+    /**
+     * Whether this tick's movement is logged: under debug, every {@code debug-movement-interval-ticks}.
+     */
+    private boolean isDebugTick() {
+        return debugTicks % settings.debugInterval() == 0;
     }
 
     /**
@@ -314,10 +357,14 @@ public class PayloadCart {
         float turn = (float) Math.max(-maxTurnDegrees, Math.min(maxTurnDegrees, difference));
         if (position.equals(this.position) && turn == 0) return;
 
+        Vector step = position.clone().subtract(this.position);
         this.position = position.clone();
         this.yaw = wrap(yaw + turn);
         turnCollisionShape();
         apply();
+        if (isDebugTick()) Messages.debug(DEBUG, use + " payload moved to " + fmt(position) + " by " + fmt(step) + " ("
+                + String.format("%.4f", step.length()) + " blocks), yaw " + yaw + " target " + targetYaw + " turned " + turn
+                + " of max " + String.format("%.2f", maxTurnDegrees) + ", collision turn " + collisionTurn);
     }
 
     /**
@@ -344,6 +391,9 @@ public class PayloadCart {
      * go and the built parts show again.
      */
     public void close() {
+        Messages.debug(DEBUG, use + " payload closed at " + fmt(position) + " yaw " + yaw + ", shell " + (shell != null ? "removed" : "none")
+                + (use == Use.PREVIEW ? ", " + parts.stream().map(Part::entity).filter(Objects::nonNull).count() + " copies removed, "
+                + builtParts.size() + " built parts shown again" : ""));
         if (shell != null) shell.remove();
         shell = null;
         if (use != Use.PREVIEW) return;
@@ -358,10 +408,18 @@ public class PayloadCart {
         float turn = yaw - originYaw;
         for (Part part : parts) {
             Entity entity = part.entity();
-            if (entity == null || !entity.isValid()) continue;
+            if (entity == null) continue;
+            if (!entity.isValid()) {
+                if (reportedGone.add(entity)) Messages.debug(DEBUG, use + " model part " + entity.getType() + " " + entity.getUniqueId()
+                        + " is gone (dead " + entity.isDead() + ", chunk loaded " + entity.getLocation().isChunkLoaded()
+                        + ") - it no longer moves with the payload");
+                continue;
+            }
             Vector at = position.clone().add(rotate(part.offset(), turn));
-            entity.teleport(new Location(world, at.getX(), at.getY(), at.getZ(), wrap(yaw + part.yawOffset()), part.pitch()),
+            boolean moved = entity.teleport(new Location(world, at.getX(), at.getY(), at.getZ(), wrap(yaw + part.yawOffset()), part.pitch()),
                     TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            if (!moved) Messages.debug(DEBUG, use + " model part " + entity.getType() + " " + entity.getUniqueId() + " refused its teleport to "
+                    + fmt(at) + ", still at " + fmt(entity.getLocation().toVector()));
         }
         if (use == Use.GAME && settings.clearBlocks()) clearBlocksInside();
     }
@@ -383,7 +441,9 @@ public class PayloadCart {
                 for (int y = (int) Math.floor(inner.getMinY()); y <= (int) Math.floor(inner.getMaxY()); y++) {
                     for (int z = (int) Math.floor(inner.getMinZ()); z <= (int) Math.floor(inner.getMaxZ()); z++) {
                         Block block = world.getBlockAt(x, y, z);
-                        if (!block.getType().isAir()) block.setType(Material.AIR, false);
+                        if (block.getType().isAir()) continue;
+                        Messages.debug(DEBUG, "payload at " + fmt(position) + " cleared " + block.getType() + " at " + x + "," + y + "," + z);
+                        block.setType(Material.AIR, false);
                     }
                 }
             }
@@ -459,21 +519,39 @@ public class PayloadCart {
      * carrying whoever stands on top, and pushing along whoever it's moving into.
      */
     public void collide(Collection<Player> players) {
+        debugTicks++;
         List<BoundingBox> hitboxes = getHitboxes();
+        if (lastHitboxes.size() != hitboxes.size() && !lastHitboxes.isEmpty()) {
+            Messages.debug(DEBUG, use + " hitbox count changed " + lastHitboxes.size() + " -> " + hitboxes.size() + ", no push this tick");
+        }
         List<BoundingBox> before = lastHitboxes.size() == hitboxes.size() ? lastHitboxes : hitboxes;
         if (shell == null && !hitboxes.isEmpty()) {
             shell = new PayloadShell(world, getCollisionBoxes(), settings.hitboxMargin(), settings.hideCollision(), clients);
             Messages.debug(DEBUG, use + " shell made for " + hitboxes.size() + " hitboxes: " + hitboxes);
         }
-        if (shell == null) return;
+        if (shell == null) {
+            if (isDebugTick()) Messages.debug(DEBUG, use + " no shell - the payload has no collision parts, nobody is carried or pushed");
+            return;
+        }
 
+        boolean debug = isDebugTick();
+        if (debug) Messages.debug(DEBUG, use + " tick: payload at " + fmt(position) + " yaw " + yaw + ", moved "
+                + fmt(position.clone().subtract(lastPosition)) + " turned " + wrap(yaw - originYaw - lastTurn) + " since last tick, "
+                + players.size() + " player(s) given");
         shell.moveTo(getCollisionBoxes());
         Set<UUID> present = new HashSet<>();
         for (Player player : players) {
-            if (!player.getWorld().equals(world)) continue;
+            if (!player.getWorld().equals(world)) {
+                if (debug) Messages.debug(DEBUG, "  " + player.getName() + " skipped: in world " + player.getWorld().getName());
+                continue;
+            }
             present.add(player.getUniqueId());
             builtParts.forEach(entity -> player.hideEntity(CashClashPlugin.getInstance(), entity));
-            shell.update(player, isActive(player) ? takeAlong(player, before, hitboxes) : null);
+            boolean active = isActive(player);
+            Vector shift = active ? takeAlong(player, before, hitboxes) : null;
+            if (debug && !active) Messages.debug(DEBUG, "  " + player.getName() + " not collided: gamemode " + player.getGameMode()
+                    + ", dead " + player.isDead());
+            shell.update(player, shift);
             lastFeet.put(player.getUniqueId(), player.getLocation().toVector());
         }
         rideStates.keySet().retainAll(present);
@@ -516,8 +594,46 @@ public class PayloadCart {
 
         Vector out = wayOutOfLag(player, shift != null ? playerBox.clone().shift(shift) : playerBox, hitboxes);
         if (out != null) Messages.debug(DEBUG, player.getName() + " was inside the payload, shifted out by " + fmt(out));
+        if (isDebugTick()) logMovement(player, playerBox, hitboxes, standing, riding, along, shift, out);
         if (out == null) return shift;
         return shift != null ? shift.add(out) : out;
+    }
+
+    /**
+     * Logs (debug only, every {@code debug-movement-interval-ticks}) one player's movement next to
+     * the payload: where they are, what they press, how close they are to each side and the top,
+     * and what the payload does to them this tick.
+     */
+    private void logMovement(Player player, BoundingBox playerBox, List<BoundingBox> hitboxes, boolean standing, boolean riding,
+                             Vector along, Vector shift, Vector out) {
+        Vector feet = new Vector(playerBox.getCenterX(), playerBox.getMinY(), playerBox.getCenterZ());
+        Vector last = lastFeet.get(player.getUniqueId());
+        Input input = player.getCurrentInput();
+        String keys = (input.isForward() ? "W" : "") + (input.isLeft() ? "A" : "") + (input.isBackward() ? "S" : "")
+                + (input.isRight() ? "D" : "") + (input.isJump() ? "+jump" : "") + (input.isSneak() ? "+sneak" : "")
+                + (input.isSprint() ? "+sprint" : "");
+        BoundingBox nearest = hitboxes.stream().min(Comparator.comparingDouble(hitbox -> gap(playerBox, hitbox))).orElse(null);
+        Messages.debug(DEBUG, "  " + player.getName() + " feet " + fmt(feet) + " (server " + fmt(player.getLocation().toVector())
+                + ") moved " + (last != null ? fmt(player.getLocation().toVector().subtract(last)) : "?") + " vel "
+                + fmt(player.getVelocity()) + " yaw " + String.format("%.1f", player.getYaw()) + " keys [" + keys + "] onGround "
+                + player.isOnGround() + " flying " + player.isFlying() + " ping " + player.getPing() + "ms"
+                + " | standing " + standing + " riding " + riding + " above " + isAbove(playerBox, hitboxes)
+                + " touching " + isTouching(playerBox, hitboxes) + " ticks inside " + ticksInside.getOrDefault(player.getUniqueId(), 0)
+                + (nearest == null ? "" : " | nearest hitbox " + nearest + " gap " + String.format("%.3f", gap(playerBox, nearest))
+                + " feet-top " + String.format("%.3f", playerBox.getMinY() - nearest.getMaxY()))
+                + " | push " + fmt(along) + " shift " + fmt(shift) + " out " + fmt(out) + " carry left "
+                + fmt(carrySpeeds.get(player.getUniqueId())) + " pending shift " + fmt(clients.getPendingShift(player))
+                + " pending carry " + fmt(pendingCarry(player)));
+    }
+
+    /**
+     * How far apart two boxes are, 0 when they touch or overlap.
+     */
+    private static double gap(BoundingBox a, BoundingBox b) {
+        double x = Math.max(0, Math.max(b.getMinX() - a.getMaxX(), a.getMinX() - b.getMaxX()));
+        double y = Math.max(0, Math.max(b.getMinY() - a.getMaxY(), a.getMinY() - b.getMaxY()));
+        double z = Math.max(0, Math.max(b.getMinZ() - a.getMaxZ(), a.getMinZ() - b.getMaxZ()));
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     /**
@@ -529,7 +645,6 @@ public class PayloadCart {
                               boolean riding, Vector along, Vector shift) {
         String state = standing ? "standing on" : riding ? "jumping over" : along != null ? "pushed by" : shift != null ? "shifted by" : "off";
         if (state.equals(rideStates.put(player.getUniqueId(), state))) return;
-        if (!Messages.isDebugEnabled()) return;
 
         double feet = playerBox.getMinY();
         String nearestTop = hitboxes.stream().filter(hitbox -> isOver(playerBox, hitbox))
@@ -543,6 +658,7 @@ public class PayloadCart {
     }
 
     private static String fmt(Vector vector) {
+        if (vector == null) return "-";
         return String.format("%.3f,%.3f,%.3f", vector.getX(), vector.getY(), vector.getZ());
     }
 
@@ -660,7 +776,9 @@ public class PayloadCart {
         if (pushX == 0 && pushZ == 0) return null;
 
         Vector push = new Vector(pushX, 0, pushZ);
-        return isClear(player, playerBox.clone().shift(push)) ? push : null;
+        if (isClear(player, playerBox.clone().shift(push))) return push;
+        Messages.debug(DEBUG, player.getName() + " would be pushed by " + fmt(push) + " but a block is in the way - left where they are");
+        return null;
     }
 
     private static boolean isAhead(double moved, double gapUp, double gapDown, double reach) {
@@ -692,7 +810,10 @@ public class PayloadCart {
             ticksInside.remove(player.getUniqueId());
             return null;
         }
-        if (ticksInside.merge(player.getUniqueId(), 1, Integer::sum) < INSIDE_TICKS) return null;
+        int inside = ticksInside.merge(player.getUniqueId(), 1, Integer::sum);
+        Messages.debug(DEBUG, player.getName() + " is " + INSIDE_DEPTH + "+ into the payload, tick " + inside + " of " + INSIDE_TICKS
+                + ": box " + playerBox + ", in " + around);
+        if (inside < INSIDE_TICKS) return null;
 
         List<Vector> ways = new ArrayList<>();
         for (BoundingBox hitbox : around) {
@@ -711,6 +832,7 @@ public class PayloadCart {
                 return way;
             }
         }
+        Messages.debug(DEBUG, player.getName() + " is stuck inside the payload with no clear way out of " + ways.size() + " tried");
         return null;
     }
 

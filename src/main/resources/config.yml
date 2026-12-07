@@ -438,6 +438,10 @@ gamemodes:
     # Ticks a display part's slide to each new spot takes on the client. Match it to how
     # smoothly the collision parts move so the model doesn't lag behind.
     display-teleport-ticks: 3
+    # With debug: true, how often (ticks) the payload logs its movement and every player's
+    # movement around it. 1 logs every tick - a lot, but everything; changes and one-off events
+    # (parts found, blocks cleared, shell spawned, shifted out...) are always logged.
+    debug-movement-interval-ticks: 5
     # The cart's animation: every item display part showing one of these item models (the pack's
     # assets/<namespace>/items/<name>.json) steps through them in order while the payload rolls
     # forward, more slowly while it rolls back, and holds its frame while it's stopped. The cart's

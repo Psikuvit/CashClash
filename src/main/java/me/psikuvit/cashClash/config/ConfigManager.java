@@ -708,6 +708,13 @@ public class ConfigManager {
     }
 
     /**
+     * Under debug, how often (ticks, at least 1) the payload logs its and its players' movement.
+     */
+    public int getPayloadDebugMovementIntervalTicks() {
+        return Math.max(1, config.getInt("gamemodes.payload.debug-movement-interval-ticks", 5));
+    }
+
+    /**
      * The item models the cart's animation steps through, in order; unparsable keys are skipped.
      */
     public List<NamespacedKey> getPayloadAnimationFrames() {

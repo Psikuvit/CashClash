@@ -50,6 +50,9 @@ public class PayloadAnimation {
         ticks = 0;
         frame = Math.floorMod(frame + (backwards ? -1 : 1), frames.size());
         NamespacedKey model = frames.get(frame);
+        Messages.debug("PAYLOAD", "animation " + (backwards ? "back" : "forward") + " to frame "
+                + frame + " (" + model + "), " + displays.stream().filter(ItemDisplay::isValid).count() + "/" + displays.size()
+                + " display(s) still there");
         for (ItemDisplay display : displays) {
             if (!display.isValid()) continue;
             ItemStack item = display.getItemStack();

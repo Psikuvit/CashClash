@@ -53,6 +53,7 @@ final class PayloadShell {
     private static final int NO_GRAVITY = 5;
     private static final int MOB_FLAGS = 15;
     private static final int DEFAULT_STAYS_STILL = 18;
+    private static final String DEBUG = "PAYLOAD";
 
     // The server's own entity ids count up from 0
     private static final AtomicInteger NEXT_ENTITY_ID = new AtomicInteger(-1_000_000);
@@ -88,9 +89,16 @@ final class PayloadShell {
         this.boxes = boxes;
         this.staysStill = staysStillIndex(world);
         for (int part = 0; part < boxes.size(); part++) {
+            int before = cubes.size();
             addCubes(part, boxes.get(part), margin);
+            int outer = cubes.size() - before;
             addCubes(part, boxes.get(part), margin - INNER_WALL_DEPTH);
+            Messages.debug(DEBUG, "shell part " + part + " box " + boxes.get(part) + ": " + outer
+                    + " outer cube(s) + " + (cubes.size() - before - outer) + " inner, edges "
+                    + cubes.subList(before, cubes.size()).stream().map(cube -> String.format("%.2f", cube.edge())).distinct().toList());
         }
+        Messages.debug(DEBUG, "shell: " + cubes.size() + " client-only happy ghasts (ids " + (cubes.isEmpty() ? "-" : cubes.getLast().entityId()
+                + ".." + cubes.getFirst().entityId()) + "), margin " + margin + ", hidden " + hidden + ", stays-still index " + staysStill);
     }
 
     /**
@@ -145,6 +153,9 @@ final class PayloadShell {
         int loadedWorld = clients.getLoadedWorld(player);
         if (view == null || view.loadedWorld() != loadedWorld) {
             cubes.forEach(cube -> addSpawn(packets, cube));
+            Messages.debug(DEBUG, "shell spawned for " + player.getName() + " (" + cubes.size() + " ghasts, "
+                    + (view == null ? "first time" : "client loaded a new world " + view.loadedWorld() + " -> " + loadedWorld)
+                    + ") at boxes " + boxes + ", player at " + player.getLocation().toVector());
         } else if (view.revision() != revision) {
             cubes.forEach(cube -> addMove(packets, cube));
         }
@@ -154,11 +165,15 @@ final class PayloadShell {
 
     void remove() {
         int[] ids = cubes.stream().mapToInt(Cube::entityId).toArray();
+        List<String> sent = new ArrayList<>();
         for (Map.Entry<UUID, View> entry : views.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player == null || clients.getLoadedWorld(player) != entry.getValue().loadedWorld()) continue;
             clients.send(player, List.of(new WrapperPlayServerDestroyEntities(ids)));
+            sent.add(player.getName());
         }
+        Messages.debug(DEBUG, "shell removed: " + ids.length + " ghasts destroyed for " + sent + " (" + (views.size() - sent.size())
+                + " viewer(s) offline or in another world)");
         views.clear();
     }
 
