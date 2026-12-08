@@ -49,6 +49,7 @@ public final class PayloadGuides {
     private static final double LABEL_HEIGHT = 1.6;
     private static final double SPOT_LABEL_HEIGHT = 0.4;
     private static final double ATTACKERS_LABEL_HEIGHT = 2.6;
+    private static final double SIDE_NUMBER_OUT = 0.3;
 
     private final MessagesConfig messages;
     private final Set<PayloadGuide> guides = new LinkedHashSet<>();
@@ -73,7 +74,27 @@ public final class PayloadGuides {
                 guides.addMiniShop(template, team, spawn);
             }
         }
+        if (payload != null) payload.getCollisionBoxes().forEach(guides::addSideNumbers);
         return guides.guides;
+    }
+
+    /**
+     * Each side of a collision part, numbered as {@code /cc modify collisionhitboxsize} takes it,
+     * just outside its middle.
+     */
+    private void addSideNumbers(BoundingBox part) {
+        Vector middle = part.getCenter();
+        for (PayloadSide side : PayloadSide.values()) {
+            Vector at = switch (side) {
+                case TOP -> middle.clone().setY(part.getMaxY() + SIDE_NUMBER_OUT);
+                case BOTTOM -> middle.clone().setY(part.getMinY() - SIDE_NUMBER_OUT);
+                case NORTH -> middle.clone().setZ(part.getMinZ() - SIDE_NUMBER_OUT);
+                case EAST -> middle.clone().setX(part.getMaxX() + SIDE_NUMBER_OUT);
+                case SOUTH -> middle.clone().setZ(part.getMaxZ() + SIDE_NUMBER_OUT);
+                case WEST -> middle.clone().setX(part.getMinX() - SIDE_NUMBER_OUT);
+            };
+            guides.add(new PayloadGuide.Label(at, text("collision-side", "side", String.valueOf(side.getNumber()))));
+        }
     }
 
     private void addCheckpoint(int number, PayloadCheckpoint checkpoint, PayloadCart payload) {

@@ -46,7 +46,7 @@ final class PayloadShape {
      * A collision part's box as built: the middle of its bottom, measured from the payload's
      * position, its width along X and Z, and its height.
      */
-    record Part(double offsetX, double offsetY, double offsetZ, double width, double height) {}
+    record Part(double offsetX, double offsetY, double offsetZ, BoundingBox box) {}
 
     /**
      * A collision part as built, before any turn, already {@code margin} wider on every side.
@@ -95,10 +95,10 @@ final class PayloadShape {
     private static List<Rect> rects(List<Part> parts, double margin) {
         List<Rect> rects = new ArrayList<>();
         for (Part part : parts) {
-            double half = part.width() / 2 + margin;
-            if (half <= EPSILON || part.height() <= EPSILON) continue;
-            rects.add(new Rect(part.offsetX() - half, part.offsetZ() - half, part.offsetX() + half, part.offsetZ() + half,
-                    part.offsetY(), part.offsetY() + part.height()));
+            BoundingBox box = part.box().clone().expand(margin, 0, margin);
+            if (box.getWidthX() <= EPSILON || box.getWidthZ() <= EPSILON || box.getHeight() <= EPSILON) continue;
+            rects.add(new Rect(part.offsetX() + box.getMinX(), part.offsetZ() + box.getMinZ(), part.offsetX() + box.getMaxX(),
+                    part.offsetZ() + box.getMaxZ(), part.offsetY() + box.getMinY(), part.offsetY() + box.getMaxY()));
         }
         return rects;
     }

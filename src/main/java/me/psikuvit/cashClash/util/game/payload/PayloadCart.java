@@ -90,7 +90,7 @@ public class PayloadCart {
     /**
      * @param entity what's moved along with the payload, or null for nothing
      */
-    private record Part(Entity entity, Vector offset, float yawOffset, float pitch, double width, double height, boolean collision) {}
+    private record Part(Entity entity, Vector offset, float yawOffset, float pitch, BoundingBox box, boolean collision) {}
 
     /**
      * How the payload's parts are found and treated, from {@code gamemodes.payload} in config.yml.
@@ -161,7 +161,7 @@ public class PayloadCart {
         this.yaw = originYaw;
         this.lastPosition = origin.clone();
         this.shape = new PayloadShape(parts.stream().filter(Part::collision).map(part -> new PayloadShape.Part(part.offset().getX(),
-                part.offset().getY(), part.offset().getZ(), part.width(), part.height())).toList(),
+                part.offset().getY(), part.offset().getZ(), part.box())).toList(),
                 settings.hitboxMargin(), settings.collisionStep());
     }
 
@@ -189,8 +189,7 @@ public class PayloadCart {
         for (Entity entity : found) {
             boolean collision = settings.collisionTypes().contains(entity.getType());
             Location loc = entity.getLocation();
-            double width = entity.getWidth();
-            double height = entity.getHeight();
+            BoundingBox box = PayloadPartSizes.localBox(entity);
             String built = debug ? entity.getUniqueId() + " valid " + entity.isValid() + " persistent " + entity.isPersistent()
                     + " vehicle " + (entity.getVehicle() != null) + " passengers " + entity.getPassengers().size() : "";
 
@@ -202,10 +201,10 @@ public class PayloadCart {
             if (use == Use.PREVIEW) builtParts.add(entity);
             if (moved instanceof Display display) display.setTeleportDuration(settings.displayTeleportTicks());
             parts.add(new Part(moved, loc.toVector().subtract(center.toVector()), loc.getYaw() - originYaw, loc.getPitch(),
-                    width, height, collision));
+                    box, collision));
             if (debug) Messages.debug(DEBUG, use + " part " + entity.getType() + " at " + fmt(loc.toVector()) + " offset "
                     + fmt(loc.toVector().subtract(center.toVector())) + " yaw " + loc.getYaw() + " pitch " + loc.getPitch()
-                    + " size " + width + "x" + height + (collision ? " (collision)" : " (model)") + " [" + built + "] -> "
+                    + " box " + box + (collision ? " (collision)" : " (model)") + " [" + built + "] -> "
                     + (moved == null ? (use == Use.GAME ? "removed, built entity valid now " + entity.isValid() : "not moved")
                     : moved == entity ? "taken over" : "copied as " + moved.getUniqueId() + " valid " + moved.isValid()));
         }
@@ -446,8 +445,9 @@ public class PayloadCart {
     }
 
     /**
-     * Each collision part's own box, its middle where the part's offset turned by the payload's
-     * turn puts it - what blocks are cleared out of.
+     * Each collision part's own box turned with the payload, as the smallest upright box around
+     * it, at where the part's offset turned by the payload's turn puts it - what blocks are
+     * cleared out of.
      */
     private List<BoundingBox> collisionBoxesAt(Vector position, float yaw) {
         float turn = yaw - originYaw;
@@ -455,9 +455,12 @@ public class PayloadCart {
         for (Part part : parts) {
             if (!part.collision()) continue;
             Vector at = position.clone().add(rotate(part.offset(), turn));
-            double half = part.width() / 2;
-            boxes.add(new BoundingBox(at.getX() - half, at.getY(), at.getZ() - half,
-                    at.getX() + half, at.getY() + part.height(), at.getZ() + half));
+            BoundingBox box = part.box();
+            BoundingBox turned = BoundingBox.of(rotate(box.getMin(), turn), rotate(box.getMin(), turn));
+            turned.union(rotate(new Vector(box.getMaxX(), box.getMaxY(), box.getMinZ()), turn));
+            turned.union(rotate(new Vector(box.getMinX(), box.getMaxY(), box.getMaxZ()), turn));
+            turned.union(rotate(box.getMax(), turn));
+            boxes.add(turned.shift(at));
         }
         return boxes;
     }

@@ -255,6 +255,12 @@ public class Keys {
      */
     public static final NamespacedKey PAYLOAD_HIT;
 
+    /**
+     * On a payload collision part: how far each of its hitbox's sides reaches, set with
+     * {@code /cc modify collisionhitboxsize}.
+     */
+    public static final NamespacedKey PAYLOAD_SIDE_SCALES;
+
     static {
         ITEM_ID = new NamespacedKey(CashClashPlugin.getInstance(), "item_id");
         ITEM_MAXED = new NamespacedKey(CashClashPlugin.getInstance(), "item_maxed");
@@ -315,6 +321,7 @@ public class Keys {
         PAYLOAD_GUIDE = new NamespacedKey(CashClashPlugin.getInstance(), "payload_guide");
         PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");
         PAYLOAD_HIT = new NamespacedKey(CashClashPlugin.getInstance(), "payload_hit");
+        PAYLOAD_SIDE_SCALES = new NamespacedKey(CashClashPlugin.getInstance(), "payload_side_scales");
     }
 
     private Keys() {
