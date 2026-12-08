@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.util.effects;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
@@ -46,6 +47,30 @@ public final class SoundUtils {
             Player p = Bukkit.getPlayer(u);
             if (p == null || !p.isOnline()) continue;
             p.playSound(p.getLocation(), sound, volume, pitch);
+        }
+    }
+
+    /**
+     * Play a sound to each player that follows them as they move, so a long one (a music disc)
+     * never fades out behind them.
+     */
+    public static void playFollowing(Collection<UUID> players, Sound sound, float volume, float pitch) {
+        if (players == null || sound == null) return;
+        for (UUID u : players) {
+            Player p = u == null ? null : Bukkit.getPlayer(u);
+            if (p == null || !p.isOnline()) continue;
+            p.playSound(p, sound, SoundCategory.MASTER, volume, pitch);
+        }
+    }
+
+    /**
+     * Stop a sound for each player.
+     */
+    public static void stopFor(Collection<UUID> players, Sound sound) {
+        if (players == null || sound == null) return;
+        for (UUID u : players) {
+            Player p = u == null ? null : Bukkit.getPlayer(u);
+            if (p != null && p.isOnline()) p.stopSound(sound, SoundCategory.MASTER);
         }
     }
 

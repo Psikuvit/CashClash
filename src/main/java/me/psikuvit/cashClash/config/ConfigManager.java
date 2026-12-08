@@ -691,6 +691,22 @@ public class ConfigManager {
         return Math.max(0, config.getInt("gamemodes.payload.overtime.last-overtime-touch-seconds", 5));
     }
 
+    public float getPayloadOvertimeSongVolume() {
+        return (float) Math.max(0, config.getDouble("gamemodes.payload.overtime.song.volume", 1.0));
+    }
+
+    public int getPayloadOvertimeSongPauseSeconds() {
+        return Math.max(0, config.getInt("gamemodes.payload.overtime.song.pause-seconds", 5));
+    }
+
+    public float getPayloadContestedPingVolume() {
+        return (float) Math.max(0, config.getDouble("gamemodes.payload.contested-ping.volume", 1.0));
+    }
+
+    public int getPayloadContestedPingIntervalSeconds() {
+        return Math.max(1, config.getInt("gamemodes.payload.contested-ping.interval-seconds", 5));
+    }
+
     public int getPayloadOvertimeSpeedupIntervalSeconds() {
         return config.getInt("gamemodes.payload.overtime.speedup-interval-seconds", 15);
     }

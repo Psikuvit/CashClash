@@ -32,6 +32,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -73,6 +74,7 @@ public class PayloadGamemode extends Gamemode {
     // The defense trail floats this far over the ground it was set on
     private static final double TRAIL_HEIGHT = 0.15;
     private static final float TRAIL_PARTICLE_SIZE = 1.2f;
+    private static final int LAVA_CHICKEN_SECONDS = 134;
 
     private enum CartState { FORWARD, BACKWARD, CONTESTED, STOPPED }
 
@@ -100,6 +102,8 @@ public class PayloadGamemode extends Gamemode {
     private boolean overtime;
     private int overtimeStartTick;
     private double overtimeRemaining;
+    private BukkitTask songTask;
+    private int nextContestedPingTick;
 
     private final Map<UUID, String> onCartDebug = new HashMap<>();
     private BukkitTask tickTask;
@@ -205,6 +209,7 @@ public class PayloadGamemode extends Gamemode {
         setBarriers(checkpoint, false);
         released = false;
         overtime = false;
+        stopSong();
         hideBar();
         resetRoundResult();
 
@@ -219,6 +224,7 @@ public class PayloadGamemode extends Gamemode {
     public void onGameEnd() {
         cancel(setupTask);
         setupTask = null;
+        stopSong();
         hideDefenseTrail();
         hideBar();
     }
@@ -229,6 +235,7 @@ public class PayloadGamemode extends Gamemode {
         tickTask = null;
         cancel(setupTask);
         setupTask = null;
+        stopSong();
         hideDefenseTrail();
         hideBar();
         if (cart != null) cart.close();
@@ -241,6 +248,11 @@ public class PayloadGamemode extends Gamemode {
 
     @Override
     public void onPlayerSpawn(Player player) {
+    }
+
+    @Override
+    public void onPlayerRemove(Player player) {
+        if (songTask != null && player.isOnline()) player.stopSound(Sound.MUSIC_DISC_LAVA_CHICKEN, SoundCategory.MASTER);
     }
 
     // ========= ROUND RESULT =========
@@ -296,11 +308,31 @@ public class PayloadGamemode extends Gamemode {
         Messages.debug(DEBUG, "overtime started at distance " + String.format("%.2f", distance));
         overtimeStartTick = Bukkit.getCurrentTick();
         overtimeRemaining = config.getPayloadOvertimeSeconds();
-        SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.0f, 1.0f);
         Messages.broadcast(session.getPlayers(), "gamemode-payload.overtime-started");
+        startSong();
+    }
+
+    /**
+     * The Lava Chicken disc, from overtime's start until the round is decided, starting over
+     * {@code overtime.song.pause-seconds} after each play.
+     */
+    private void startSong() {
+        stopSong();
+        long period = (LAVA_CHICKEN_SECONDS + config.getPayloadOvertimeSongPauseSeconds()) * 20L;
+        float volume = config.getPayloadOvertimeSongVolume();
+        songTask = SchedulerUtils.runTaskTimer(
+                () -> SoundUtils.playFollowing(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN, volume, 1.0f), 0L, period);
+    }
+
+    private void stopSong() {
+        if (songTask == null) return;
+        cancel(songTask);
+        songTask = null;
+        SoundUtils.stopFor(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN);
     }
 
     private void attackersWin() {
+        stopSong();
         if (getRecordedRoundWinner() != 0) return;
         Messages.debug(DEBUG, "attackers took checkpoint " + checkpoint);
         recordRoundWin(ATTACKERS);
@@ -308,6 +340,7 @@ public class PayloadGamemode extends Gamemode {
     }
 
     private void defendersWin() {
+        stopSong();
         if (getRecordedRoundWinner() != 0) return;
         Messages.debug(DEBUG, "defenders held checkpoint " + checkpoint + " at distance " + String.format("%.2f", distance));
         recordRoundWin(DEFENDERS);
@@ -334,6 +367,7 @@ public class PayloadGamemode extends Gamemode {
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
             if (isDebugTick()) Messages.debug(DEBUG, "payload held: round ending " + session.isRoundEnding() + ", winner "
                     + getRecordedRoundWinner() + ", route " + (path == null ? "none" : path.isEmpty() ? "empty" : "ok"));
+            stopSong();
             cart.collide(online);
             updateBar(online);
             return;
@@ -383,7 +417,12 @@ public class PayloadGamemode extends Gamemode {
             ticksWithoutAttackers = 0;
             lastAttackerTouchTick = ticks;
             if (defenders > 0) {
+                if (cartState != CartState.CONTESTED) nextContestedPingTick = ticks;
                 cartState = CartState.CONTESTED;
+                if (ticks >= nextContestedPingTick) {
+                    SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_PLING, config.getPayloadContestedPingVolume(), 0.5f);
+                    nextContestedPingTick = ticks + config.getPayloadContestedPingIntervalSeconds() * 20;
+                }
             } else {
                 cartState = CartState.FORWARD;
                 speed = config.getPayloadBaseSpeed()

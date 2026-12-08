@@ -423,6 +423,16 @@ gamemodes:
       # Last overtime touch: an attacker who was on the payload within this many seconds of the
       # round timer running out sends the round to overtime, even if nobody is on it by then
       last-overtime-touch-seconds: 5
+      # The Lava Chicken disc plays to everyone in the game from overtime's start until the round
+      # is decided, starting over this many seconds after each play ends
+      song:
+        volume: 1.0
+        pause-seconds: 5
+    # While the payload is contested, everyone in the game hears a low note block ping, at once and
+    # then every interval-seconds until it isn't
+    contested-ping:
+      volume: 1.0
+      interval-seconds: 5
     # The payload is built in the template out of entities carrying this scoreboard tag
     # (/cc template setpayload tagparts), around checkpoint 1's start and facing its direction
     part-tag: cc_payload
