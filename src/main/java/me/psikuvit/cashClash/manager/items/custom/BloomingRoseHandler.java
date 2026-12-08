@@ -267,15 +267,18 @@ public class BloomingRoseHandler extends CustomItemHandler {
 
     /**
      * Detects manual destruction of a tracked structure block (GameListener's BlockBreakEvent) -
-     * the intended counterplay - collapsing the whole zone.
+     * the intended counterplay - or the payload clearing one, collapsing the whole zone.
+     *
+     * @return whether the block was part of a rose
      */
-    public void onRoseStructureBroken(Block block) {
+    public boolean onRoseStructureBroken(Block block) {
         for (Map.Entry<Location, BloomingRoseZone> entry : new ArrayList<>(bloomingRoseZones.entrySet())) {
             if (entry.getValue().originalBlocks().containsKey(block)) {
                 destroyBloomingRose(entry.getKey());
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private void triggerRoseRegen(BloomingRoseZone zone) {

@@ -12,8 +12,12 @@ import org.bukkit.GameMode;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.SoundGroup;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -408,12 +412,30 @@ public class PayloadCart {
                         Block block = world.getBlockAt(x, y, z);
                         if (block.getType().isAir()) continue;
                         Messages.debug(DEBUG, "payload at " + fmt(position) + " cleared " + block.getType() + " at " + x + "," + y + "," + z);
-                        Bukkit.getPluginManager().callEvent(new PayloadClearBlockEvent(block));
+                        PayloadClearBlockEvent event = clearEvent(block);
+                        Bukkit.getPluginManager().callEvent(event);
                         block.setType(Material.AIR, false);
+                        if (event.getBreakSound() != null) {
+                            world.playSound(block.getLocation().add(0.5, 0.5, 0.5), event.getBreakSound(), SoundCategory.BLOCKS,
+                                    event.getVolume(), event.getPitch());
+                        }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * A cleared block breaks with its own sound, as a player breaking it would hear. A fluid has
+     * none of its own: a source sounds like it's scooped up, and the rest of it is silent.
+     */
+    private static PayloadClearBlockEvent clearEvent(Block block) {
+        if (block.getBlockData() instanceof Levelled fluid && (block.getType() == Material.WATER || block.getType() == Material.LAVA)) {
+            Sound scoop = fluid.getLevel() != 0 ? null : block.getType() == Material.LAVA ? Sound.ITEM_BUCKET_FILL_LAVA : Sound.ITEM_BUCKET_FILL;
+            return new PayloadClearBlockEvent(block, scoop, 1.0f, 1.0f);
+        }
+        SoundGroup group = block.getBlockData().getSoundGroup();
+        return new PayloadClearBlockEvent(block, group.getBreakSound(), (group.getVolume() + 1) / 2, group.getPitch() * 0.8f);
     }
 
     /**

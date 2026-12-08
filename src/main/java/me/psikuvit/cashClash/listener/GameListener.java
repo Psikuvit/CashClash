@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.listener;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
+import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
 import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
 import me.psikuvit.cashClash.event.PlayerLeaveGameEvent;
 import me.psikuvit.cashClash.game.GameSession;
@@ -688,6 +689,17 @@ public class GameListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onRoseStructureBreak(BlockBreakEvent event) {
         customItemManager.getHandler(BloomingRoseHandler.class).onRoseStructureBroken(event.getBlock());
+    }
+
+    /**
+     * The payload running into a Blooming Rose takes the whole tree down with a single wood break,
+     * the sound of the item, instead of each cleared log and leaf breaking on its own.
+     */
+    @EventHandler
+    public void onRoseClearedByPayload(PayloadClearBlockEvent event) {
+        if (customItemManager.getHandler(BloomingRoseHandler.class).onRoseStructureBroken(event.getBlock())) {
+            event.setBreakSound(Sound.BLOCK_WOOD_BREAK);
+        }
     }
 
     // ==================== BOW SHOOT ====================
