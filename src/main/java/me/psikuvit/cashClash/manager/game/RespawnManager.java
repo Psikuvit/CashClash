@@ -61,14 +61,22 @@ public class RespawnManager implements Shutdownable {
      * in a round adds the seconds of the zone it happened in (own zone, neutral, enemy zone) to
      * the player's timer, which starts each round at {@code respawn-delay}. Each death adds only
      * what its own spot is worth - an earlier death's zone never changes what a later one adds.
-     * Payload has its own flat timer instead, {@code gamemodes.payload.respawn-seconds}.
+     * Payload has its own timer instead, {@code gamemodes.payload.respawn-seconds}, and while
+     * {@code increase-payload-respawn-timer} is on each death after the first in a round adds its
+     * seconds on top of the last one's.
      */
     public int recordDeath(Player player, GameSession session, Location deathLocation) {
-        if (session.getGamemode() instanceof PayloadGamemode) return configManager.getPayloadRespawnSeconds();
+        boolean payload = session.getGamemode() instanceof PayloadGamemode;
+        if (payload && !configManager.isPayloadRespawnIncreasing()) return configManager.getPayloadRespawnSeconds();
         UUID uuid = player.getUniqueId();
         RoundPenalty earlier = roundPenalties.get(uuid);
         boolean sameRound = earlier != null && earlier.sessionId().equals(session.getSessionId())
                 && earlier.round() == session.getCurrentRound();
+        if (payload) {
+            int added = sameRound ? earlier.seconds() + configManager.getPayloadRespawnIncreaseSeconds() : 0;
+            roundPenalties.put(uuid, new RoundPenalty(session.getSessionId(), session.getCurrentRound(), added));
+            return configManager.getPayloadRespawnSeconds() + added;
+        }
         int added = (sameRound ? earlier.seconds() : 0) + spawnZoneDelay(player, session, deathLocation);
 
         roundPenalties.put(uuid, new RoundPenalty(session.getSessionId(), session.getCurrentRound(), added));

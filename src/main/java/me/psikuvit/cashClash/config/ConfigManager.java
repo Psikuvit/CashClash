@@ -659,6 +659,14 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.respawn-seconds", 8);
     }
 
+    public boolean isPayloadRespawnIncreasing() {
+        return config.getBoolean("gamemodes.payload.increase-payload-respawn-timer.enabled", false);
+    }
+
+    public int getPayloadRespawnIncreaseSeconds() {
+        return config.getInt("gamemodes.payload.increase-payload-respawn-timer.seconds", 1);
+    }
+
     public int getPayloadProjectileStuckSeconds() {
         return config.getInt("gamemodes.payload.projectile-stuck-seconds", 3);
     }

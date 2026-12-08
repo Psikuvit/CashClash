@@ -401,6 +401,11 @@ gamemodes:
     # Respawn timer (seconds) for every death in Payload. It replaces game.respawn-delay and the
     # spawn-zone seconds.
     respawn-seconds: 8
+    # When on, every death after a player's first in a round waits this many seconds longer than
+    # the one before it (8s, 9s, 10s...). Off, every death waits respawn-seconds.
+    increase-payload-respawn-timer:
+      enabled: false
+      seconds: 1
     # Projectiles stop at the payload like at a block. Seconds an arrow stays stuck in it.
     projectile-stuck-seconds: 3
     # The defenders' trail out of their spawn (/cc template setpayload start|addpoint|end
