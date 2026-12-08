@@ -55,3 +55,8 @@ crash-reports/
 CLAUDE.md
 IMPLEMENTATION_SUMMARY.md
 
+# Local tooling (graphify output, Claude Code project settings)
+graphify-out/
+.claude/
+.gitattributes
+
