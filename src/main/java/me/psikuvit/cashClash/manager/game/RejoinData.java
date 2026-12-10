@@ -29,7 +29,7 @@ import java.util.UUID;
  *                        phase starts and paid when they come back
  * @param leftRound       The round they left in mid-combat, or -1 if they left outside combat
  * @param leftAt          Where they were when they left
- * @param respawnAt       When the respawn timer they left with runs out (epoch millis), or 0 if
+ * @param respawnAt       When the respawn timer they left with runs out (on the session's {@code GameSession#now}), or 0 if
  *                        they weren't waiting on one
  */
 public record RejoinData(

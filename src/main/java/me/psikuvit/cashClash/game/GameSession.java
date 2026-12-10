@@ -42,6 +42,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.items.GuideBooks;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -49,7 +50,10 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -62,6 +66,9 @@ import java.util.UUID;
  * Represents a single Cash Clash game instance
  */
 public class GameSession {
+
+    // Re-sent every second, so it stays a little past the next one and reads as one steady title
+    private static final long PAUSE_TITLE_STAY_MS = 1500;
 
     private final UUID sessionId;
     private final int arenaNumber;
@@ -86,6 +93,9 @@ public class GameSession {
     private boolean actionsRestricted;
     private boolean damageDisabled;
     private boolean roundEnding;
+    private long pausedAtMs;
+    private long pausedTotalMs;
+    private BukkitTask pauseTitleTask;
 
     private Gamemode gamemode;
     private final GamemodeManager gamemodeManager;
@@ -237,7 +247,82 @@ public class GameSession {
      * unlock each other early.
      */
     public boolean isSequenceLocked() {
-        return sequenceLockCount > 0;
+        return sequenceLockCount > 0 || isPaused();
+    }
+
+    /**
+     * Whether an admin has paused the match ({@code /cc pause}): everyone is frozen with actions
+     * restricted, and every match timer stops - they count on {@link #now()} or wait through
+     * {@link #runTaskLater}.
+     */
+    public boolean isPaused() {
+        return pausedAtMs > 0;
+    }
+
+    /**
+     * Pauses the match: the pause title on everyone's screen until {@link #unpause()}.
+     *
+     * @return false if it's already paused, or not running
+     */
+    public boolean pause() {
+        if (isPaused() || getState() == GameState.WAITING || getState() == GameState.ENDING) return false;
+        pausedAtMs = System.currentTimeMillis();
+        Title.Times times = Title.Times.times(Duration.ZERO, Duration.ofMillis(PAUSE_TITLE_STAY_MS),
+                Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
+        pauseTitleTask = SchedulerUtils.runTaskTimer(() -> getOnlinePlayers()
+                .forEach(player -> Messages.sendTitle(player, "admin.paused-title", "admin.paused-subtitle", times)), 0L, 20L);
+        Messages.broadcast(getPlayers(), "admin.paused-broadcast");
+        Messages.debug("GAME", "Session " + sessionId + " paused");
+        return true;
+    }
+
+    /**
+     * @return false if it wasn't paused
+     */
+    public boolean unpause() {
+        if (!isPaused()) return false;
+        stopPause();
+        Messages.broadcast(getPlayers(), "admin.unpaused-broadcast");
+        return true;
+    }
+
+    private void stopPause() {
+        if (!isPaused()) return;
+        pausedTotalMs += System.currentTimeMillis() - pausedAtMs;
+        pausedAtMs = 0;
+        pauseTitleTask.cancel();
+        pauseTitleTask = null;
+        getOnlinePlayers().forEach(Player::clearTitle);
+        Messages.debug("GAME", "Session " + sessionId + " unpaused after " + pausedTotalMs + "ms paused in total");
+    }
+
+    /**
+     * The match clock: wall-clock millis minus all the time spent paused. Match timers measured
+     * in millis use this rather than {@link System#currentTimeMillis()} so a pause stops them.
+     */
+    public long now() {
+        long current = System.currentTimeMillis();
+        return current - pausedTotalMs - (isPaused() ? current - pausedAtMs : 0);
+    }
+
+    /**
+     * {@link SchedulerUtils#runTaskLater} whose delay doesn't count down while the match is paused.
+     */
+    public BukkitTask runTaskLater(Runnable task, long delayTicks) {
+        return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
+            private long left = delayTicks;
+
+            @Override
+            public void run() {
+                if (isPaused() || --left > 0) return;
+                cancel();
+                task.run();
+            }
+        }, 1L, 1L);
+    }
+
+    private List<Player> getOnlinePlayers() {
+        return players.keySet().stream().map(Bukkit::getPlayer).filter(player -> player != null && player.isOnline()).toList();
     }
 
     public void setSequenceLocked(boolean locked) {
@@ -261,7 +346,7 @@ public class GameSession {
      * updates) without freezing movement. Set by {@link SequenceManager#playRestricted}.
      */
     public boolean isActionsRestricted() {
-        return actionsRestricted;
+        return actionsRestricted || isPaused();
     }
 
     public void setActionsRestricted(boolean actionsRestricted) {
@@ -633,6 +718,7 @@ public class GameSession {
     }
 
     public void end() {
+        stopPause();
         stateMachine.transitionTo(GameState.ENDING);
 
         // Clear any pending rejoins for this session

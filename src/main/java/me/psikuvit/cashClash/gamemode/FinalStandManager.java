@@ -3,7 +3,6 @@ package me.psikuvit.cashClash.gamemode;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.util.Messages;
-import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import org.bukkit.Sound;
 import org.bukkit.scheduler.BukkitTask;
@@ -50,11 +49,11 @@ public class FinalStandManager {
             return;
         }
         active = true;
-        startMs = System.currentTimeMillis();
+        startMs = session.now();
         unlimited = false;
 
         long ticksDelay = Math.max(1, durationMs / 50);
-        task = SchedulerUtils.runTaskLater(this::activate, ticksDelay);
+        task = session.runTaskLater(this::activate, ticksDelay);
         Messages.debug("[FinalStandManager] Final stand timer started for " + durationMs + "ms in session " + session.getSessionId());
     }
 
@@ -69,7 +68,7 @@ public class FinalStandManager {
             return;
         }
         active = true;
-        startMs = System.currentTimeMillis();
+        startMs = session.now();
         unlimited = true;
         // Do not schedule a timer; final-stand remains until cancelled
         Messages.debug("[FinalStandManager] Final stand started (until-win mode) for session " + session.getSessionId());
@@ -121,7 +120,7 @@ public class FinalStandManager {
     public long getRemainingMs() {
         if (!active || startMs <= 0) return -1;
         if (unlimited) return -1;
-        long elapsed = System.currentTimeMillis() - startMs;
+        long elapsed = session.now() - startMs;
         long remaining = durationMs - elapsed;
         return Math.max(remaining, 0);
     }

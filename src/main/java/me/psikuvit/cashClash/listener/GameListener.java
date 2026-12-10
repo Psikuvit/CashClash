@@ -331,7 +331,7 @@ public class GameListener implements Listener {
      */
     private void handleTemporarySpectatorAndRespawn(Player player, GameSession session, Location spectatorLocation) {
         queueSpectatorTransition(player, spectatorLocation);
-        respawnManager.startRespawnTimer(player, respawnManager.recordDeath(player, session, spectatorLocation));
+        respawnManager.startRespawnTimer(player, session, respawnManager.recordDeath(player, session, spectatorLocation));
     }
 
     /**

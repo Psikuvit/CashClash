@@ -27,6 +27,7 @@ import me.psikuvit.cashClash.command.subcommands.PracticeCommand;
 import me.psikuvit.cashClash.command.subcommands.RankCommand;
 import me.psikuvit.cashClash.command.subcommands.ReloadCommand;
 import me.psikuvit.cashClash.command.subcommands.ResetStatsCommand;
+import me.psikuvit.cashClash.command.subcommands.PauseCommand;
 import me.psikuvit.cashClash.command.subcommands.SelectKitCommand;
 import me.psikuvit.cashClash.command.subcommands.SetLobbyCommand;
 import me.psikuvit.cashClash.command.subcommands.SetWaitingLobbyCommand;
@@ -87,6 +88,8 @@ public class CommandHandler extends Command {
         registerSubcommand(new StopCommand());
         registerSubcommand(new ForceStartCommand());
         registerSubcommand(new ForceNextRoundCommand());
+        registerSubcommand(new PauseCommand(true));
+        registerSubcommand(new PauseCommand(false));
         //registerSubcommand(new SuddenDeathCommand());
         registerSubcommand(new CTFCommand());
         registerSubcommand(new PTPCommand());
@@ -201,6 +204,7 @@ public class CommandHandler extends Command {
             Messages.send(sender, "command.help-pickmap");
             Messages.send(sender, "command.help-pickmythic");
             Messages.send(sender, "command.help-forcenextround");
+            Messages.send(sender, "command.help-pause");
             //sender.sendMessage(Messages.parse("<gray>/cc suddendeath</gray> <dark_gray>-</dark_gray> <yellow>Force sudden death for testing</yellow>"));
             Messages.send(sender, "command.help-selectkit");
             Messages.send(sender, "command.help-setlobby");

@@ -41,7 +41,7 @@ public class RespawnManager implements Shutdownable {
 
     private final ConfigManager configManager;
     private final GameManager gameManager;
-    // player -> when their respawn timer runs out (epoch millis)
+    // player -> when their respawn timer runs out (their session's GameSession#now)
     private final Map<UUID, Long> deadlines;
     private final Map<UUID, BukkitTask> respawnTasks;
     private final Map<UUID, BukkitTask> countdownTasks;
@@ -106,14 +106,14 @@ public class RespawnManager implements Shutdownable {
      * Starts a spectating player's respawn timer: the "respawning in" message, the countdown
      * title, and the respawn once it runs out.
      */
-    public void startRespawnTimer(Player player, int seconds) {
+    public void startRespawnTimer(Player player, GameSession session, int seconds) {
         UUID uuid = player.getUniqueId();
         cancel(uuid);
-        deadlines.put(uuid, System.currentTimeMillis() + seconds * 1000L);
+        deadlines.put(uuid, session.now() + seconds * 1000L);
 
         Messages.send(player, "listener.respawn-delay", "seconds", String.valueOf(seconds));
         track(countdownTasks, uuid, startCountdown(player, seconds));
-        track(respawnTasks, uuid, SchedulerUtils.runTaskLater(() -> respawn(uuid), seconds * 20L));
+        track(respawnTasks, uuid, session.runTaskLater(() -> respawn(uuid), Math.max(1L, seconds * 20L)));
     }
 
     private static void track(Map<UUID, BukkitTask> tasks, UUID uuid, BukkitTask task) {
@@ -121,7 +121,7 @@ public class RespawnManager implements Shutdownable {
     }
 
     /**
-     * When the player's running respawn timer ends (epoch millis), or 0 if they aren't waiting on one.
+     * When the player's running respawn timer ends (on their session's {@code GameSession#now}), or 0 if they aren't waiting on one.
      */
     public long getDeadline(UUID uuid) {
         return deadlines.getOrDefault(uuid, 0L);
@@ -169,7 +169,7 @@ public class RespawnManager implements Shutdownable {
 
         int seconds;
         if (waiting) {
-            long leftMs = data.respawnAt() - System.currentTimeMillis();
+            long leftMs = data.respawnAt() - session.now();
             if (leftMs <= 0) return false;
             seconds = (int) Math.ceil(leftMs / 1000.0);
         } else {
@@ -177,7 +177,7 @@ public class RespawnManager implements Shutdownable {
         }
 
         spectate(player, spot, leftAlive);
-        startRespawnTimer(player, seconds);
+        startRespawnTimer(player, session, seconds);
         return true;
     }
 
@@ -207,6 +207,7 @@ public class RespawnManager implements Shutdownable {
                     cancel();
                     return;
                 }
+                if (session.isPaused()) return;
                 String titleKey = remaining == 1 ? "listener.respawn-countdown-title-one" : "listener.respawn-countdown-title";
                 Messages.sendTitle(player, titleKey, null, times, "seconds", String.valueOf(remaining));
                 remaining--;

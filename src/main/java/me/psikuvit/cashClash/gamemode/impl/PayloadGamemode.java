@@ -166,6 +166,7 @@ public class PayloadGamemode extends Gamemode {
 
         int warningSeconds = config.getPhaseCountdownWarningSeconds();
         setupTask = SchedulerUtils.runTaskTimer(() -> {
+            if (session.isPaused()) return;
             setupRemaining--;
             if (setupRemaining <= 0) {
                 release();
@@ -306,7 +307,7 @@ public class PayloadGamemode extends Gamemode {
     private void startOvertime() {
         overtime = true;
         Messages.debug(DEBUG, "overtime started at distance " + String.format("%.2f", distance));
-        overtimeStartTick = Bukkit.getCurrentTick();
+        overtimeStartTick = ticks;
         overtimeRemaining = config.getPayloadOvertimeSeconds();
         Messages.broadcast(session.getPlayers(), "gamemode-payload.overtime-started");
         startSong();
@@ -350,6 +351,10 @@ public class PayloadGamemode extends Gamemode {
     // ========= THE PAYLOAD =========
 
     private void tick() {
+        if (session.isPaused()) {
+            if (cart != null && !cart.isEmpty()) cart.collide(onlinePlayers());
+            return;
+        }
         ticks++;
         if (cart == null || cart.isEmpty()) {
             if (ticks % 20 == 0) findCart();
@@ -508,7 +513,7 @@ public class PayloadGamemode extends Gamemode {
     private double overtimeTotalSeconds() {
         int interval = Math.max(1, config.getPayloadOvertimeSpeedupIntervalSeconds());
         double elapsedSeconds = Math.min(config.getPayloadOvertimeSpeedupCapSeconds(),
-                (Bukkit.getCurrentTick() - overtimeStartTick) / 20.0);
+                (ticks - overtimeStartTick) / 20.0);
         return Math.max(config.getPayloadOvertimeMinimumSeconds(),
                 config.getPayloadOvertimeSeconds() - Math.floor(elapsedSeconds / interval));
     }

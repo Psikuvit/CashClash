@@ -311,7 +311,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         int round = session.getCurrentRound();
         int seconds = CashClashPlugin.getInstance().getConfigManager().getPTPPresidentLeftSecondDeathSeconds();
-        presidentLeftTimers.put(uuid, SchedulerUtils.runTaskLater(() -> {
+        presidentLeftTimers.put(uuid, session.runTaskLater(() -> {
             presidentLeftTimers.remove(uuid);
             Player back = Bukkit.getPlayer(uuid);
             boolean returned = back != null && CashClashPlugin.getInstance().getGameManager().getPlayerSession(back) == session;
@@ -573,6 +573,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     }
     
     private void updateSelectionCountdown() {
+        if (session.isPaused()) return;
         if (selectionTimeRemaining > 0) {
             if (selectionTimeRemaining <= 3) {
                 SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 2.0f);

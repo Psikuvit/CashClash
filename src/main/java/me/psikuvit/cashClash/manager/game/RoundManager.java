@@ -288,6 +288,7 @@ public class RoundManager {
     private void startBuffSelectionTimer(int roundNumber) {
         int warningSeconds = CashClashPlugin.getInstance().getConfigManager().getPhaseCountdownWarningSeconds();
         phaseTask = SchedulerUtils.runTaskTimer(() -> {
+            if (session.isPaused()) return;
             timeRemaining--;
 
             if (timeRemaining <= warningSeconds && timeRemaining > 0) {
@@ -306,6 +307,7 @@ public class RoundManager {
     private void startShoppingTimer(Team teamRed, Team teamBlue) {
         int warningSeconds = CashClashPlugin.getInstance().getConfigManager().getPhaseCountdownWarningSeconds();
         phaseTask = SchedulerUtils.runTaskTimer(() -> {
+            if (session.isPaused()) return;
             if (teamRed.isTeamReady() && teamBlue.isTeamReady()) {
                 Messages.broadcast(session.getPlayers(), "round.both-teams-ready");
                 endShoppingPhase();
@@ -403,6 +405,7 @@ public class RoundManager {
 
         // Start countdown
         phaseTask = SchedulerUtils.runTaskTimer(() -> {
+            if (session.isPaused()) return;
             Gamemode gamemode = session.getGamemode();
             boolean finalStandActive = gamemode != null && (gamemode.isFinalStandActive() || gamemode.holdsRoundTimer());
             if (!finalStandActive) {

@@ -365,7 +365,7 @@ public class KillConfirmGamemode extends Gamemode {
 
     @Override
     public boolean isInCaptureArea(Player player) {
-        long now = System.currentTimeMillis();
+        long now = session.now();
         for (KCZone zone : activeZones) {
             if (!zone.isPendingActivation(now) && KCZoneValidator.isPlayerInZone(player, zone.getCenter())) return true;
         }
@@ -393,14 +393,14 @@ public class KillConfirmGamemode extends Gamemode {
     private void spawnConfirmZone(Location deathLoc, int killerTeam, String victimName, KCZone.ZoneKind kind) {
         if (deathLoc == null || deathLoc.getWorld() == null) return;
 
-        long now = System.currentTimeMillis();
+        long now = session.now();
         long activatesAt = now + ZONE_ACTIVATION_DELAY_MS;
         long lifespanMs = kind == KCZone.ZoneKind.NAMETAG ? ZONE_LIFESPAN_MS : BONUS_ZONE_LIFESPAN_MS;
         long expiresAt = activatesAt + lifespanMs;
 
         Location safeCenter = KCZoneValidator.findSafeCenter(deathLoc);
         KCZone zone = new KCZone(safeCenter.clone(), killerTeam, victimName, kind, activatesAt, expiresAt);
-        KCZoneUtils.spawnZoneEntities(zone);
+        KCZoneUtils.spawnZoneEntities(zone, now);
         activeZones.add(zone);
 
         if (kind != KCZone.ZoneKind.NAMETAG) {
@@ -431,7 +431,7 @@ public class KillConfirmGamemode extends Gamemode {
         if (activeZones.isEmpty()) return;
         if (session.isSequenceLocked() || session.isActionsRestricted()) return;
 
-        long now = System.currentTimeMillis();
+        long now = session.now();
         Iterator<KCZone> it = activeZones.iterator();
         while (it.hasNext()) {
             KCZone zone = it.next();

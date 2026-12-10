@@ -371,7 +371,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
      public void flagPickup(Player player, int enemyTeamNumber) {
          UUID playerUuid = player.getUniqueId();
-         long now = System.currentTimeMillis();
+         long now = session.now();
 
          FlagState flag = flagStates.get(TeamColor.fromTeamNumber(enemyTeamNumber));
          if (flag == null) return;
@@ -869,7 +869,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
      * scores once it has run the capture time.
      */
     private boolean progressCapture(Player player, int teamNumber) {
-        long now = System.currentTimeMillis();
+        long now = session.now();
         long startedAt = captureStartedAt.computeIfAbsent(player.getUniqueId(), k -> now);
         if (now - startedAt >= FLAG_CAPTURE_DURATION_MS) {
             captureStartedAt.remove(player.getUniqueId());
@@ -974,9 +974,9 @@ public class CaptureTheFlagGamemode extends Gamemode {
         if (flagReturnTasks.containsKey(color)) {
             return;
         }
-        flagReturnExpiry.put(color, System.currentTimeMillis() + FLAG_RETURN_MS);
+        flagReturnExpiry.put(color, session.now() + FLAG_RETURN_MS);
 
-        BukkitTask returnTask = SchedulerUtils.runTaskLater(() -> {
+        BukkitTask returnTask = session.runTaskLater(() -> {
             flagReturnTasks.remove(color);
             if (isAnyonePickingUp(color)) {
                 startOvertime(color);
@@ -1005,6 +1005,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
      * Check flag pickup progress for all online players
      */
     private void checkFlagPickupProgress() {
+        if (session.isPaused()) return;
         for (UUID playerUuid : session.getPlayers()) {
             Player player = Bukkit.getPlayer(playerUuid);
             boolean usingOverdrive = CashClashPlugin.getInstance().getCustomItemManager()
@@ -1042,7 +1043,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
             }
 
             if (nearestTeam != null) {
-                long now = System.currentTimeMillis();
+                long now = session.now();
                 Long prevTime = playerCircleTimestamps.get(playerUuid);
                 Integer prevTeam = playerNearestFlagTeam.get(playerUuid);
 
@@ -1074,7 +1075,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
      * scoring circle sees their scoring progress, in the colour of the flag they carry.
      */
     private void updateFlagBars() {
-        long now = System.currentTimeMillis();
+        long now = session.now();
         for (TeamColor color : TeamColor.values()) {
             Long expiry = flagReturnExpiry.get(color);
             if (expiry == null) {

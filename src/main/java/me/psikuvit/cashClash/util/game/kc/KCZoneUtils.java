@@ -69,8 +69,10 @@ public final class KCZoneUtils {
      * Spawn the platform + marker + timer entities for a zone and attach them to it, in the dim
      * "pending activation" look. Call {@link #activateZoneEntities} once the zone's activation
      * delay elapses to light them up.
+     *
+     * @param now the session's match clock ({@code GameSession#now})
      */
-    public static void spawnZoneEntities(KCZone zone) {
+    public static void spawnZoneEntities(KCZone zone, long now) {
         Location center = zone.getCenter();
         if (center == null || center.getWorld() == null) return;
 
@@ -99,7 +101,7 @@ public final class KCZoneUtils {
         zone.setPlatformDisplay(platform);
 
         Location iconLoc = flatCenter.clone().add(0, 1.2, 0);
-        long pendingSeconds = pendingSecondsRemaining(zone, System.currentTimeMillis());
+        long pendingSeconds = pendingSecondsRemaining(zone, now);
         zone.setIconDisplay(spawnNametag(iconLoc));
 
         if (zone.getKind() != KCZone.ZoneKind.NAMETAG) {
