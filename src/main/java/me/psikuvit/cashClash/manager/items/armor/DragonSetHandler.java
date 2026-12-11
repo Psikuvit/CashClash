@@ -518,9 +518,13 @@ public class DragonSetHandler extends ArmorSetHandler {
         Color purple = Color.fromRGB(140, 60, 220);
         Color black = Color.fromRGB(20, 0, 30);
 
+        double density = cfg.getDragonOutrageParticleDensity();
+        int spherePoints = (int) Math.round(40 * density);
+        int ringPoints = (int) Math.round(40 * density);
+        int columnPoints = (int) Math.round(15 * density);
         BukkitTask explosionTask = SchedulerUtils.runTaskTimer(() -> {
             // Expanding purple/black sphere
-            for (int i = 0; i < 40; i++) {
+            for (int i = 0; i < spherePoints; i++) {
                 double x = (Math.random() - 0.5) * 8;
                 double y = Math.random() * 5;
                 double z = (Math.random() - 0.5) * 8;
@@ -530,15 +534,15 @@ public class DragonSetHandler extends ArmorSetHandler {
             }
 
             // Ground shockwave ring
-            for (int i = 0; i < 40; i++) {
-                double angle = Math.PI * 2 * i / 40;
+            for (int i = 0; i < ringPoints; i++) {
+                double angle = Math.PI * 2 * i / ringPoints;
                 double x = Math.cos(angle) * 3.5;
                 double z = Math.sin(angle) * 3.5;
                 ParticleUtils.spawnDust(location.clone().add(x, 0.1, z), purple, 2.0f, 1);
             }
 
             // Vertical energy column
-            for (int i = 0; i < 15; i++) {
+            for (int i = 0; i < columnPoints; i++) {
                 double y = Math.random() * 4;
                 ParticleUtils.spawnDust(location.clone().add(0, y, 0), black, 2.5f, 1);
             }

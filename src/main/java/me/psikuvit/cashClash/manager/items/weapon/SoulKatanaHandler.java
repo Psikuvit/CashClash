@@ -182,7 +182,7 @@ public class SoulKatanaHandler extends WeaponItemHandler {
      */
     private void startSoulKatanaHealingMark(Player target) {
         Messages.send(target, "customitem.soul-katana-healing-reduced", "percent", String.valueOf(cfg.getSoulKatanaHealingReductionPercent()));
-        HealingMarkUtils.show(target, Color.fromRGB(0, 50, 255), Color.fromRGB(100, 200, 255),
+        HealingMarkUtils.show(target, Particle.SCULK_SOUL, cfg.getSoulKatanaHealingMarkSpread(),
                 Sound.BLOCK_SCULK_SENSOR_CLICKING, "customitem.soul-katana-healing-restored");
     }
 

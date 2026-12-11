@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
@@ -27,6 +28,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -53,6 +55,8 @@ public class WardenGlovesHandler extends MythicItemHandler {
             Keys.WARDEN_REACH_STACK_3,
     };
     private static final int PRIORITY_RISING_FURY_TIMER = 4;
+    // The shockwave's cone: an enemy is in it when its direction's dot with the player's is at least this (about 72 degrees each side)
+    private static final double CONE_DOT = 0.3;
 
     // Both-hands: off-hand item stashed while Warden Gloves is held in the main hand
     private final Map<UUID, ItemStack> wardenStashedOffhand;
@@ -106,18 +110,17 @@ public class WardenGlovesHandler extends MythicItemHandler {
         Location loc = player.getLocation();
         Vector direction = loc.getDirection().setY(0).normalize();
 
-        // Sonic boom visual effect
-        ParticleUtils.sonicBoom(loc.clone().add(direction.clone().multiply(2)).add(0, 1, 0));
+        int range = cfg.getWardenShockwaveRange();
+        sonicBoomWave(loc.clone().add(0, 1, 0), direction, range);
         SoundUtils.playAt(loc, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.0f, 1.0f);
 
-        int range = cfg.getWardenShockwaveRange();
         int hitCount = 0;
 
         // Damage and knockback enemies in cone
         for (LivingEntity target : AbilityTargets.enemiesNear(player, loc, range, 4, range)) {
             // Check if target is in front of player (cone check)
             Vector toTarget = target.getLocation().toVector().subtract(player.getLocation().toVector()).normalize();
-            if (direction.dot(toTarget) < 0.3) continue; // Not in cone (about 70 degree cone)
+            if (direction.dot(toTarget) < CONE_DOT) continue;
 
             double healthBefore = target.getHealth();
             shockwaveDamageActive.add(uuid);
@@ -137,6 +140,35 @@ public class WardenGlovesHandler extends MythicItemHandler {
 
         Messages.debug(player, "WARDEN_GLOVES: Shockwave hit " + hitCount + " enemies, damage: " + cfg.getWardenShockwaveDamage() + ", cooldown: " + cfg.getWardenShockwaveCooldown() + "s");
         Messages.send(player, "mythic.shockwave-activated");
+    }
+
+    /**
+     * Sonic booms over the whole area the shockwave hits - the arc of its cone at each distance,
+     * out to its range - travelling outward from the player. Many booms rather than one, so a
+     * client that drops some particles still shows the wave.
+     */
+    private void sonicBoomWave(Location origin, Vector direction, int range) {
+        double spacing = cfg.getWardenShockwaveVisualSpacing();
+        double speed = cfg.getWardenShockwaveVisualBlocksPerTick();
+        double halfAngle = Math.acos(CONE_DOT);
+        SchedulerUtils.runTaskTimer(new BukkitRunnable() {
+            private double drawn;
+
+            @Override
+            public void run() {
+                double reach = Math.min(range, drawn + speed);
+                for (double distance = drawn + spacing; distance <= reach + 1.0E-6; distance += spacing) {
+                    int points = Math.max(1, (int) Math.round(2 * halfAngle * distance / spacing));
+                    for (int i = 0; i <= points; i++) {
+                        double angle = -halfAngle + 2 * halfAngle * i / points;
+                        Vector ray = direction.clone().rotateAroundY(angle).multiply(distance);
+                        ParticleUtils.sonicBoom(origin.clone().add(ray));
+                    }
+                    drawn = distance;
+                }
+                if (reach >= range || drawn + spacing > range) cancel();
+            }
+        }, 0L, 1L);
     }
 
     // ==================== BOTH-HANDS OFF-HAND STASH ====================
@@ -245,6 +277,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
 
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.WARDEN_RISING_FURY, cfg.getWardenRisingFuryCooldown());
         Messages.send(player, "mythic.warden-rising-fury-activated");
+        ParticleUtils.spawn(Particle.TRIAL_OMEN, player.getLocation().add(0, 1, 0), cfg.getWardenRisingFuryActivationParticles(), 0.5, 0.5, 0.5, 0);
         SoundUtils.play(player, Sound.ENTITY_WARDEN_ROAR, 1.0f, 1.0f);
 
         resetRisingFuryTimeout(player);

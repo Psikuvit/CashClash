@@ -12,9 +12,9 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -153,7 +153,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
             }
 
             for (Location trailLoc : trail) {
-                ParticleUtils.spawnDust(trailLoc.clone().add(0, 0.2, 0), Color.RED, 1.0f, 3, 0.15, 0.05, 0.15);
+                ParticleUtils.spawn(Particle.LAVA, trailLoc.clone().add(0, 0.2, 0), 1, 0.15, 0.05, 0.15, 0);
             }
 
             for (Entity entity : p.getNearbyEntities(1.2, 1.0, 1.2)) {

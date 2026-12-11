@@ -6,7 +6,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -63,7 +63,7 @@ public class OverdriveHandler extends CustomItemHandler {
         SoundUtils.play(player, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.0f, 1.2f);
 
         // Purple engulf on activation + pulsing aura while active
-        ParticleUtils.spawnDust(player.getLocation().add(0, 1, 0), Color.fromRGB(150, 40, 220), 1.6f, 40, 0.6);
+        ParticleUtils.spawn(Particle.GLOW, player.getLocation().add(0, 1, 0), 40, 0.6);
 
         BukkitTask pulseTask = SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;
@@ -76,7 +76,7 @@ public class OverdriveHandler extends CustomItemHandler {
                 player.closeInventory();
 
                 if (tick++ % 5 == 0) {
-                    ParticleUtils.spawnDust(player.getLocation().add(0, 1, 0), Color.fromRGB(165, 70, 230), 1.2f, 12, 0.4);
+                    ParticleUtils.spawn(Particle.GLOW, player.getLocation().add(0, 1, 0), 12, 0.4);
                 }
             }
         }, 5L, 1L);

@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -14,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * The floating cluster of particles shown above a player whose healing is reduced, shared by
@@ -47,6 +49,22 @@ public class HealingMarkUtils {
      */
     public static void show(Player target, Color ringColor, Color wispColor,
                             @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
+        show(target, RING_RADIUS, at -> ParticleUtils.spawnDust(at, ringColor, 1.2f, 1, 0),
+                at -> ParticleUtils.spawnDust(at, wispColor, 1.0f, 2, 0), pulseSound, restoredMessageKey);
+    }
+
+    /**
+     * The same mark drawn with {@code particle} instead of coloured dust, its ring
+     * {@code spread} blocks from the middle.
+     */
+    public static void show(Player target, Particle particle, double spread,
+                            @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
+        show(target, spread, at -> ParticleUtils.spawn(particle, at, 1, 0, 0, 0, 0),
+                at -> ParticleUtils.spawn(particle, at, 1, 0, 0, 0, 0), pulseSound, restoredMessageKey);
+    }
+
+    private static void show(Player target, double ringRadius, Consumer<Location> ring, Consumer<Location> wisp,
+                             @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
         if (target == null || !target.isOnline()) return;
         UUID id = target.getUniqueId();
         if (ACTIVE_MARKS.containsKey(id)) return;
@@ -70,9 +88,9 @@ public class HealingMarkUtils {
                 long time = System.currentTimeMillis();
                 for (int i = 0; i < RING_POINTS; i++) {
                     double angle = (Math.PI * 2 / RING_POINTS * i) + (time % 1000) / 1000.0 * Math.PI * 2;
-                    double x = Math.cos(angle) * RING_RADIUS;
-                    double z = Math.sin(angle) * RING_RADIUS;
-                    ParticleUtils.spawnDust(center.clone().add(x, 0, z), ringColor, 1.2f, 1, 0);
+                    double x = Math.cos(angle) * ringRadius;
+                    double z = Math.sin(angle) * ringRadius;
+                    ring.accept(center.clone().add(x, 0, z));
                 }
 
                 if (pulseSound != null && ++soundTick >= SOUND_INTERVAL_TICKS) {
@@ -80,8 +98,8 @@ public class HealingMarkUtils {
                     SoundUtils.playAt(target.getLocation(), pulseSound, 0.8f, 0.6f);
                 }
 
-                ParticleUtils.spawnDust(center.clone().add((Math.random() - 0.5) * 0.4, -0.3, (Math.random() - 0.5) * 0.4),
-                        wispColor, 1.0f, 2, 0);
+                double wispSpread = ringRadius / RING_RADIUS * 0.4;
+                wisp.accept(center.clone().add((Math.random() - 0.5) * wispSpread, -0.3, (Math.random() - 0.5) * wispSpread));
             }
         }, 0L, 2L);
 

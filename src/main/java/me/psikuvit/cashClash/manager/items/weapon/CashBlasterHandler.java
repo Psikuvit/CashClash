@@ -21,6 +21,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
@@ -375,8 +376,8 @@ public class CashBlasterHandler extends WeaponItemHandler {
     }
 
     /**
-     * Trails a Cash Blaster arrow: light-green dust in normal mode, a rotating dark-green pair
-     * (plus white/yellow sparkle when spectral) in Profit Vortex mode. Self-cancelling.
+     * Trails a Cash Blaster arrow: happy villager particles in normal mode, a rotating pair of
+     * them (plus white/yellow sparkle when spectral) in Profit Vortex mode. Self-cancelling.
      */
     private void startCashBlasterTrail(AbstractArrow arrow, boolean vortex, boolean spectral) {
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
@@ -390,7 +391,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
                 }
                 Location center = arrow.getLocation();
                 if (!vortex) {
-                    ParticleUtils.spawnDust(center, Color.fromRGB(120, 255, 120), 1.1f, 2, 0);
+                    ParticleUtils.spawn(Particle.HAPPY_VILLAGER, center, 2, 0);
                     return;
                 }
                 double radius = 0.18;
@@ -398,8 +399,8 @@ public class CashBlasterHandler extends WeaponItemHandler {
                 double y1 = Math.sin(rotation) * radius;
                 double x2 = Math.cos(rotation + Math.PI) * radius;
                 double y2 = Math.sin(rotation + Math.PI) * radius;
-                ParticleUtils.spawnDust(center.clone().add(x1, y1, 0), Color.fromRGB(30, 170, 30), 1.2f, 1, 0);
-                ParticleUtils.spawnDust(center.clone().add(x2, y2, 0), Color.fromRGB(15, 110, 15), 1.2f, 1, 0);
+                ParticleUtils.spawn(Particle.HAPPY_VILLAGER, center.clone().add(x1, y1, 0), 1, 0);
+                ParticleUtils.spawn(Particle.HAPPY_VILLAGER, center.clone().add(x2, y2, 0), 1, 0);
                 if (spectral) {
                     ParticleUtils.spawnDust(center, Color.WHITE, 1.0f, 1, 0.05);
                     ParticleUtils.spawnDust(center, Color.fromRGB(255, 230, 70), 1.0f, 1, 0.08);

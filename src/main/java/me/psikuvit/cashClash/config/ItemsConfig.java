@@ -430,6 +430,14 @@ public class ItemsConfig {
         return config.getDouble("mythic-items.warden-gloves.shockwave.knockback-power", 2.5);
     }
 
+    public double getWardenShockwaveVisualSpacing() {
+        return Math.max(0.5, config.getDouble("mythic-items.warden-gloves.shockwave.visual-spacing", 2.0));
+    }
+
+    public double getWardenShockwaveVisualBlocksPerTick() {
+        return Math.max(0.1, config.getDouble("mythic-items.warden-gloves.shockwave.visual-blocks-per-tick", 2.0));
+    }
+
     // Warden Gloves - Rising Fury
     public int getWardenRisingFuryCooldown() {
         return config.getInt("mythic-items.warden-gloves.rising-fury.cooldown-seconds", 30);
@@ -449,6 +457,10 @@ public class ItemsConfig {
 
     public int getWardenRisingFuryHitsPerStack() {
         return config.getInt("mythic-items.warden-gloves.rising-fury.hits-per-stack", 3);
+    }
+
+    public int getWardenRisingFuryActivationParticles() {
+        return config.getInt("mythic-items.warden-gloves.rising-fury.activation-particles", 30);
     }
 
     // BlazeBite
@@ -842,6 +854,10 @@ public class ItemsConfig {
         return config.getDouble("custom-items.ice-fan.range", 3.5);
     }
 
+    public int getIceFanParticleWhitePercent() {
+        return Math.clamp(config.getInt("custom-items.ice-fan.particle-white-percent", 50), 0, 100);
+    }
+
     public double getIceFanParticleHeight() {
         return config.getDouble("custom-items.ice-fan.particle-height", 1.0);
     }
@@ -967,6 +983,10 @@ public class ItemsConfig {
 
     public int getSoulKatanaHealingReductionPercent() {
         return config.getInt("weapons.soul-katana.healing-reduction-percent", 30);
+    }
+
+    public double getSoulKatanaHealingMarkSpread() {
+        return Math.max(0, config.getDouble("weapons.soul-katana.healing-mark-spread", 0.35));
     }
 
     public int getSoulKatanaHealingReductionDurationSeconds() {
@@ -1142,6 +1162,10 @@ public class ItemsConfig {
 
     public int getDragonMaxScales() {
         return config.getInt("custom-armor.dragon.max-scales", 3);
+    }
+
+    public double getDragonOutrageParticleDensity() {
+        return Math.max(0, config.getDouble("custom-armor.dragon.outrage-particle-density", 1.0));
     }
 
     public int getDragonRushRange() {

@@ -136,10 +136,8 @@ public class IceFanHandler extends CustomItemHandler {
     }
 
     /**
-     * Pulses the blue freeze heart indicator every 5 ticks (matching BlazeBite Glacier's
-     * frostbite particle cadence) for the whole freeze duration, not just a one-off burst on the
-     * hit that caused it. The freeze is purely visual: it never sets vanilla freeze ticks, which
-     * slow the target down.
+     * Ends the target's freeze once it runs out. The freeze has no visual and never sets vanilla
+     * freeze ticks, which slow the target down - it only matters to BlazeBite's Glacier arrow.
      */
     private void pumpIceFanFreeze(LivingEntity target) {
         UUID uuid = target.getUniqueId();
@@ -150,12 +148,6 @@ public class IceFanHandler extends CustomItemHandler {
             iceFanFreezeExpiresAt.remove(uuid);
             BukkitTask task = iceFanFreezePumpTasks.remove(uuid);
             if (task != null) task.cancel();
-            return;
-        }
-
-        int ticksLeft = (int) ((expiresAt - now) / 50L);
-        if (ticksLeft % 5 == 0) {
-            ParticleUtils.blueFreezeHeart(target.getEyeLocation().add(0, 0.5, 0));
         }
     }
 
@@ -174,6 +166,7 @@ public class IceFanHandler extends CustomItemHandler {
         double start = Math.min(cfg.getIceFanParticleStartDistance(), range);
         int steps = Math.max(1, (int) Math.ceil((range - start) / PARTICLE_RING_SPACING));
         int density = cfg.getIceFanParticleDensity();
+        int whitePercent = cfg.getIceFanParticleWhitePercent();
 
         for (int i = 0; i <= steps; i++) {
             double distance = start + (range - start) * i / steps;
@@ -181,7 +174,7 @@ public class IceFanHandler extends CustomItemHandler {
                 if (!player.isOnline()) return;
                 for (double angle = -HALF_CIRCLE_HALF_ANGLE_DEGREES; angle <= HALF_CIRCLE_HALF_ANGLE_DEGREES; angle += ARC_STEP_DEGREES) {
                     Vector rotated = rotateAroundY(arcDirection, Math.toRadians(angle));
-                    ParticleUtils.iceFanBurst(origin.clone().add(rotated.multiply(distance)), density);
+                    ParticleUtils.iceFanBurst(origin.clone().add(rotated.multiply(distance)), density, whitePercent);
                 }
             }, i);
         }

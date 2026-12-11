@@ -63,6 +63,7 @@ import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
@@ -110,6 +111,7 @@ public class GameListener implements Listener {
 
     // Vanilla's most saturation a player can hold
     private static final float MAX_SATURATION = 20.0f;
+    private static final Color FROST_TRAIL = Color.fromRGB(77, 191, 255);
 
     private final Map<UUID, Location> pendingSpectatorTransition = new ConcurrentHashMap<>();
     private boolean stretchingEffect;
@@ -763,6 +765,7 @@ public class GameListener implements Listener {
     private void handleBloodwrenchShot(EntityShootBowEvent event) {
         if (event.getProjectile() instanceof AbstractArrow arrow) {
             PDCSetter.of(arrow).set(Keys.BLOODWRENCH_MODE, PersistentDataType.STRING, "active").apply();
+            ParticleUtils.trail(arrow, at -> ParticleUtils.spawnDust(at, Color.RED, 1.1f, 2, 0));
         }
     }
 
@@ -774,6 +777,11 @@ public class GameListener implements Listener {
         if (event.getProjectile() instanceof AbstractArrow arrow) {
             String mode = mythicManager.getHandler(BlazebiteHandler.class).nextShotMode(player);
             PDCSetter.of(arrow).set(Keys.BLAZEBITE_MODE, PersistentDataType.STRING, mode).apply();
+            if (BlazebiteHandler.VOLCANO_MODE.equals(mode)) {
+                ParticleUtils.trail(arrow, at -> ParticleUtils.spawn(Particle.SMALL_FLAME, at, 2, 0, 0, 0, 0));
+            } else {
+                ParticleUtils.trail(arrow, at -> ParticleUtils.spawnDust(at, FROST_TRAIL, 1.5f, 2, 0));
+            }
         }
     }
 
@@ -786,6 +794,7 @@ public class GameListener implements Listener {
 
         WindBowHandler windBow = mythicManager.getHandler(WindBowHandler.class);
         windBow.steadyLaunchSpeed(arrow, event.getForce());
+        ParticleUtils.trail(arrow, at -> ParticleUtils.spawnDust(at, Color.WHITE, 1.1f, 2, 0));
         if (windBow.releasesGust(event.getForce())) {
             PDCSetter.of(arrow).set(Keys.WIND_BOW_GUST_ARROW, PersistentDataType.BYTE, (byte) 1).apply();
         }

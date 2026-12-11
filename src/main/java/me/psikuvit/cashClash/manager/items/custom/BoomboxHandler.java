@@ -37,7 +37,7 @@ import java.util.Set;
 
 /**
  * Boombox: places a 12-second JUKEBOX that pulses 4 times (every 3s), drawing a
- * gray forming ring and granting same-team players within radius a temporary
+ * forming ring of notes and granting same-team players within radius a temporary
  * speed boost each pulse (flag carriers excluded in CTF).
  */
 public class BoomboxHandler extends CustomItemHandler {
@@ -47,7 +47,6 @@ public class BoomboxHandler extends CustomItemHandler {
     private static final double FLOATING_RING_RADIUS = 0.6;
     private static final int FLOATING_RING_POINTS = 20;
     private static final Color OUTSIDE_GAME_RING_COLOR = Color.fromRGB(20, 20, 20);
-    private static final Color PULSE_RING_COLOR = Color.fromRGB(150, 150, 150);
 
     private final Set<Location> activeBoomboxes;
     private final Map<Location, BukkitTask> floatingRingTasks;
@@ -148,8 +147,8 @@ public class BoomboxHandler extends CustomItemHandler {
     }
 
     /**
-     * Draws the gray speed-radius ring, forming point-by-point rather than appearing all at
-     * once (see ParticleUtils.formingRing).
+     * Draws the speed-radius ring in notes of every colour, forming point-by-point rather than
+     * appearing all at once (see ParticleUtils.formingNoteRing).
      */
     private void spawnBoomboxRing(Location center, double radius) {
         int ringPoints = 24;
@@ -158,7 +157,7 @@ public class BoomboxHandler extends CustomItemHandler {
             int formed = i + 1;
             int delay = Math.round(i * (float) formTicks / ringPoints);
             SchedulerUtils.runTaskLater(() ->
-                    ParticleUtils.formingRing(center, radius, ringPoints, formed, PULSE_RING_COLOR, 1.4f), delay);
+                    ParticleUtils.formingNoteRing(center, radius, ringPoints, formed), delay);
         }
     }
 

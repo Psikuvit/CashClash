@@ -18,6 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Bat;
 import org.bukkit.entity.Display;
@@ -268,13 +269,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
 
                     Location particleLocation = center.clone().add(x, height, z);
 
-                    ParticleUtils.spawnDust(
-                            particleLocation,
-                            Color.fromRGB(255, 220, 0),
-                            1.5f,
-                            2,
-                            0.05
-                    );
+                    ParticleUtils.spawn(Particle.WITCH, particleLocation, 2, 0.05);
                 }
 
                 ticks++;

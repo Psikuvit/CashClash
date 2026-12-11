@@ -8,10 +8,13 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -19,6 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
@@ -159,6 +163,23 @@ public final class ParticleUtils {
         double exact = count * density / (double) STANDARD_DENSITY;
         int whole = (int) exact;
         return ThreadLocalRandom.current().nextDouble() < exact - whole ? whole + 1 : whole;
+    }
+
+    /**
+     * Runs {@code spawn} at a projectile's position every tick until it lands or is gone - the
+     * trail that follows a mythic's arrow.
+     */
+    public static void trail(Projectile projectile, Consumer<Location> spawn) {
+        SchedulerUtils.runTaskTimer(new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!projectile.isValid() || projectile instanceof AbstractArrow arrow && (arrow.isOnGround() || arrow.isInBlock())) {
+                    cancel();
+                    return;
+                }
+                spawn.accept(projectile.getLocation());
+            }
+        }, 0L, 1L);
     }
 
     // ==================== CONVENIENCE METHODS ====================
@@ -484,26 +505,6 @@ public final class ParticleUtils {
     }
 
     /**
-     * Draws a small blue heart outline above a location - the "you're freezing" damage
-     * indicator used by Ice Fan's stacking freeze (mirrors the codebase's other custom
-     * parametric shapes, e.g. deathmaulerPermanentHeart, since vanilla's Particle.HEART can't
-     * be recolored). Drawn on two perpendicular planes (XY and ZY) so it reads as a heart from
-     * any horizontal viewing angle instead of only face-on.
-     */
-    public static void blueFreezeHeart(Location location) {
-        if (location == null || location.getWorld() == null) return;
-        Color blue = Color.fromRGB(80, 170, 255);
-        double scale = 0.045;
-        for (int i = 0; i < 20; i++) {
-            double t = (2 * Math.PI * i) / 20;
-            double hx = 16 * Math.pow(Math.sin(t), 3);
-            double hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-            spawnDust(location.clone().add(hx * scale, hy * scale, 0), blue, 1.3f, 1, 0);
-            spawnDust(location.clone().add(0, hy * scale, hx * scale), blue, 1.3f, 1, 0);
-        }
-    }
-
-    /**
      * Spawn volcano explosion effect (for BlazeBite Volcano).
      */
     public static void volcanoExplosion(Location location) {
@@ -693,10 +694,7 @@ public final class ParticleUtils {
      * Spawn fiery gravitational pull particles (Flamebringer).
      */
     public static void flamebringerPull(Location center, double radius) {
-        // Red, orange, yellow particles in a spiral
-        spawnDust(center, Color.fromRGB(255, 0, 0), 1.5f, 30, radius);
-        spawnDust(center, Color.fromRGB(255, 165, 0), 1.5f, 30, radius);
-        spawnDust(center, Color.fromRGB(255, 255, 0), 1.5f, 30, radius);
+        spawn(Particle.FLAME, center, 60, radius, radius / 2, radius, 0.02);
     }
 
     /**
@@ -759,6 +757,18 @@ public final class ParticleUtils {
     }
 
     /**
+     * {@link #formingRing} drawn in note particles, each point a different note colour.
+     */
+    public static void formingNoteRing(Location center, double radius, int totalPoints, int formedCount) {
+        if (center == null || center.getWorld() == null) return;
+        int clampedFormed = Math.clamp(formedCount, 0, totalPoints);
+        for (int i = 0; i < clampedFormed; i++) {
+            // A count-0 note takes its colour from offsetX: 0 to 1 walks the 25 note colours
+            spawn(Particle.NOTE, circlePoint(center, radius, ringAngle(i, totalPoints), 0), 0, (i * 7 % 25) / 24.0, 0, 0, 1);
+        }
+    }
+
+    /**
      * Draws only the first {@code formedCount} points of a figure-8 (Lemniscate of Gerono) on
      * the ground. Two simultaneous calls with {@code reverse=false}/{@code true} walk the
      * parameter from opposite ends so the cursors converge - used by Blooming Rose's sakura
@@ -798,15 +808,17 @@ public final class ParticleUtils {
     /**
      * Dark-blue, tightly-condensed burst particles - used by Ice Fan's right-click burst.
      */
-    public static void iceFanBurst(Location location, int count) {
-        spawnDust(location, Color.fromRGB(0, 0, 139), 1.6f, count, 0.2, 0.15, 0.2);
+    public static void iceFanBurst(Location location, int count, int whitePercent) {
+        int white = (int) Math.round(count * whitePercent / 100.0);
+        if (white > 0) spawnDust(location, Color.WHITE, 1.6f, white, 0.2, 0.15, 0.2);
+        if (count - white > 0) spawnDust(location, Color.fromRGB(0, 0, 139), 1.6f, count - white, 0.2, 0.15, 0.2);
     }
 
     /**
      * Draws a diamond/rhombus outline on the ground - used by Radiating Lotus to mark its
      * heal radius.
      */
-    public static void groundDiamond(Location center, double radius, Color color) {
+    public static void groundDiamond(Location center, double radius, Particle particle) {
         if (center == null || center.getWorld() == null) return;
         Location[] corners = {
                 center.clone().add(radius, 0, 0),
@@ -821,7 +833,7 @@ public final class ParticleUtils {
             Vector edgeVector = to.toVector().subtract(from.toVector());
             for (int i = 0; i <= pointsPerEdge; i++) {
                 Location point = from.clone().add(edgeVector.clone().multiply((double) i / pointsPerEdge));
-                spawnDust(point, color, 1.3f, 1, 0);
+                spawn(particle, point, 1, 0, 0, 0, 0);
             }
         }
     }

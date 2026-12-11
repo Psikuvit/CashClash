@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
@@ -75,8 +76,7 @@ public class ElectricEelHandler extends MythicItemHandler {
             manager.dealTrueDamage(target, cfg.getEelChainDamage(), attacker);
             chainCount++;
 
-            // Lightning spark effect
-            ParticleUtils.electricSpark(target.getLocation().add(0, 1, 0), 15, 0.3);
+            ParticleUtils.spawn(Particle.ENCHANTED_HIT, target.getLocation().add(0, 1, 0), 13, 0.5, 0.5, 0.5, 0);
         }
 
         Messages.debug(attacker, "ELECTRIC_EEL: Chained to " + chainCount + " enemies, radius: " + radius + ", damage: " + cfg.getEelChainDamage());
