@@ -836,6 +836,10 @@ public class ConfigManager {
         return config.getInt("gamemodes.protect-the-president.president-left-second-death-seconds", 25);
     }
 
+    public int getPTPGlowDelaySeconds() {
+        return config.getInt("gamemodes.protect-the-president.glow-delay-seconds", 15);
+    }
+
     public double getPTPHpHealAmount() {
         return config.getDouble("gamemodes.protect-the-president.hp-heal-amount", 4.0);
     }

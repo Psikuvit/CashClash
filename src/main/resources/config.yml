@@ -493,6 +493,8 @@ gamemodes:
     # A president who disconnects mid-combat takes a death, and a second one if they still
     # aren't back after this many seconds
     president-left-second-death-seconds: 25
+    # Seconds after a president spawns (combat start or a respawn) before they start glowing
+    glow-delay-seconds: 15
     # Most rounds in a row the same player can be their team's president (they can be it again
     # later, just not straight after)
     max-terms-in-a-row: 2

@@ -136,7 +136,6 @@ public class ProtectThePresidentGamemode extends Gamemode {
         teamKillCount.put(TeamColor.RED, 0);
         teamKillCount.put(TeamColor.BLUE, 0);
 
-        // Schedule president glowing after 15s
         for (int team = 1; team <= 2; team++) {
             Player presPlayer = getPresidentPlayerByTeam(team);
             if (presPlayer != null) {
@@ -404,20 +403,19 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
     private void schedulePresidentGlow(int team, Player player) {
         TeamColor color = TeamColor.fromTeamNumber(team);
-        // Cancel existing task for this team if any
         cancelTask(glowingTasks.remove(color));
 
-        // Schedule new task for 15s (300 ticks)
-        BukkitTask task = SchedulerUtils.runTaskLater(() -> {
+        int delaySeconds = CashClashPlugin.getInstance().getConfigManager().getPTPGlowDelaySeconds();
+        BukkitTask task = session.runTaskLater(() -> {
             if (player.isOnline()) {
                 PresidentialEffectsUtils.applyGlowEffect(player);
-                Messages.debug("[PTP] President glowing activated after 15s delay for: " + player.getName());
+                Messages.debug("[PTP] President glowing activated after " + delaySeconds + "s delay for: " + player.getName());
             }
             glowingTasks.remove(color);
-        }, 300L);
+        }, Math.max(1L, delaySeconds * 20L));
 
         glowingTasks.put(color, task);
-        Messages.debug("[PTP] Scheduled glowing for " + player.getName() + " in 15s");
+        Messages.debug("[PTP] Scheduled glowing for " + player.getName() + " in " + delaySeconds + "s");
     }
 
     @Override
