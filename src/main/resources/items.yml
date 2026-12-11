@@ -112,6 +112,15 @@ mythic-items:
       enemy-damage-per-second: 4.0  # dealt to each caught enemy on wall impact, per second traveled
       poison-duration-seconds: 3
       poison-level: 1
+    # The void: the spear's abilities (throwing and charging - melee still works) go on a
+    # cooldown, shown as the gray overlay over the spear
+    void:
+      throw-cooldown-seconds: 5     # A spear thrown into the void comes back, then can't be used for this long
+      charge-cooldown-seconds: 45   # Dying in the void during a charge, or this soon after one - starts on the respawn
+      charge-death-window-seconds: 3
+      # The charge-stopped sound plays with each, at these volumes (1.0 = as it plays when a charge stops)
+      throw-sound-volume: 0.8
+      charge-sound-volume: 1.2
 
   # BloodWrench Crossbow - no shot limit or modes. Hits landed on players count up: the
   # bubble-on-hit'th releases a blood bubble, the tornado-on-hit'th a blood tornado, then the

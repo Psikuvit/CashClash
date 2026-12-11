@@ -143,7 +143,8 @@ public class InteractListener implements Listener {
                 MythicItem mythic = PDCDetection.getMythic(trident.getItemStack());
 
                 if (mythic == MythicItem.GOBLIN_SPEAR) {
-                    if (mythicManager.getHandler(GoblinSpearHandler.class).isGoblinSpearCharging(player.getUniqueId())) {
+                    GoblinSpearHandler goblinSpear = mythicManager.getHandler(GoblinSpearHandler.class);
+                    if (goblinSpear.isGoblinSpearCharging(player.getUniqueId()) || goblinSpear.isVoidCooldown(player.getUniqueId())) {
                         event.setCancelled(true);
                         return;
                     }

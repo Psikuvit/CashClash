@@ -36,6 +36,7 @@ import org.joml.Vector3f;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -61,6 +62,9 @@ public class GoblinSpearHandler extends MythicItemHandler {
     private final Map<UUID, BukkitTask> chargeTasks;
     private final ChanceBag venomJavelinChance;
     private final Map<UUID, Trident> landingSpears; // Thrower -> their spear, while its thrown hit's damage is dealt
+    private final Map<UUID, Long> chargeEndedAt;
+    // Died in the void from a charge: the void cooldown starts on their respawn
+    private final Set<UUID> pendingVoidCooldowns;
 
     public GoblinSpearHandler(MythicItemManager manager) {
         super(manager);
@@ -68,6 +72,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
         this.chargeTasks = new ConcurrentHashMap<>();
         this.venomJavelinChance = new ChanceBag();
         this.landingSpears = new ConcurrentHashMap<>();
+        this.chargeEndedAt = new ConcurrentHashMap<>();
+        this.pendingVoidCooldowns = ConcurrentHashMap.newKeySet();
     }
 
     /**
@@ -115,8 +121,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
             }
         }
 
-        // Check cooldown
-        if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.GOBLIN_SPEAR_CHARGE)) {
+        if (isVoidCooldown(uuid) || cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.GOBLIN_SPEAR_CHARGE)) {
             manager.flashCooldown(player);
             return;
         }
@@ -215,6 +220,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         UUID uuid = player.getUniqueId();
         List<LivingEntity> caughtPlayers = goblinSpearCharging.remove(uuid);
         chargeTasks.remove(uuid);
+        chargeEndedAt.put(uuid, System.currentTimeMillis());
         TimerDisplayUtils.stopCountdownTimer(uuid, PRIORITY_CHARGE_TIMER);
 
         if (!hitWall) {
@@ -288,6 +294,63 @@ public class GoblinSpearHandler extends MythicItemHandler {
         SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, 1.0f, 1.0f);
     }
 
+    /**
+     * Whether the spear's abilities - throwing and charging - are on the void cooldown. Melee
+     * still works.
+     */
+    public boolean isVoidCooldown(UUID uuid) {
+        return cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.GOBLIN_SPEAR_VOID);
+    }
+
+    /**
+     * Run as a player dies, before {@link #cleanupPlayer} ends their charge: dying in the void
+     * during a charge, or within {@code charge-death-window-seconds} of one ending, puts the spear
+     * on the void charge cooldown from their respawn ({@link #onRespawn}).
+     */
+    public void recordDeath(Player player) {
+        UUID uuid = player.getUniqueId();
+        Long endedAt = chargeEndedAt.remove(uuid);
+        boolean charged = goblinSpearCharging.containsKey(uuid)
+                || endedAt != null && System.currentTimeMillis() - endedAt <= cfg.getGoblinVoidChargeDeathWindow() * 1000L;
+        EntityDamageEvent lastDamage = player.getLastDamageCause();
+        if (charged && lastDamage != null && lastDamage.getCause() == EntityDamageEvent.DamageCause.VOID) {
+            pendingVoidCooldowns.add(uuid);
+            Messages.debug(player, "GOBLIN_SPEAR: Died in the void from a charge - void cooldown on respawn");
+        }
+    }
+
+    /**
+     * As a player respawns: the void charge cooldown their death earned starts now, or a void
+     * cooldown still running gets its overlay back - the client drops it with the death.
+     */
+    public void onRespawn(Player player) {
+        UUID uuid = player.getUniqueId();
+        chargeEndedAt.remove(uuid);
+        if (pendingVoidCooldowns.remove(uuid)) {
+            startVoidCooldown(player, cfg.getGoblinVoidChargeCooldown(), cfg.getGoblinVoidChargeSoundVolume(),
+                    "mythic.goblin-spear-void-charge");
+            return;
+        }
+        long remainingMs = cooldownManager.getRemainingCooldownMs(uuid, CooldownManager.Keys.GOBLIN_SPEAR_VOID);
+        if (remainingMs > 0) player.setCooldown(Keys.GOBLIN_SPEAR_COOLDOWN_GROUP, (int) (remainingMs / 50L));
+    }
+
+    /**
+     * The buy phase clears every cooldown, a void cooldown still waiting on a respawn included.
+     */
+    public void resetVoidCooldown(UUID uuid) {
+        pendingVoidCooldowns.remove(uuid);
+        chargeEndedAt.remove(uuid);
+    }
+
+    private void startVoidCooldown(Player player, int seconds, float volume, String messageKey) {
+        cooldownManager.setCooldownSeconds(player.getUniqueId(), CooldownManager.Keys.GOBLIN_SPEAR_VOID, seconds);
+        player.setCooldown(Keys.GOBLIN_SPEAR_COOLDOWN_GROUP, seconds * 20);
+        SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, volume, 1.0f);
+        Messages.send(player, messageKey);
+        Messages.debug(player, "GOBLIN_SPEAR: Void cooldown " + seconds + "s");
+    }
+
     private static boolean isStuck(Player player) {
         if (player.isInWater() || player.isInLava()) return true;
         return player.getLocation().getBlock().getType() == Material.COBWEB
@@ -358,6 +421,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
         chargeTasks.clear();
         venomJavelinChance.clear();
         landingSpears.clear();
+        chargeEndedAt.clear();
+        pendingVoidCooldowns.clear();
     }
 
     @Override
@@ -538,7 +603,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
     /**
      * A spear thrown into the void comes straight back to its thrower - Loyalty only brings a
-     * trident back once it has hit something, so one that falls out of the world is lost.
+     * trident back once it has hit something, so one that falls out of the world is lost - on
+     * the void throw cooldown.
      */
     private void returnFromVoid(Trident trident) {
         ItemStack spear = trident.getItemStack();
@@ -546,6 +612,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
         if (trident.getShooter() instanceof Player thrower && thrower.isOnline()) {
             ItemUtils.returnItemToInventoryOrDrop(thrower, spear);
             SoundUtils.play(thrower, Sound.ITEM_TRIDENT_RETURN, 1.0f, 1.0f);
+            startVoidCooldown(thrower, cfg.getGoblinVoidThrowCooldown(), cfg.getGoblinVoidThrowSoundVolume(),
+                    "mythic.goblin-spear-void-throw");
         }
     }
 

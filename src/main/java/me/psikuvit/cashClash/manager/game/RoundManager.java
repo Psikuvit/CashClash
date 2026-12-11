@@ -168,6 +168,7 @@ public class RoundManager {
         plugin.getCooldownManager().clearAllCooldowns(p.getUniqueId());
         plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(ElectricEelHandler.class).resetCharges(p.getUniqueId());
+        plugin.getMythicItemManager().getHandler(GoblinSpearHandler.class).resetVoidCooldown(p.getUniqueId());
         for (NamespacedKey group : Keys.COOLDOWN_GROUPS) {
             p.setCooldown(group, 0);
         }

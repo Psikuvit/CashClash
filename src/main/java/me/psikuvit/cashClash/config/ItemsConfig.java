@@ -291,6 +291,26 @@ public class ItemsConfig {
         return config.getInt("mythic-items.goblin-spear.charge.cooldown-seconds", 30);
     }
 
+    public int getGoblinVoidThrowCooldown() {
+        return config.getInt("mythic-items.goblin-spear.void.throw-cooldown-seconds", 5);
+    }
+
+    public int getGoblinVoidChargeCooldown() {
+        return config.getInt("mythic-items.goblin-spear.void.charge-cooldown-seconds", 45);
+    }
+
+    public int getGoblinVoidChargeDeathWindow() {
+        return config.getInt("mythic-items.goblin-spear.void.charge-death-window-seconds", 3);
+    }
+
+    public float getGoblinVoidThrowSoundVolume() {
+        return (float) config.getDouble("mythic-items.goblin-spear.void.throw-sound-volume", 0.8);
+    }
+
+    public float getGoblinVoidChargeSoundVolume() {
+        return (float) config.getDouble("mythic-items.goblin-spear.void.charge-sound-volume", 1.2);
+    }
+
     public double getGoblinChargeSpeed() {
         return config.getDouble("mythic-items.goblin-spear.charge.speed", 1.5);
     }

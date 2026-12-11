@@ -195,6 +195,7 @@ public class GameListener implements Listener {
         // Clear bunny shoes sneak-toggle ready state on death
         armorManager.getHandler(BunnyShoesHandler.class).getBunnyToggleReady().remove(player.getUniqueId());
 
+        mythicManager.getHandler(GoblinSpearHandler.class).recordDeath(player);
         // Cleanup mythic state (like Goblin Spear charge)
         mythicManager.cleanup(player);
         mythicManager.getHandler(GoblinSpearHandler.class).restoreToOwner(player, session);
@@ -1126,7 +1127,9 @@ public class GameListener implements Listener {
         GameSession session = gameManager.getPlayerSession(player);
         if (session != null) {
             session.getGamemode().onPlayerSpawn(player);
-            mythicManager.getHandler(GoblinSpearHandler.class).restoreToOwner(player, session);
+            GoblinSpearHandler goblinSpear = mythicManager.getHandler(GoblinSpearHandler.class);
+            goblinSpear.restoreToOwner(player, session);
+            goblinSpear.onRespawn(player);
         }
     }
 

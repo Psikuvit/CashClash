@@ -576,6 +576,9 @@ messages:
      charge-stopped-early: "<red>Your charge was stopped early!</red>"
      # Action bar while a Goblin Spear charge runs, counting down to its end
      goblin-charge-timer: "<green>Charge: {seconds}s</green>"
+     # The Goblin Spear's void cooldowns: thrown into the void, and dying in the void from a charge
+     goblin-spear-void-throw: "<dark_green>The Goblin Spear doesn't like the void</dark_green>"
+     goblin-spear-void-charge: "<dark_green>The Goblin Spear really doesn't like the void!</dark_green>"
      blood-vortex-activated: "<dark_purple>Blood Vortex activated!</dark_purple>"
      shockwave-activated: "<dark_aqua>SHOCKWAVE!</dark_aqua>"
      warden-rising-fury-activated: "<dark_red><bold>RISING FURY ACTIVATED!</bold></dark_red>"

@@ -375,9 +375,11 @@ public class MythicItemManager {
             case ELECTRIC_EEL_SWORD ->
                     ItemUtils.setAttackStats(meta, Keys.MYTHIC_ELECTRIC_EEL_DAMAGE, Keys.MYTHIC_ELECTRIC_EEL_SPEED,
                             cfg.getMythicMeleeDamage("electric-eel", DIAMOND_SWORD_DAMAGE), ItemUtils.SWORD_ATTACK_SPEED);
-            case GOBLIN_SPEAR ->
-                    ItemUtils.setAttackStats(meta, Keys.MYTHIC_GOBLIN_SPEAR_DAMAGE, Keys.MYTHIC_GOBLIN_SPEAR_SPEED,
-                            cfg.getMythicMeleeDamage("goblin-spear", 9.0), 1.1);
+            case GOBLIN_SPEAR -> {
+                ItemUtils.setAttackStats(meta, Keys.MYTHIC_GOBLIN_SPEAR_DAMAGE, Keys.MYTHIC_GOBLIN_SPEAR_SPEED,
+                        cfg.getMythicMeleeDamage("goblin-spear", 9.0), 1.1);
+                ItemUtils.setCooldownGroup(meta, Keys.GOBLIN_SPEAR_COOLDOWN_GROUP);
+            }
             case WARDEN_GLOVES ->
                     ItemUtils.setAttackStats(meta, Keys.MYTHIC_WARDEN_GLOVES_DAMAGE, Keys.MYTHIC_WARDEN_GLOVES_SPEED,
                             cfg.getMythicMeleeDamage("warden-gloves", DIAMOND_SWORD_DAMAGE), ItemUtils.SWORD_ATTACK_SPEED);

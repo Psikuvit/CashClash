@@ -321,6 +321,7 @@ public class CooldownManager implements Shutdownable {
         public static final String ELECTRIC_EEL_CHAIN = "ELECTRIC_EEL_CHAIN";
         public static final String GOBLIN_SPEAR_THROW = "GOBLIN_SPEAR_THROW";
         public static final String GOBLIN_SPEAR_CHARGE = "GOBLIN_SPEAR_CHARGE";
+        public static final String GOBLIN_SPEAR_VOID = "GOBLIN_SPEAR_VOID";
         public static final String SANDSTORMER_RELOAD = "SANDSTORMER_RELOAD";
         public static final String WARDEN_SHOCKWAVE = "WARDEN_SHOCKWAVE";
         public static final String WARDEN_RISING_FURY = "WARDEN_RISING_FURY";
