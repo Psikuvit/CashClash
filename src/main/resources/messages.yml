@@ -1165,6 +1165,8 @@ messages:
     dragon-rush-invincibility: "<light_purple>🐉 Dragon Rush! You and your teammate are invincible for {seconds}s.</light_purple>"
     dragon-rush-invincibility-ended: "<gray>Dragon Rush invincibility ended.</gray>"
     dragon-outrage-activated: "<light_purple>🐉 Dragon Outrage activated! Slamming down...</light_purple>"
+    # A Dragon Outrage flight pulled away or stuck in a web, water or lava
+    dragon-outrage-stopped: "<dark_purple>Your Dragon Outrage was stopped!</dark_purple>"
     dragon-kill-buff: "<light_purple>🐉 Dragon power surges! Strength I (4s)</light_purple>"
     investor-reward: "<green>Investor's Set: your team earned +${reward}!</green>"
     investor-assist-reward: "<green>Investor's Set assist: your team earned +${reward}!</green>"

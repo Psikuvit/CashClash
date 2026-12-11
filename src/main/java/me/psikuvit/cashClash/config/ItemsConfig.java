@@ -1242,6 +1242,10 @@ public class ItemsConfig {
         return config.getDouble("custom-armor.flamebringer.pull-strength", 0.4);
     }
 
+    public int getFlamebringerPullFireSeconds() {
+        return config.getInt("custom-armor.flamebringer.pull-fire-seconds", 3);
+    }
+
     public int getFlamebringerKillsForPull() {
         return config.getInt("custom-armor.flamebringer.kills-for-pull", 2);
     }

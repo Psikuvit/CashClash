@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.manager.items.armor;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
+import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
 import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
@@ -265,13 +266,23 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         double pullStrength = cfg.getFlamebringerPullStrength();
         int durationTicks = (int) (cfg.getFlamebringerPullDuration() * 20);
         Location center = player.getLocation();
+        int fireTicks = cfg.getFlamebringerPullFireSeconds() * 20;
+        for (LivingEntity target : AbilityTargets.enemiesNear(player, center, radius, radius, radius)) {
+            target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+        }
 
+        GoblinSpearHandler goblinSpear = CashClashPlugin.getInstance().getMythicItemManager().getHandler(GoblinSpearHandler.class);
+        TectonicCapHandler tectonicCap = manager.getHandler(TectonicCapHandler.class);
+        DragonSetHandler dragon = manager.getHandler(DragonSetHandler.class);
         BukkitTask pullTask = SchedulerUtils.runTaskTimer(() -> {
             if (!player.isOnline()) return;
 
             ParticleUtils.flamebringerPull(center, radius);
 
             for (LivingEntity target : AbilityTargets.enemiesNear(player, center, radius, radius, radius)) {
+                goblinSpear.stopChargeEarly(target);
+                tectonicCap.interruptSlam(target);
+                dragon.cancelOutrage(target);
                 Vector direction = center.toVector().subtract(target.getLocation().toVector()).normalize();
                 target.setVelocity(direction.multiply(pullStrength));
             }

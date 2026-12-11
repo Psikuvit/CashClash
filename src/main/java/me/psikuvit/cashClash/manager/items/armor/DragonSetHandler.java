@@ -466,12 +466,33 @@ public class DragonSetHandler extends ArmorSetHandler {
                     cancel();
                     return;
                 }
+                if (isStuck(player)) {
+                    cancelOutrage(player);
+                    cancel();
+                    return;
+                }
                 if (++ticks > OUTRAGE_LIFTOFF_TICKS && player.isOnGround()) {
                     land(player);
                     cancel();
                 }
             }
         }, 1L, 1L);
+    }
+
+    /**
+     * Ends a Dragon Outrage flight without its storm: pulled by a Flamebringer pull or an Orb of
+     * Gravitation, or stuck in a web, water or lava. The scales stay spent.
+     */
+    public void cancelOutrage(LivingEntity entity) {
+        if (!(entity instanceof Player player) || !dragonOutrageActive.remove(player.getUniqueId())) return;
+        Messages.send(player, "armor.dragon-outrage-stopped");
+        SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, 1.0f, 1.0f);
+    }
+
+    private static boolean isStuck(Player player) {
+        if (player.isInWater() || player.isInLava()) return true;
+        return player.getLocation().getBlock().getType() == Material.COBWEB
+                || player.getEyeLocation().getBlock().getType() == Material.COBWEB;
     }
 
     /**

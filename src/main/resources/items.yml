@@ -342,6 +342,9 @@ custom-armor:
     pull-radius: 6
     pull-duration-seconds: 1.5
     pull-strength: 0.4
+    # Everyone the pull catches as it activates is set on fire for this long - once, not again
+    # while they're held in it
+    pull-fire-seconds: 3
     kills-for-pull: 2
     # Kill credit an assist charges toward the pull (a kill is 1); never past kills-for-pull
     assist-kill-credit: 0.5

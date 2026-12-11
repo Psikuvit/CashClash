@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -36,12 +37,22 @@ public class TectonicCapHandler extends ArmorSetHandler {
     private final Map<UUID, Long> tectonicCharge1Cooldown;
     private final Map<UUID, Long> tectonicCharge2Cooldown;
     private final Map<UUID, Long> nextFallWarningTick; // throttle for the falling warning aura
+    private final Map<UUID, Integer> pulledAtTick; // Player -> server tick a Flamebringer pull last moved them
 
     public TectonicCapHandler(CustomArmorManager manager) {
         super(manager);
         this.tectonicCharge1Cooldown = new ConcurrentHashMap<>();
         this.tectonicCharge2Cooldown = new ConcurrentHashMap<>();
         this.nextFallWarningTick = new ConcurrentHashMap<>();
+        this.pulledAtTick = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * A Flamebringer pull caught the player: the landing that ends it doesn't slam. Cleared once
+     * they're back on the ground without the pull still moving them.
+     */
+    public void interruptSlam(LivingEntity entity) {
+        if (entity instanceof Player player && hasTectonicCap(player)) pulledAtTick.put(player.getUniqueId(), Bukkit.getCurrentTick());
     }
 
     public boolean hasTectonicCap(Player player) {
@@ -80,6 +91,9 @@ public class TectonicCapHandler extends ArmorSetHandler {
      */
     public void handleFallWarning(Player player) {
         if (!hasTectonicCap(player)) return;
+        Integer pulledAt = pulledAtTick.get(player.getUniqueId());
+        // The pull re-marks every other tick, so a mark older than that means it has ended
+        if (player.isOnGround() && pulledAt != null && Bukkit.getCurrentTick() - pulledAt > 2) pulledAtTick.remove(player.getUniqueId());
         if (player.isOnGround() || player.isFlying()) return;
         if (player.getVelocity().getY() >= 0) return;
         if (player.getFallDistance() < cfg.getTectonicCapFallWarningMinDistance()) return;
@@ -111,6 +125,7 @@ public class TectonicCapHandler extends ArmorSetHandler {
         if (!hasTectonicCap(player)) return;
 
         UUID id = player.getUniqueId();
+        if (pulledAtTick.remove(id) != null) return;
         long now = System.currentTimeMillis();
 
         boolean charge1Ready = !tectonicCharge1Cooldown.containsKey(id) || tectonicCharge1Cooldown.get(id) <= now;
@@ -205,6 +220,7 @@ public class TectonicCapHandler extends ArmorSetHandler {
         tectonicCharge1Cooldown.clear();
         tectonicCharge2Cooldown.clear();
         nextFallWarningTick.clear();
+        pulledAtTick.clear();
     }
 
     @Override

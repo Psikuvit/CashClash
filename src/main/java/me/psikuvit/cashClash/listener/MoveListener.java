@@ -11,7 +11,9 @@ import me.psikuvit.cashClash.manager.items.custom.BouncePadHandler;
 import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
+import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -59,8 +61,8 @@ public class MoveListener implements Listener {
         GameSession session = gameManager.getPlayerSession(player);
         if (session == null) {
             weaponItemManager.getHandler(SoulKatanaHandler.class).handleSoulKatanaLand(player);
-            armorManager.getHandler(TectonicCapHandler.class).handleFallWarning(player);
             checkLandingOutsideGame(player);
+            armorManager.getHandler(TectonicCapHandler.class).handleFallWarning(player);
             checkBouncePads(player);
             return;
         }
@@ -119,6 +121,8 @@ public class MoveListener implements Listener {
         AttributeInstance safeFall = player.getAttribute(Attribute.SAFE_FALL_DISTANCE);
         double damage = fell == null ? 0 : fell - (safeFall != null ? safeFall.getValue() : 3.0);
         if (damage <= 0) return;
+        // A held Wind Bow takes the fall, as it does in a game (DamageListener#onFall), before anything slams
+        if (PDCDetection.getMythic(player.getInventory().getItemInMainHand()) == MythicItem.WIND_BOW) return;
 
         EntityDamageEvent landing = new EntityDamageEvent(player, EntityDamageEvent.DamageCause.FALL,
                 DamageSource.builder(DamageType.FALL).build(), damage);
