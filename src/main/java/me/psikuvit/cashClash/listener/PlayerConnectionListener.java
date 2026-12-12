@@ -68,6 +68,15 @@ public class PlayerConnectionListener implements Listener {
         playerDataManager.markJoined(player.getUniqueId(), System.currentTimeMillis());
         Messages.debug(player, "SYSTEM", "Player joined and data loaded");
 
+        // Still in a game with no rejoin kept: their quit never got handled (a kick or time-out
+        // can cut it short), so the game still holds their old, offline player. Leave it now -
+        // the inventory and spot they logged out with are what they'd have left with.
+        var staleSession = gameManager.getPlayerSession(player);
+        if (staleSession != null && !rejoinManager.hasPendingRejoin(player.getUniqueId())) {
+            Messages.debug(player, "REJOIN", "Joined still mapped to session " + staleSession.getSessionId() + " - leaving it first");
+            rejoinManager.leaveGame(player, staleSession, true);
+        }
+
         // Check for pending rejoin
         if (rejoinManager.hasPendingRejoin(player.getUniqueId())) {
             RejoinData rejoinData = rejoinManager.getRejoinData(player.getUniqueId());
@@ -124,6 +133,15 @@ public class PlayerConnectionListener implements Listener {
         // No quit broadcast at all.
         event.quitMessage(null);
 
+        // First, so a kick or time-out whose dead connection trips up any of the cleanup below
+        // still leaves the game properly and keeps the player's spot for a rejoin
+        var session = gameManager.getPlayerSession(player);
+        if (session != null) {
+            Messages.debug(player, "GAME", "Player quit while in session " + session.getSessionId());
+            boolean kept = rejoinManager.leaveGame(player, session, true);
+            Messages.debug(player, "REJOIN", kept ? "Rejoin data saved for player" : "Player removed from session (rejoin not applicable)");
+        }
+
         // Accumulate playtime and persist player data
         playerDataManager.markLeft(player.getUniqueId(), System.currentTimeMillis());
 
@@ -142,13 +160,5 @@ public class PlayerConnectionListener implements Listener {
 
         // Reset tab list
         tabListManager.resetPlayer(player);
-
-        // Check if player is in a game session
-        var session = gameManager.getPlayerSession(player);
-        if (session != null) {
-            Messages.debug(player, "GAME", "Player quit while in session " + session.getSessionId());
-            boolean kept = rejoinManager.leaveGame(player, session, true);
-            Messages.debug(player, "REJOIN", kept ? "Rejoin data saved for player" : "Player removed from session (rejoin not applicable)");
-        }
     }
 }
