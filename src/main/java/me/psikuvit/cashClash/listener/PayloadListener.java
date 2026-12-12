@@ -22,6 +22,8 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -73,6 +75,42 @@ public class PayloadListener implements Listener {
         ItemStack refill = item.clone();
         refill.setAmount(item.getMaxStackSize());
         SchedulerUtils.runTask(() -> player.getInventory().setItem(hand, refill));
+    }
+
+    /**
+     * Water placed with the respawning water bucket in a template is saved as a source that
+     * comes back every round. The bucket stays full.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRespawningWaterPlace(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        ItemStack bucket = player.getInventory().getItem(event.getHand());
+        if (!bucket.hasItemMeta() || !bucket.getItemMeta().getPersistentDataContainer().has(Keys.RESPAWNING_WATER)) return;
+
+        TemplateWorld tpl = templateFor(event.getBlock().getWorld());
+        if (tpl == null) {
+            event.setCancelled(true);
+            Messages.send(player, "template.respawning-water-outside-template");
+            return;
+        }
+
+        tpl.addRespawningWater(blockVector(event.getBlock()));
+        saveSoon(tpl.getId());
+        event.setItemStack(bucket.clone());
+        Messages.send(player, "template.respawning-water-added", "template_id", tpl.getId(),
+                "count", String.valueOf(tpl.getRespawningWater().size()));
+    }
+
+    /**
+     * Scooping up a respawning water source in its template takes it off the template.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRespawningWaterScoop(PlayerBucketFillEvent event) {
+        TemplateWorld tpl = templateFor(event.getBlockClicked().getWorld());
+        if (tpl == null || !tpl.removeRespawningWater(blockVector(event.getBlockClicked()))) return;
+        saveSoon(tpl.getId());
+        Messages.send(event.getPlayer(), "template.respawning-water-removed", "template_id", tpl.getId(),
+                "count", String.valueOf(tpl.getRespawningWater().size()));
     }
 
     /**

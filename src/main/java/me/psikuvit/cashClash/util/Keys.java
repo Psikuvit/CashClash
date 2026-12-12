@@ -252,6 +252,12 @@ public class Keys {
     public static final NamespacedKey PAYLOAD_BARRIER;
 
     /**
+     * On the water bucket {@code /cc template set <id> respawning water source} hands out: water
+     * placed with it in a template is a source that comes back every round.
+     */
+    public static final NamespacedKey RESPAWNING_WATER;
+
+    /**
      * Marks a projectile already stopped by a game's payload, so it isn't stopped twice.
      */
     public static final NamespacedKey PAYLOAD_HIT;
@@ -322,6 +328,7 @@ public class Keys {
         PAYLOAD_PART = new NamespacedKey(CashClashPlugin.getInstance(), "payload_part");
         PAYLOAD_GUIDE = new NamespacedKey(CashClashPlugin.getInstance(), "payload_guide");
         PAYLOAD_BARRIER = new NamespacedKey(CashClashPlugin.getInstance(), "payload_barrier");
+        RESPAWNING_WATER = new NamespacedKey(CashClashPlugin.getInstance(), "respawning_water");
         PAYLOAD_HIT = new NamespacedKey(CashClashPlugin.getInstance(), "payload_hit");
         PAYLOAD_SIDE_SCALES = new NamespacedKey(CashClashPlugin.getInstance(), "payload_side_scales");
     }

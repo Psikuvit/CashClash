@@ -46,12 +46,16 @@ import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BlockVector;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -689,6 +693,21 @@ public class GameSession {
     private void resetRoundState() {
         customArmorManager.resetRoundTracking();
         BlockListener.cleanupRound(sessionId);
+        restoreRespawningWater();
+    }
+
+    /**
+     * Puts back every respawning water source (see {@code /cc template set <id> respawning
+     * water source}) drained during the last round, as a source vanilla water flows from.
+     */
+    private void restoreRespawningWater() {
+        TemplateWorld template = getArenaTemplate();
+        if (template == null || gameWorld == null) return;
+        for (BlockVector pos : template.getRespawningWater()) {
+            Block block = gameWorld.getBlockAt(pos.getBlockX(), pos.getBlockY(), pos.getBlockZ());
+            if (block.getType() == Material.WATER && block.getBlockData() instanceof Levelled water && water.getLevel() == 0) continue;
+            block.setType(Material.WATER);
+        }
     }
 
     /**

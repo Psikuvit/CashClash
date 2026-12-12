@@ -6,14 +6,19 @@ import me.psikuvit.cashClash.arena.BlockRegion;
 import me.psikuvit.cashClash.arena.SpawnLine;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.command.AbstractArgCommand;
+import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -117,7 +122,7 @@ public class TemplateCommand extends AbstractArgCommand {
                 case "register" ->
                         out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
                 case "set" -> {
-                    for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "spawnareanoblock", "payloadspawn", "neutraltag"))
+                    for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "spawnareanoblock", "respawning", "payloadspawn", "neutraltag"))
                         if (t.startsWith(last)) out.add(t);
                 }
                 case "remove" -> {
@@ -163,6 +168,9 @@ public class TemplateCommand extends AbstractArgCommand {
                 }
                 case "spawnareanoblock" -> {
                     if ("corner".startsWith(last)) out.add("corner");
+                }
+                case "respawning" -> {
+                    if ("water".startsWith(last)) out.add("water");
                 }
             }
             return out;
@@ -632,6 +640,16 @@ public class TemplateCommand extends AbstractArgCommand {
             }
             case "spawnline" -> {
                 if (!setSpawnLineEnd(player, tpl, args)) return;
+            }
+            case "respawning" -> {
+                ItemStack bucket = new ItemStack(Material.WATER_BUCKET);
+                ItemMeta meta = bucket.getItemMeta();
+                meta.displayName(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage("template.respawning-water-item")));
+                meta.getPersistentDataContainer().set(Keys.RESPAWNING_WATER, PersistentDataType.BYTE, (byte) 1);
+                bucket.setItemMeta(meta);
+                player.getInventory().addItem(bucket);
+                Messages.send(player, "template.respawning-water-given", "template_id", templateId);
+                return;
             }
             case "spawnareanoblock" -> {
                 int corner = args.length < 6 || !args[3].equalsIgnoreCase("corner") ? 0 : parseIndex(args[4], 4);

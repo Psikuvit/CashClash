@@ -153,6 +153,15 @@ public class ArenaManager {
                 }
             }
 
+            for (String pos : cfg.getStringList("respawning-water")) {
+                String[] xyz = pos.split(",");
+                if (xyz.length != 3) continue;
+                try {
+                    tpl.addRespawningWater(new BlockVector(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+
             var neutralTagsSection = cfg.getConfigurationSection("kc.neutral_tags");
             if (neutralTagsSection != null) {
                 for (String key : neutralTagsSection.getKeys(false)) {
@@ -271,6 +280,9 @@ public class ArenaManager {
                 index++;
             }
         }
+
+        cfg.set("respawning-water", tpl.getRespawningWater().stream()
+                .map(pos -> pos.getBlockX() + "," + pos.getBlockY() + "," + pos.getBlockZ()).toList());
 
         List<Location> neutralTags = tpl.getNeutralTags();
         for (int i = 0; i < neutralTags.size(); i++) {

@@ -5,13 +5,16 @@ import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.util.BlockVector;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -58,6 +61,7 @@ public class TemplateWorld {
     // Each team's two spawn lines, which bound its spawn zone
     private final Map<TeamColor, SpawnLine[]> spawnLines;
     private final Map<TeamColor, Location[]> noBlockAreas;
+    private final Set<BlockVector> respawningWater;
 
     // A payload map plays Payload and nothing else
     public static final int PAYLOAD_CHECKPOINTS = 4;
@@ -86,6 +90,7 @@ public class TemplateWorld {
         this.spawnRoomDoors = new EnumMap<>(TeamColor.class);
         this.spawnLines = new EnumMap<>(TeamColor.class);
         this.noBlockAreas = new EnumMap<>(TeamColor.class);
+        this.respawningWater = new LinkedHashSet<>();
         this.payloadCheckpoints = new HashMap<>();
         this.payloadSpawns = new EnumMap<>(TeamColor.class);
         this.payloadMiniShops = new EnumMap<>(TeamColor.class);
@@ -362,6 +367,21 @@ public class TemplateWorld {
 
     public void setNoBlockCorner(TeamColor team, int corner, Location loc) {
         noBlockAreas.computeIfAbsent(team, t -> new Location[4])[corner - 1] = loc;
+    }
+
+    /**
+     * Water sources placed with the respawning water bucket: each comes back every round.
+     */
+    public Set<BlockVector> getRespawningWater() {
+        return Set.copyOf(respawningWater);
+    }
+
+    public void addRespawningWater(BlockVector pos) {
+        respawningWater.add(pos);
+    }
+
+    public boolean removeRespawningWater(BlockVector pos) {
+        return respawningWater.remove(pos);
     }
 
     /**
