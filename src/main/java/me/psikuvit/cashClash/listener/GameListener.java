@@ -157,6 +157,7 @@ public class GameListener implements Listener {
         if (message == null) return;
 
         event.deathMessage(null);
+        if (gameManager.getPlayerSession(event.getPlayer()) == null) return;
         event.getPlayer().getWorld().getPlayers().forEach(viewer -> viewer.sendMessage(message));
     }
 
