@@ -1202,6 +1202,8 @@ messages:
     invis-activated: "<green>Invisibility activated! Right-click to deactivate.</green>"
     invis-cost-per-second: "<yellow>Losing {cost} coins per second...</yellow>"
     invis-out-of-coins: "<red>Out of coins! Invisibility ended.</red>"
+    invis-max-time: "<red>You were invisible for the max amount of time!</red>"
+    invis-no-armor: "<red>You can't put on armor while invisible!</red>"
     invis-deactivated: "<yellow>Invisibility deactivated.</yellow>"
     invis-disabled-shopping: "<red>Invisibility disabled at start of shopping phase!</red>"
     invis-lost-capture-area: "<red>Invisibility lost - you walked into a capture area!</red>"

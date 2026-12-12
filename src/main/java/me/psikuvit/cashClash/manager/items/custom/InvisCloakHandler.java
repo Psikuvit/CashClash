@@ -77,12 +77,14 @@ public class InvisCloakHandler extends CustomItemHandler {
 
             Messages.send(player, "customitem.invis-activated");
             int costPerSecond = cfg.getInvisCloakCostPerSecond();
+            long maxInvisibleTicks = cfg.getInvisCloakMaxInvisibleSeconds() * 20L;
             Messages.send(player, "customitem.invis-cost-per-second", "cost", String.valueOf(costPerSecond));
             SoundUtils.play(player, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.0f, 1.0f);
             playInvisToggleEffect(player);
 
             BukkitTask drainTask = SchedulerUtils.runTaskTimer(new BukkitRunnable() {
                 private long ticks;
+                private long invisibleTicks;
 
                 @Override
                 public void run() {
@@ -91,6 +93,13 @@ public class InvisCloakHandler extends CustomItemHandler {
                     if (isInCaptureArea(player)) {
                         toggleInvisCloak(player, false);
                         Messages.send(player, "customitem.invis-lost-capture-area");
+                        return;
+                    }
+
+                    invisibleTicks += ZONE_CHECK_TICKS;
+                    if (invisibleTicks >= maxInvisibleTicks) {
+                        toggleInvisCloak(player, false);
+                        Messages.send(player, "customitem.invis-max-time");
                         return;
                     }
 

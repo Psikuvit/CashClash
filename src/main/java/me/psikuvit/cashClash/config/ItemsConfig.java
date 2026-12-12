@@ -745,6 +745,10 @@ public class ItemsConfig {
         return config.getInt("custom-items.invis-cloak.cooldown-seconds", 15);
     }
 
+    public int getInvisCloakMaxInvisibleSeconds() {
+        return config.getInt("custom-items.invis-cloak.max-invisible-seconds", 30);
+    }
+
     // Cash Blaster
     public int getCashBlasterVortexCooldown() {
         return config.getInt("weapons.cash-blaster.vortex-cooldown-seconds", 10);

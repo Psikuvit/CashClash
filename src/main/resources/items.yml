@@ -521,6 +521,8 @@ custom-items:
   invis-cloak:
     cost-per-second: 100
     cooldown-seconds: 15
+    # Longest one go of invisibility lasts before the cloak switches itself off
+    max-invisible-seconds: 30
 
   # Respawn Anchor
   respawn-anchor:

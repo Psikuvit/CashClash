@@ -63,6 +63,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -265,6 +266,58 @@ public class InteractListener implements Listener {
         if (event.getWhoClicked() instanceof Player player && inventoryLocked(player)) {
             event.setCancelled(true);
         }
+    }
+
+    // ==================== INVIS CLOAK ARMOR LOCK ====================
+
+    private boolean isInvisible(Player player) {
+        return customItemManager.getHandler(InvisCloakHandler.class).isInvisActive(player.getUniqueId());
+    }
+
+    private static boolean isArmor(ItemStack item) {
+        if (item == null || item.getType().isAir()) return false;
+        EquipmentSlot slot = item.getType().getEquipmentSlot();
+        return slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
+    }
+
+    /**
+     * No putting armor on while the Invis Cloak is on - it would float in the air where the
+     * player is. Covers clicking into an armor slot (and the number keys) and shift-clicking a
+     * piece on.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInvisArmorClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || !isInvisible(player)) return;
+        boolean intoArmorSlot = event.getSlotType() == InventoryType.SlotType.ARMOR;
+        boolean shiftEquip = event.isShiftClick() && isArmor(event.getCurrentItem());
+        if (!intoArmorSlot && !shiftEquip) return;
+
+        event.setCancelled(true);
+        Messages.send(player, "customitem.invis-no-armor");
+    }
+
+    /**
+     * @see #onInvisArmorClick
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInvisArmorDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || !isInvisible(player)) return;
+        if (event.getRawSlots().stream().noneMatch(raw -> event.getView().getSlotType(raw) == InventoryType.SlotType.ARMOR)) return;
+
+        event.setCancelled(true);
+        Messages.send(player, "customitem.invis-no-armor");
+    }
+
+    /**
+     * @see #onInvisArmorClick - right-clicking with a piece in hand.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInvisArmorRightClick(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (!isArmor(event.getItem()) || !isInvisible(event.getPlayer())) return;
+
+        event.setUseItemInHand(Event.Result.DENY);
+        Messages.send(event.getPlayer(), "customitem.invis-no-armor");
     }
 
     /**
