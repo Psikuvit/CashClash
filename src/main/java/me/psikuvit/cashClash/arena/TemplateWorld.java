@@ -57,6 +57,7 @@ public class TemplateWorld {
 
     // Each team's two spawn lines, which bound its spawn zone
     private final Map<TeamColor, SpawnLine[]> spawnLines;
+    private final Map<TeamColor, Location[]> noBlockAreas;
 
     // A payload map plays Payload and nothing else
     public static final int PAYLOAD_CHECKPOINTS = 4;
@@ -84,6 +85,7 @@ public class TemplateWorld {
         this.spawnRooms = new EnumMap<>(TeamColor.class);
         this.spawnRoomDoors = new EnumMap<>(TeamColor.class);
         this.spawnLines = new EnumMap<>(TeamColor.class);
+        this.noBlockAreas = new EnumMap<>(TeamColor.class);
         this.payloadCheckpoints = new HashMap<>();
         this.payloadSpawns = new EnumMap<>(TeamColor.class);
         this.payloadMiniShops = new EnumMap<>(TeamColor.class);
@@ -347,6 +349,31 @@ public class TemplateWorld {
 
     public void clearSpawnLines(TeamColor team) {
         spawnLines.remove(team);
+    }
+
+    /**
+     * @param corner 1 to 4
+     * @return that corner of the team's no-block spawn area, or null if it isn't set
+     */
+    public Location getNoBlockCorner(TeamColor team, int corner) {
+        Location[] corners = noBlockAreas.get(team);
+        return corners == null ? null : LocationUtils.clone(corners[corner - 1]);
+    }
+
+    public void setNoBlockCorner(TeamColor team, int corner, Location loc) {
+        noBlockAreas.computeIfAbsent(team, t -> new Location[4])[corner - 1] = loc;
+    }
+
+    /**
+     * @return the four corners of the team's no-block spawn area, or null until all four are set
+     */
+    public Location[] getNoBlockArea(TeamColor team) {
+        Location[] corners = new Location[4];
+        for (int i = 0; i < 4; i++) {
+            corners[i] = getNoBlockCorner(team, i + 1);
+            if (corners[i] == null) return null;
+        }
+        return corners;
     }
 
     /**

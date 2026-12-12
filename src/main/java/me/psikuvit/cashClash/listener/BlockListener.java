@@ -3,16 +3,23 @@ package me.psikuvit.cashClash.listener;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
 import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
+import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.game.GameManager;
+import me.psikuvit.cashClash.manager.items.custom.BloomingRoseHandler;
+import me.psikuvit.cashClash.manager.items.custom.BoomboxHandler;
+import me.psikuvit.cashClash.manager.items.custom.BouncePadHandler;
+import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.lobby.PracticeRangeManager;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.SpawnZoneUtils;
 import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -20,6 +27,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
@@ -74,13 +82,15 @@ public class BlockListener implements Listener {
     private final GameManager gameManager;
     private final ItemsConfig itemsConfig;
     private final PracticeRangeManager practiceRangeManager;
+    private final CustomItemManager customItemManager;
 
     public BlockListener(ConfigManager configManager, GameManager gameManager, ItemsConfig itemsConfig,
-                         PracticeRangeManager practiceRangeManager) {
+                         PracticeRangeManager practiceRangeManager, CustomItemManager customItemManager) {
         this.configManager = configManager;
         this.gameManager = gameManager;
         this.itemsConfig = itemsConfig;
         this.practiceRangeManager = practiceRangeManager;
+        this.customItemManager = customItemManager;
     }
 
     /**
@@ -461,6 +471,81 @@ public class BlockListener implements Listener {
             drainGroup(placement, "source cleared by the payload");
         } else {
             fluidCells.remove(loc);
+        }
+    }
+
+    /**
+     * A player respawning clears their team's no-block spawn area of everything players placed
+     * in it, whoever placed it: blocks, webs, leaves, fluids, Bounce Pads, Speedboxes and Blooming
+     * Rose trees. The map's own blocks stay.
+     */
+    @EventHandler
+    public void onSpawnClearNoBlockArea(PlayerBackToGameEvent event) {
+        Player player = event.getPlayer();
+        GameSession session = gameManager.getPlayerSession(player);
+        Team team = session == null ? null : session.getPlayerTeam(player);
+        if (team == null || session.getArenaTemplate() == null || session.getGameWorld() == null) return;
+
+        Location[] corners = session.getArenaTemplate().getNoBlockArea(TeamColor.fromTeamNumber(team.getTeamNumber()));
+        if (corners != null) clearNoBlockArea(session, corners);
+    }
+
+    private void clearNoBlockArea(GameSession session, Location[] corners) {
+        World world = session.getGameWorld();
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+        for (Location corner : corners) {
+            minX = Math.min(minX, corner.getBlockX());
+            maxX = Math.max(maxX, corner.getBlockX());
+            minY = Math.min(minY, corner.getBlockY());
+            maxY = Math.max(maxY, corner.getBlockY());
+            minZ = Math.min(minZ, corner.getBlockZ());
+            maxZ = Math.max(maxZ, corner.getBlockZ());
+        }
+        minY -= configManager.getNoBlockAreaClearBelow();
+        maxY += configManager.getNoBlockAreaClearAbove();
+
+        BloomingRoseHandler roses = customItemManager.getHandler(BloomingRoseHandler.class);
+        BouncePadHandler pads = customItemManager.getHandler(BouncePadHandler.class);
+        BoomboxHandler boomboxes = customItemManager.getHandler(BoomboxHandler.class);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!SpawnZoneUtils.isInOutline(corners, new Location(world, x + 0.5, 0, z + 0.5))) continue;
+                for (int y = minY; y <= maxY; y++) {
+                    Block block = world.getBlockAt(x, y, z);
+                    if (block.getType().isAir() || roses.onRoseStructureBroken(block)) continue;
+                    if (pads.isBouncePad(block) || boomboxes.isBoombox(block)) {
+                        block.setType(Material.AIR);
+                        continue;
+                    }
+                    clearPlacedAt(session.getSessionId(), block);
+                }
+            }
+        }
+    }
+
+    /**
+     * Clears a block or fluid cell a player placed, putting back whatever it replaced. A fluid's
+     * source drains its whole pool, as scooping it does.
+     */
+    private void clearPlacedAt(UUID sessionId, Block block) {
+        Location loc = block.getLocation().toBlockLocation();
+        PlacedFluid placement = fluidCells.get(loc);
+        if (placement != null && placement.sessionId.equals(sessionId)) {
+            if (loc.equals(placement.origin)) {
+                drainGroup(placement, "cleared from a no-block spawn area");
+            } else {
+                fluidCells.remove(loc);
+                restoreAfterFluid(block);
+            }
+        }
+
+        Set<Location> placed = placedBlocks.get(sessionId);
+        if (placed != null && placed.remove(loc)) {
+            cancelWebDespawnTask(loc);
+            cancelLeafDecayTask(loc);
+            removeDespawnTimer(loc);
+            if (placement == null) restoreAfterFluid(block);
         }
     }
 

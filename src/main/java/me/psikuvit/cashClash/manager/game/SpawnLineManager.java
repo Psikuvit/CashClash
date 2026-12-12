@@ -9,9 +9,12 @@ import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.SpawnZoneUtils;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
+
+import java.util.List;
 
 /**
  * Draws every map's spawn lines in their team's colour, twice a second: in each running game's
@@ -42,24 +45,37 @@ public class SpawnLineManager implements Shutdownable {
 
     private void drawAll() {
         double density = configManager.getSpawnLineParticleDensity();
-        if (density <= 0) return;
+        double areaDensity = configManager.getNoBlockAreaParticleDensity();
+        if (density <= 0 && areaDensity <= 0) return;
 
         for (GameSession session : gameManager.getActiveSessions()) {
-            draw(session.getArenaTemplate(), session.getGameWorld(), density);
+            draw(session.getArenaTemplate(), session.getGameWorld(), density, areaDensity);
         }
         for (TemplateWorld template : arenaManager.getAllTemplates().values()) {
-            draw(template, template.getWorld(), density);
+            draw(template, template.getWorld(), density, areaDensity);
         }
     }
 
-    private void draw(TemplateWorld template, World world, double density) {
+    private void draw(TemplateWorld template, World world, double density, double areaDensity) {
         if (template == null || world == null || world.getPlayers().isEmpty()) return;
 
         for (TeamColor team : TeamColor.values()) {
-            for (int line = 1; line <= 2; line++) {
-                SpawnLine spawnLine = template.getSpawnLine(team, line);
-                if (!spawnLine.isComplete()) continue;
-                drawLine(onFloor(spawnLine.start(), world), onFloor(spawnLine.end(), world), team, density);
+            if (density > 0) {
+                for (int line = 1; line <= 2; line++) {
+                    SpawnLine spawnLine = template.getSpawnLine(team, line);
+                    if (!spawnLine.isComplete()) continue;
+                    drawLine(onFloor(spawnLine.start(), world), onFloor(spawnLine.end(), world), team, density);
+                }
+            }
+
+            Location[] area = template.getNoBlockArea(team);
+            if (area == null || areaDensity <= 0) continue;
+            List<Location> outline = SpawnZoneUtils.outline(area);
+            for (int i = 0; i < outline.size(); i++) {
+                Location from = outline.get(i);
+                Location to = outline.get((i + 1) % outline.size());
+                drawLine(new Location(world, from.getX(), from.getY() + HEIGHT_IN_BLOCK, from.getZ()),
+                        new Location(world, to.getX(), to.getY() + HEIGHT_IN_BLOCK, to.getZ()), team, areaDensity);
             }
         }
     }

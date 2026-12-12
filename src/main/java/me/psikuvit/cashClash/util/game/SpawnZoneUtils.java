@@ -56,6 +56,30 @@ public final class SpawnZoneUtils {
         return insideConvex(hull, p);
     }
 
+    /**
+     * Whether a spot is inside the outline of these corner blocks, or on its edge, on the ground
+     * plane - used for the no-block spawn areas.
+     */
+    public static boolean isInOutline(Location[] corners, Location loc) {
+        List<Point> hull = convexHull(Arrays.stream(corners).map(SpawnZoneUtils::blockCenter).toArray(Point[]::new));
+        Point p = new Point(loc.getX(), loc.getZ());
+        for (int i = 0; i < hull.size(); i++) {
+            if (distanceToSegment(p, hull.get(i), hull.get((i + 1) % hull.size())) <= ON_LINE_DISTANCE) return true;
+        }
+        return insideConvex(hull, p);
+    }
+
+    /**
+     * The corner blocks' outline in drawing order, at the first corner's height - whichever
+     * order the corners were set in.
+     */
+    public static List<Location> outline(Location[] corners) {
+        double y = corners[0].getBlockY();
+        return convexHull(Arrays.stream(corners).map(SpawnZoneUtils::blockCenter).toArray(Point[]::new)).stream()
+                .map(point -> new Location(corners[0].getWorld(), point.x(), y, point.z()))
+                .toList();
+    }
+
     private static Point blockCenter(Location loc) {
         return new Point(loc.getBlockX() + 0.5, loc.getBlockZ() + 0.5);
     }

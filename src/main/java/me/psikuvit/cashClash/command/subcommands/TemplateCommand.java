@@ -117,7 +117,7 @@ public class TemplateCommand extends AbstractArgCommand {
                 case "register" ->
                         out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
                 case "set" -> {
-                    for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "payloadspawn", "neutraltag"))
+                    for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "spawnareanoblock", "payloadspawn", "neutraltag"))
                         if (t.startsWith(last)) out.add(t);
                 }
                 case "remove" -> {
@@ -161,7 +161,20 @@ public class TemplateCommand extends AbstractArgCommand {
                 case "spawnline" -> {
                     for (String t : List.of("start", "end")) if (t.startsWith(last)) out.add(t);
                 }
+                case "spawnareanoblock" -> {
+                    if ("corner".startsWith(last)) out.add("corner");
+                }
             }
+            return out;
+        }
+
+        if (action.equals("set") && args[2].equalsIgnoreCase("spawnareanoblock")) {
+            List<String> options = switch (args.length) {
+                case 5 -> List.of("1", "2", "3", "4");
+                case 6 -> List.of("red", "blue");
+                default -> List.of();
+            };
+            for (String t : options) if (t.startsWith(last)) out.add(t);
             return out;
         }
 
@@ -619,6 +632,17 @@ public class TemplateCommand extends AbstractArgCommand {
             }
             case "spawnline" -> {
                 if (!setSpawnLineEnd(player, tpl, args)) return;
+            }
+            case "spawnareanoblock" -> {
+                int corner = args.length < 6 || !args[3].equalsIgnoreCase("corner") ? 0 : parseIndex(args[4], 4);
+                TeamColor team = args.length < 6 ? null : parseTeam(args[5]);
+                if (corner == 0 || team == null) {
+                    Messages.send(player, "template.set-no-block-area-usage");
+                    return;
+                }
+                tpl.setNoBlockCorner(team, corner, LocationUtils.copyToWorld(player.getLocation().getBlock().getLocation(), tpl.getWorld()));
+                Messages.send(player, tpl.getNoBlockArea(team) != null ? "template.set-no-block-area-complete" : "template.set-no-block-area-success",
+                        "corner", String.valueOf(corner), "team", team.getDisplayName(), "template_id", templateId);
             }
             case "payloadspawn" -> {
                 if (args.length >= 4 && args[3].equalsIgnoreCase("minishop")) {

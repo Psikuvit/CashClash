@@ -193,6 +193,13 @@ public class ArenaManager {
                             LocationUtils.deserializeLocation(cfg.getConfigurationSection(linePath + ".end"))));
                 }
 
+                for (int corner = 1; corner <= 4; corner++) {
+                    String cornerPath = "no-block-areas.team" + team.getTeamNumber() + ".corner" + corner;
+                    if (cfg.contains(cornerPath)) {
+                        tpl.setNoBlockCorner(team, corner, LocationUtils.deserializeLocation(cfg.getConfigurationSection(cornerPath)));
+                    }
+                }
+
                 String path = "spawn-rooms.team" + team.getTeamNumber();
                 tpl.setSpawnRoom(team, BlockRegion.deserialize(cfg.getString(path + ".room")));
                 for (String door : cfg.getStringList(path + ".doors")) {
@@ -300,6 +307,11 @@ public class ArenaManager {
                 SpawnLine spawnLine = tpl.getSpawnLine(team, line);
                 if (spawnLine.start() != null) LocationUtils.serializeLocation(cfg, linePath + ".start", spawnLine.start());
                 if (spawnLine.end() != null) LocationUtils.serializeLocation(cfg, linePath + ".end", spawnLine.end());
+            }
+
+            for (int corner = 1; corner <= 4; corner++) {
+                Location loc = tpl.getNoBlockCorner(team, corner);
+                if (loc != null) LocationUtils.serializeLocation(cfg, "no-block-areas.team" + team.getTeamNumber() + ".corner" + corner, loc);
             }
 
             String path = "spawn-rooms.team" + team.getTeamNumber();

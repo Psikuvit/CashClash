@@ -1205,6 +1205,18 @@ public class ConfigManager {
         return Math.max(0.0, config.getDouble("spawn-lines.particle-density", 1.0));
     }
 
+    public double getNoBlockAreaParticleDensity() {
+        return Math.max(0.0, config.getDouble("spawn-area-no-block.particle-density", 1.0));
+    }
+
+    public int getNoBlockAreaClearBelow() {
+        return Math.max(0, config.getInt("spawn-area-no-block.clear-below", 2));
+    }
+
+    public int getNoBlockAreaClearAbove() {
+        return Math.max(0, config.getInt("spawn-area-no-block.clear-above", 10));
+    }
+
     public void setSpawnLineParticleDensity(double density) {
         config.set("spawn-lines.particle-density", density);
         CashClashPlugin plugin = CashClashPlugin.getInstance();
