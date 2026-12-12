@@ -45,6 +45,7 @@ import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.items.mythic.MythicHudManager;
 import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
+import me.psikuvit.cashClash.manager.lobby.LaunchPadManager;
 import me.psikuvit.cashClash.manager.lobby.LayoutManager;
 import me.psikuvit.cashClash.manager.lobby.LobbyManager;
 import me.psikuvit.cashClash.manager.lobby.MannequinManager;
@@ -99,6 +100,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private LeaderboardManager leaderboardManager;
     private AfkManager afkManager;
     private MannequinManager mannequinManager;
+    private LaunchPadManager launchPadManager;
     private LobbyManager lobbyManager;
     private ScoreboardManager scoreboardManager;
     private ShopService shopService;
@@ -155,6 +157,7 @@ public final class CashClashPlugin extends JavaPlugin {
             leaderboardManager = new LeaderboardManager(configManager, playerDataManager);
             afkManager = new AfkManager(configManager, gameManager, messagesConfig);
             mannequinManager = new MannequinManager(this); // Legitimate: needs getDataFolder() + getLogger()
+            launchPadManager = new LaunchPadManager(configManager, gameManager);
             scoreboardManager = new ScoreboardManager(gameManager, tabListManager);
             shopService = new ShopService(gameManager, itemFactory);
             transferInputListener = new TransferInputListener(gameManager);
@@ -326,6 +329,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public LeaderboardManager getLeaderboardManager() { return leaderboardManager; }
     public AfkManager getAfkManager() { return afkManager; }
     public MannequinManager getMannequinManager() { return mannequinManager; }
+    public LaunchPadManager getLaunchPadManager() { return launchPadManager; }
     public LobbyManager getLobbyManager() { return lobbyManager; }
     public ScoreboardManager getScoreboardManager() { return scoreboardManager; }
     public ShopService getShopService() { return shopService; }
@@ -370,7 +374,8 @@ public final class CashClashPlugin extends JavaPlugin {
                 clientMotionManager,
                 rankManager,
                 queueManager,
-                practiceRangeManager
+                practiceRangeManager,
+                launchPadManager
                 //spawnRoomManager
         };
 

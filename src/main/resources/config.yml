@@ -943,6 +943,13 @@ hub:
   # Whether players outside a game can break hub blocks (toggle in game with /cc hubbreak).
   # Players in creative mode can always break blocks.
   block-breaking: false
+  # Pressure plates made into launch pads with /cc launchpressureplate (run it again on one to undo)
+  launch-pads:
+    # How hard a pad throws players forward (the way the pad's maker was facing) and up
+    forward-strength: 1.6
+    up-strength: 0.9
+    # How long before the same player can be launched again
+    cooldown-ticks: 20
 
 # ============================================
 # ERROR MESSAGES

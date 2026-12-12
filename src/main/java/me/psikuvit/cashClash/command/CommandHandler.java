@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.command.subcommands.ForceStartCommand;
 import me.psikuvit.cashClash.command.subcommands.HubBreakCommand;
 import me.psikuvit.cashClash.command.subcommands.JoinCommand;
 import me.psikuvit.cashClash.command.subcommands.KCCommand;
+import me.psikuvit.cashClash.command.subcommands.LaunchPressurePlateCommand;
 import me.psikuvit.cashClash.command.subcommands.LayoutCommand;
 import me.psikuvit.cashClash.command.subcommands.LeaderboardCommand;
 import me.psikuvit.cashClash.command.subcommands.LeaveCommand;
@@ -101,6 +102,7 @@ public class CommandHandler extends Command {
         registerSubcommand(new SelectKitCommand());
         registerSubcommand(new SetLobbyCommand());
         registerSubcommand(new HubBreakCommand());
+        registerSubcommand(new LaunchPressurePlateCommand());
         registerSubcommand(new SpawnLineCommand());
         registerSubcommand(new SetWaitingLobbyCommand());
         registerSubcommand(new PracticeCommand());

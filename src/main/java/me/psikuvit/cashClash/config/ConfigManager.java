@@ -1174,6 +1174,18 @@ public class ConfigManager {
         return config.getBoolean("hub.block-breaking", false);
     }
 
+    public double getLaunchPadForwardStrength() {
+        return config.getDouble("hub.launch-pads.forward-strength", 1.6);
+    }
+
+    public double getLaunchPadUpStrength() {
+        return config.getDouble("hub.launch-pads.up-strength", 0.9);
+    }
+
+    public int getLaunchPadCooldownTicks() {
+        return config.getInt("hub.launch-pads.cooldown-ticks", 20);
+    }
+
     /**
      * Turns hub block breaking on or off and saves it to config.yml, so it survives a restart.
      * Saved through the plugin's own copy of config.yml, the one ArenaManager saves the lobby
