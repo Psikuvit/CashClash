@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
+import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.game.EconomyManager;
@@ -1098,6 +1099,10 @@ public class GameListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
+        GameSession respawnSession = gameManager.getPlayerSession(player);
+        if (respawnSession != null && respawnSession.getGamemode() instanceof PayloadGamemode payload) {
+            SchedulerUtils.runTask(() -> payload.resumeSong(player));
+        }
 
         Location spectatorLocation = pendingSpectatorTransition.remove(player.getUniqueId());
         if (spectatorLocation != null) {

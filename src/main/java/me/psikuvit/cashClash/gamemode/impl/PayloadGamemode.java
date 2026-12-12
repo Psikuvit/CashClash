@@ -29,6 +29,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -321,8 +322,20 @@ public class PayloadGamemode extends Gamemode {
         stopSong();
         long period = (LAVA_CHICKEN_SECONDS + config.getPayloadOvertimeSongPauseSeconds()) * 20L;
         float volume = config.getPayloadOvertimeSongVolume();
-        songTask = SchedulerUtils.runTaskTimer(
-                () -> SoundUtils.playFollowing(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN, volume, 1.0f), 0L, period);
+        songTask = SchedulerUtils.runTaskTimer(() -> {
+            SoundUtils.stopFor(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN);
+            SoundUtils.playFollowing(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN, volume, 1.0f);
+        }, 0L, period);
+    }
+
+    /**
+     * A death cuts the song off for whoever died - it follows their old body, which the client
+     * drops on respawn - so it starts over for them; the next replay puts them back in step.
+     */
+    public void resumeSong(Player player) {
+        if (songTask == null || !player.isOnline()) return;
+        SoundUtils.playFollowing(List.of(player.getUniqueId()), Sound.MUSIC_DISC_LAVA_CHICKEN,
+                config.getPayloadOvertimeSongVolume(), 1.0f);
     }
 
     private void stopSong() {
@@ -422,7 +435,6 @@ public class PayloadGamemode extends Gamemode {
             ticksWithoutAttackers = 0;
             lastAttackerTouchTick = ticks;
             if (defenders > 0) {
-                if (cartState != CartState.CONTESTED) nextContestedPingTick = ticks;
                 cartState = CartState.CONTESTED;
                 if (ticks >= nextContestedPingTick) {
                     SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_PLING, config.getPayloadContestedPingVolume(), 0.5f);
@@ -533,6 +545,7 @@ public class PayloadGamemode extends Gamemode {
             Player player = Bukkit.getPlayer(uuid);
             String why = player == null || !player.isOnline() ? "offline"
                     : CashClashPlayer.isPlayerDead(player) ? "out of lives"
+                    : player.getGameMode() == GameMode.SPECTATOR ? "spectating"
                     : cart.isOn(player, range, fallback) ? null : "not close enough";
             if (why == null) count++;
             debugOnCart(uuid, player, why);
