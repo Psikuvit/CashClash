@@ -762,6 +762,10 @@ public class ItemsConfig {
         return config.getInt("weapons.cash-blaster.vortex-duration-ticks", 80);
     }
 
+    public int getCashBlasterVortexEmeraldCount() {
+        return Math.max(0, config.getInt("weapons.cash-blaster.vortex-emerald-count", 6));
+    }
+
     public int getCashBlasterVortexKillReward() {
         return config.getInt("weapons.cash-blaster.vortex-kill-reward", 400);
     }
@@ -1156,6 +1160,10 @@ public class ItemsConfig {
 
     public long getInvestorKillObjectiveRewardPerPiece() {
         return config.getLong("custom-armor.investors.kill-objective-reward-per-piece", 400);
+    }
+
+    public int getInvestorRewardEmeraldCount() {
+        return Math.max(0, config.getInt("custom-armor.investors.reward-emerald-count", 6));
     }
 
     public long getInvestorAssistRewardPerPiece() {

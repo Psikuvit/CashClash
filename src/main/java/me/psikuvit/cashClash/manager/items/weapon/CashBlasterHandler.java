@@ -301,7 +301,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
     private void playVortexReward(Player player, int coins) {
         SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
         Messages.send(player, "customitem.cash-blaster-vortex-reward", "amount", String.valueOf(coins));
-        ParticleUtils.emeraldRing(player);
+        ParticleUtils.emeraldRing(player, cfg.getCashBlasterVortexEmeraldCount());
     }
 
     /**

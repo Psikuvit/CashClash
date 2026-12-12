@@ -1188,6 +1188,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         for (UUID uuid : team.getPlayers()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p == null) continue;
+            playBonusFlourish(p);
             if (paysHeartBonuses()) {
                 applyExtraHeartCTF(p);
                 Messages.send(p, "gamemode-ctf.carrier-kill-bonus-heart");

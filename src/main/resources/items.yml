@@ -227,6 +227,7 @@ weapons:
     vortex-radius: 3.5
     vortex-duration-ticks: 80
     vortex-kill-reward: 400
+    vortex-emerald-count: 6    # Emeralds spinning around the player as a vortex payout lands, spaced evenly
     vortex-arrow-cost: 4
     # Slowness on enemies inside the vortex (0 = Slowness I, 1 = Slowness II, ...)
     vortex-slowness-amplifier: 0
@@ -374,6 +375,7 @@ custom-armor:
     melee-damage-bonus-per-piece: 0.05
     melee-damage-min-round: 4
     price-increase-multiplier: 1.25
+    reward-emerald-count: 6                 # Emeralds spinning around the wearer as a reward pays, spaced evenly
 
 # ============================================
 # UTILITIES

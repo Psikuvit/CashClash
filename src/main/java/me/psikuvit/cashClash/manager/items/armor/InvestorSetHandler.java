@@ -117,7 +117,7 @@ public class InvestorSetHandler extends ArmorSetHandler {
     private void playInvestorRewardEffect(Player player, long reward, String messageKey) {
         SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
         Messages.send(player, messageKey, "reward", String.format("%,d", reward));
-        ParticleUtils.emeraldRing(player);
+        ParticleUtils.emeraldRing(player, cfg.getInvestorRewardEmeraldCount());
     }
 
     @Override

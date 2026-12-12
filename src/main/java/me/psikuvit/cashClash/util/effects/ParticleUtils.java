@@ -15,7 +15,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,8 +36,11 @@ public final class ParticleUtils {
 
     // particles.density's midpoint: the counts written in this class
     private static final int STANDARD_DENSITY = 50;
-    private static final int EMERALD_RING_COUNT = 6;
     private static final double EMERALD_RING_RADIUS = 0.9;
+    private static final double SHOULDER_OFFSET = 0.4;
+    private static final double SHOULDER_HEIGHT = 1.45;
+    private static final float SHOULDER_ITEM_SCALE = 0.45f;
+    private static final double SHOULDER_SPIN_TURNS = 4;
     private static final int EMERALD_RING_DURATION_TICKS = 30;
 
     private ParticleUtils() {
@@ -630,19 +636,19 @@ public final class ParticleUtils {
     }
 
     /**
-     * A ring of six solid emeralds spinning briefly around the player - the shared coin
-     * reward flourish for Investor's Set and Cash Blaster payouts. Everyone but the player
-     * sees it; hidden on the tick it spawns, before it's ever sent to them. Schedules its own
-     * frames.
+     * A ring of {@code count} solid emeralds, evenly spaced, spinning briefly around the player -
+     * the shared coin reward flourish for Investor's Set and Cash Blaster payouts. Everyone but
+     * the player sees it; hidden on the tick it spawns, before it's ever sent to them. Schedules
+     * its own frames.
      */
-    public static void emeraldRing(Player player) {
-        if (player == null || !player.isOnline()) return;
+    public static void emeraldRing(Player player, int count) {
+        if (player == null || !player.isOnline() || count <= 0) return;
 
         World world = player.getWorld();
 
         ItemStack emerald = new ItemStack(Material.EMERALD);
         List<ItemDisplay> ring = new ArrayList<>();
-        for (int i = 0; i < EMERALD_RING_COUNT; i++) {
+        for (int i = 0; i < count; i++) {
             ItemDisplay display = world.spawn(player.getLocation(), ItemDisplay.class, d -> {
                 d.setItemStack(emerald);
                 d.setBillboard(Display.Billboard.FIXED);
@@ -674,6 +680,62 @@ public final class ParticleUtils {
                 }
             }, step);
         }
+    }
+
+    /**
+     * The money bonus flourish: two of {@code material} rise off the player's shoulders, spinning
+     * fast and slowing down, stay a moment, then pop into a small green burst.
+     */
+    public static void shoulderRise(Player player, Material material, double riseSeconds, double riseBlocks, double staySeconds) {
+        if (player == null || !player.isOnline()) return;
+
+        int riseTicks = Math.max(1, (int) Math.round(riseSeconds * 20));
+        int totalTicks = riseTicks + (int) Math.round(staySeconds * 20);
+        ItemStack item = new ItemStack(material);
+        List<ItemDisplay> pair = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            pair.add(player.getWorld().spawn(shoulder(player, i, 0), ItemDisplay.class, d -> {
+                d.setItemStack(item);
+                d.setBillboard(Display.Billboard.FIXED);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setPersistent(false);
+                d.setTeleportDuration(1);
+                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f(SHOULDER_ITEM_SCALE, SHOULDER_ITEM_SCALE, SHOULDER_ITEM_SCALE), new AxisAngle4f()));
+            }));
+        }
+
+        for (int tick = 1; tick <= totalTicks; tick++) {
+            final int step = tick;
+            SchedulerUtils.runTaskLater(() -> {
+                if (step == totalTicks || !player.isOnline()) {
+                    for (ItemDisplay display : pair) {
+                        if (!display.isDead()) {
+                            spawnDust(display.getLocation(), Color.fromRGB(40, 200, 60), 0.8f, 10, 0.12);
+                            display.remove();
+                        }
+                    }
+                    return;
+                }
+                double progress = Math.min(1.0, step / (double) riseTicks);
+                double eased = 1 - Math.pow(1 - progress, 3);
+                float spin = (float) (eased * SHOULDER_SPIN_TURNS * 360);
+                for (int i = 0; i < pair.size(); i++) {
+                    ItemDisplay display = pair.get(i);
+                    if (display.isDead()) continue;
+                    Location at = shoulder(player, i, eased * riseBlocks);
+                    at.setYaw(spin);
+                    display.teleport(at);
+                }
+            }, step);
+        }
+    }
+
+    private static Location shoulder(Player player, int side, double rise) {
+        Location base = player.getLocation();
+        double yaw = Math.toRadians(base.getYaw());
+        double sign = side == 0 ? 1 : -1;
+        return base.clone().add(Math.cos(yaw) * SHOULDER_OFFSET * sign, SHOULDER_HEIGHT + rise, Math.sin(yaw) * SHOULDER_OFFSET * sign);
     }
 
     /**

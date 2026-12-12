@@ -836,6 +836,25 @@ public class ConfigManager {
         return config.getInt("gamemodes.protect-the-president.president-left-second-death-seconds", 25);
     }
 
+    public double getMoneyBonusRiseSeconds() {
+        return Math.max(0.05, config.getDouble("gamemodes.money-bonus-visual.rise-seconds", 1.5));
+    }
+
+    public double getMoneyBonusRiseBlocks() {
+        return config.getDouble("gamemodes.money-bonus-visual.rise-blocks", 0.25);
+    }
+
+    public double getMoneyBonusStaySeconds() {
+        return Math.max(0, config.getDouble("gamemodes.money-bonus-visual.stay-seconds", 0.3));
+    }
+
+    /**
+     * How long the whole money bonus visual plays, rise and stay.
+     */
+    public long getMoneyBonusVisualMillis() {
+        return Math.round((getMoneyBonusRiseSeconds() + getMoneyBonusStaySeconds()) * 1000);
+    }
+
     public int getPTPGlowDelaySeconds() {
         return config.getInt("gamemodes.protect-the-president.glow-delay-seconds", 15);
     }

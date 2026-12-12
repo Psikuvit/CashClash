@@ -274,6 +274,13 @@ player:
 # GAMEMODE SETTINGS
 # ============================================
 gamemodes:
+  # Two emeralds (totems when the bonus pays hearts) rise off the shoulders of everyone a gamemode
+  # money bonus pays, spinning fast then slower, stay a moment and pop into green particles. The
+  # money bonus boss bar stays full for as long as it plays
+  money-bonus-visual:
+    rise-seconds: 1.5
+    rise-blocks: 0.25
+    stay-seconds: 0.3
   # Capture the Flag settings
   capture-the-flag:
     # Time required to stand on capture plate (milliseconds)

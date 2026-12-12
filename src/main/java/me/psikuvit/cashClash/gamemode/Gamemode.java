@@ -1,10 +1,15 @@
 package me.psikuvit.cashClash.gamemode;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.util.effects.ParticleUtils;
+import me.psikuvit.cashClash.util.effects.SoundUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
@@ -265,6 +270,21 @@ public abstract class Gamemode {
      */
     public boolean paysHeartBonuses() {
         return session.isSuddenDeathRound() || getSuddenDeathManager().isInSuddenDeath();
+    }
+
+    /**
+     * Played for each player a gamemode bonus pays: two emeralds - totems for a heart bonus -
+     * rise off their shoulders, with a villager's yes.
+     */
+    protected void playBonusFlourish(Player player) {
+        playBonusFlourish(player, paysHeartBonuses(), 1.0f);
+    }
+
+    protected void playBonusFlourish(Player player, boolean heart, float soundVolume) {
+        ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+        ParticleUtils.shoulderRise(player, heart ? Material.TOTEM_OF_UNDYING : Material.EMERALD,
+                config.getMoneyBonusRiseSeconds(), config.getMoneyBonusRiseBlocks(), config.getMoneyBonusStaySeconds());
+        SoundUtils.play(player, Sound.ENTITY_VILLAGER_YES, soundVolume, 1.0f);
     }
 
 
