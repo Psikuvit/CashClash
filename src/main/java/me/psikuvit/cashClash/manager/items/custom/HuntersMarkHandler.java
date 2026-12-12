@@ -84,10 +84,13 @@ public class HuntersMarkHandler extends CustomItemHandler {
         LastUse last = lastUses.get(player.getUniqueId());
         if (last != null && now - last.tick() <= 1) return last.landed();
 
-        LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange());
+        LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), false);
         lastUses.put(player.getUniqueId(), new LastUse(now, target != null));
         if (target == null) {
-            if (sayIfNoTarget) Messages.send(player, "customitem.hunters-mark-no-target");
+            if (sayIfNoTarget) {
+                boolean onlyMarked = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), true) != null;
+                Messages.send(player, onlyMarked ? "customitem.hunters-mark-already-marked" : "customitem.hunters-mark-no-target");
+            }
             return false;
         }
         applyHunterMark(player, target, item, hand);
@@ -196,7 +199,7 @@ public class HuntersMarkHandler extends CustomItemHandler {
         return cfg.getHuntersMarkBaseVulnerabilityPercent();
     }
 
-    private LivingEntity findNearestMarkTarget(Player player, double range) {
+    private LivingEntity findNearestMarkTarget(Player player, double range, boolean includeMarked) {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
         Team team = session != null ? session.getPlayerTeam(player) : null;
 
@@ -205,6 +208,7 @@ public class HuntersMarkHandler extends CustomItemHandler {
         for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), range, range, range)) {
             if (!(entity instanceof LivingEntity target) || target.equals(player)) continue;
             if (!canHit(session != null, target)) continue;
+            if (!includeMarked && isMarked(target.getUniqueId())) continue;
             if (team != null) {
                 Team targetTeam = session.getPlayerTeam((Player) target);
                 if (targetTeam == null || targetTeam.getTeamNumber() == team.getTeamNumber()) continue;
