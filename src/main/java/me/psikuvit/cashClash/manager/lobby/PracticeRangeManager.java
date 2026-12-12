@@ -191,7 +191,6 @@ public class PracticeRangeManager implements Shutdownable, Listener {
             return;
         }
 
-        if (queueManager.leave(player) == QueueManager.LeaveResult.PARTY_MEMBER) return;
         boolean firstPlayer = practicing.isEmpty();
 
         CashClashPlayer wallet = new CashClashPlayer(player);
@@ -203,7 +202,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         CashClashPlayer.healToFull(player);
         player.setFoodLevel(20);
         player.teleport(spawn);
-        lobbyManager.givePracticeItems(player);
+        lobbyManager.givePracticeItems(player, queueManager.isQueued(player));
 
         SoundUtils.play(player, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
         Messages.sendTitle(player, "practice.range-title", "practice.subtitle");
@@ -212,13 +211,18 @@ public class PracticeRangeManager implements Shutdownable, Listener {
     }
 
     /**
-     * Takes a player out of the practice range and back to the hub.
+     * Takes a player out of the practice range and back to the hub - or the waiting room, if
+     * they're queued.
      *
      * @return false if they weren't practicing
      */
     public boolean leave(Player player) {
         if (!remove(player)) return false;
-        lobbyManager.sendToLobby(player);
+        if (queueManager.isQueued(player)) {
+            queueManager.returnToWaitingRoom(player);
+        } else {
+            lobbyManager.sendToLobby(player);
+        }
         return true;
     }
 

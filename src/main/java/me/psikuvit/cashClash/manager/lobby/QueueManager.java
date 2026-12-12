@@ -179,7 +179,11 @@ public class QueueManager implements Shutdownable, Listener {
         List<Player> leaving = party != null ? groupOf(player.getUniqueId()) : List.of(player);
         for (Player member : leaving) {
             queue.remove(member.getUniqueId());
-            lobbyManager.giveLobbyItems(member);
+            if (CashClashPlugin.getInstance().getPracticeRangeManager().isPracticing(member)) {
+                lobbyManager.givePracticeItems(member, false);
+            } else {
+                lobbyManager.giveLobbyItems(member);
+            }
             if (member.equals(player)) {
                 Messages.send(member, "queue.left");
             } else {
@@ -190,9 +194,21 @@ public class QueueManager implements Shutdownable, Listener {
     }
 
     /**
-     * Takes a player who left the server out of the queue, without touching their party.
+     * Puts a queued player back in the waiting room with its items - leaving the practice range
+     * while still queued.
      */
-    private void remove(Player player) {
+    public void returnToWaitingRoom(Player player) {
+        lobbyManager.resetToLobby(player);
+        Location waitingRoom = arenaManager.getWaitingLobbySpawn();
+        if (waitingRoom != null) player.teleport(waitingRoom);
+        lobbyManager.giveQueueItems(player);
+    }
+
+    /**
+     * Takes a player out of the queue without touching their party - one who left the server,
+     * or was force-joined into a game.
+     */
+    public void remove(Player player) {
         queue.remove(player.getUniqueId());
     }
 
@@ -407,6 +423,7 @@ public class QueueManager implements Shutdownable, Listener {
 
         Messages.broadcast(starting, "round.game-starting");
         teams.forEach((player, teamNumber) -> {
+            CashClashPlugin.getInstance().getPracticeRangeManager().remove(player);
             session.addPlayer(player, teamNumber);
             gameManager.addPlayerToSession(player, session);
         });

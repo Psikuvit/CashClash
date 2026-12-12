@@ -737,6 +737,8 @@ lobby-items:
       - ""
       - "<yellow>Right-click to go!</yellow>"
     slot: 2
+    # Its slot in the waiting room (0 = the first slot)
+    queue-slot: 0
 
   # Leave Practice - takes the player from the practice range back to the hub
   leave-practice:
@@ -749,7 +751,8 @@ lobby-items:
       - "<yellow>Right-click to leave!</yellow>"
     slot: 8
 
-  # Leave Queue - the only item while waiting in the waiting room
+  # Leave Queue - in the waiting room, and in the practice range for a player practicing while queued
+  # (practice-slot, 7 = the 8th slot)
   leave-queue:
     material: RED_BED
     name: "<red><bold>Leave Queue</bold></red>"
@@ -760,6 +763,7 @@ lobby-items:
       - ""
       - "<yellow>Right-click to leave!</yellow>"
     slot: 8
+    practice-slot: 7
 
 
 # ============================================

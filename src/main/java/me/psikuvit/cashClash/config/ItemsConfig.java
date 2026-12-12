@@ -1375,6 +1375,13 @@ public class ItemsConfig {
         return config.getInt("lobby-items." + id + ".slot", 4);
     }
 
+    /**
+     * A lobby item's slot somewhere other than its usual one, e.g. {@code queue-slot}.
+     */
+    public int getLobbyItemSlot(String id, String key, int def) {
+        return config.getInt("lobby-items." + id + "." + key, def);
+    }
+
     // Layout Configurator Item
     public String getLobbyLayoutConfiguratorMaterial() {
         return config.getString("lobby-items.layout-configurator.material", "ANVIL");

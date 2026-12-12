@@ -118,19 +118,27 @@ public class LobbyManager {
     }
 
     /**
-     * Swaps a queued player's lobby items for the waiting room's single Leave Queue item.
+     * Swaps a queued player's lobby items for the waiting room's: Leave Queue, and the practice
+     * range (queued players can practice while they wait).
      */
     public void giveQueueItems(Player player) {
         clearLobbyItems(player);
+        setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("practice-range", "queue-slot", 0),
+                createConfiguredItem("practice-range", Material.TARGET, LobbyItemType.PRACTICE_RANGE), "practice-range");
         setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-queue"),
                 createConfiguredItem("leave-queue", Material.RED_BED, LobbyItemType.LEAVE_QUEUE), "leave-queue");
     }
 
     /**
-     * Swaps a player's lobby items for the practice range's single Back to Hub item.
+     * Swaps a player's lobby items for the practice range's Back to Hub item, plus Leave Queue
+     * for a player practicing while queued.
      */
-    public void givePracticeItems(Player player) {
+    public void givePracticeItems(Player player, boolean queued) {
         clearLobbyItems(player);
+        if (queued) {
+            setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-queue", "practice-slot", 7),
+                    createConfiguredItem("leave-queue", Material.RED_BED, LobbyItemType.LEAVE_QUEUE), "leave-queue");
+        }
         setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-practice"),
                 createConfiguredItem("leave-practice", Material.OAK_DOOR, LobbyItemType.LEAVE_PRACTICE), "leave-practice");
     }
