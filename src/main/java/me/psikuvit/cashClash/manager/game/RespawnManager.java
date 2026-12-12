@@ -1,5 +1,6 @@
 package me.psikuvit.cashClash.manager.game;
 
+import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
@@ -46,11 +47,14 @@ public class RespawnManager implements Shutdownable {
     private final Map<UUID, BukkitTask> respawnTasks;
     private final Map<UUID, BukkitTask> countdownTasks;
     private final Map<UUID, RoundPenalty> roundPenalties;
+    // player -> where their last death was
+    private final Map<UUID, DeathZone> deathZones;
 
     public RespawnManager(ConfigManager configManager, GameManager gameManager) {
         this.configManager = configManager;
         this.gameManager = gameManager;
         this.roundPenalties = new ConcurrentHashMap<>();
+        this.deathZones = new ConcurrentHashMap<>();
         this.deadlines = new ConcurrentHashMap<>();
         this.respawnTasks = new ConcurrentHashMap<>();
         this.countdownTasks = new ConcurrentHashMap<>();
@@ -77,7 +81,14 @@ public class RespawnManager implements Shutdownable {
             roundPenalties.put(uuid, new RoundPenalty(session.getSessionId(), session.getCurrentRound(), added));
             return configManager.getPayloadRespawnSeconds() + added;
         }
-        int added = (sameRound ? earlier.seconds() : 0) + spawnZoneDelay(player, session, deathLocation);
+        DeathZone zone = deathZone(player, session, deathLocation);
+        deathZones.put(uuid, zone);
+        int added = (sameRound ? earlier.seconds() : 0) + switch (zone) {
+            case NONE -> 0;
+            case OWN -> configManager.getRespawnDelayOwnZone();
+            case NEUTRAL -> configManager.getRespawnDelayNeutralZone();
+            case ENEMY -> configManager.getRespawnDelayEnemyZone();
+        };
 
         roundPenalties.put(uuid, new RoundPenalty(session.getSessionId(), session.getCurrentRound(), added));
         return configManager.getRespawnDelay() + added;
@@ -86,20 +97,34 @@ public class RespawnManager implements Shutdownable {
     /** The seconds a player's deaths in one round of one game have added to their timer. */
     private record RoundPenalty(UUID sessionId, int round, int seconds) {}
 
+    /** Where a death happened, for its respawn seconds and the colour of its countdown title. */
+    private enum DeathZone {
+        NONE("neutral"),
+        OWN("own"),
+        NEUTRAL("neutral"),
+        ENEMY("enemy");
+
+        private final String colourKey;
+
+        DeathZone(String colourKey) {
+            this.colourKey = colourKey;
+        }
+    }
+
     /**
-     * The seconds a death adds by where it happened: in your own team's zone, in the neutral zone
-     * or in the enemy's zone. Height doesn't count, and a death on a line counts as inside its
-     * zone. Nothing until both teams have both lines.
+     * Whether a death happened in your own team's zone, in the neutral zone or in the enemy's
+     * zone. Height doesn't count, and a death on a line counts as inside its zone. NONE until both
+     * teams have both lines.
      */
-    private int spawnZoneDelay(Player player, GameSession session, Location deathLocation) {
+    private DeathZone deathZone(Player player, GameSession session, Location deathLocation) {
         TemplateWorld template = session.getArenaTemplate();
         Team team = session.getPlayerTeam(player);
-        if (team == null || !SpawnZoneUtils.hasZones(template)) return 0;
+        if (team == null || !SpawnZoneUtils.hasZones(template)) return DeathZone.NONE;
 
         TeamColor own = TeamColor.fromTeamNumber(team.getTeamNumber());
-        if (SpawnZoneUtils.isInZone(template, own, deathLocation)) return configManager.getRespawnDelayOwnZone();
-        if (SpawnZoneUtils.isInZone(template, own.opposite(), deathLocation)) return configManager.getRespawnDelayEnemyZone();
-        return configManager.getRespawnDelayNeutralZone();
+        if (SpawnZoneUtils.isInZone(template, own, deathLocation)) return DeathZone.OWN;
+        if (SpawnZoneUtils.isInZone(template, own.opposite(), deathLocation)) return DeathZone.ENEMY;
+        return DeathZone.NEUTRAL;
     }
 
     /**
@@ -190,11 +215,14 @@ public class RespawnManager implements Shutdownable {
     /**
      * "Respawning in N seconds" as a title, counting down once a second until the respawn. Each
      * title stays a little past the next tick and never fades in, so the count reads as one
-     * steady title; it stops if the round's combat ends first.
+     * steady title; it stops if the round's combat ends first. Its colour says where the death
+     * was: {@code respawn-title-colour-own}, {@code -neutral} or {@code -enemy}.
      */
     private BukkitTask startCountdown(Player player, int seconds) {
         Title.Times times = Title.Times.times(Duration.ZERO, Duration.ofMillis(RESPAWN_TITLE_STAY_MS),
                 Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
+        String colour = CashClashPlugin.getInstance().getMessagesConfig().getRaw("listener.respawn-title-colour-"
+                + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE).colourKey);
 
         return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int remaining = seconds;
@@ -209,7 +237,7 @@ public class RespawnManager implements Shutdownable {
                 }
                 if (session.isPaused()) return;
                 String titleKey = remaining == 1 ? "listener.respawn-countdown-title-one" : "listener.respawn-countdown-title";
-                Messages.sendTitle(player, titleKey, null, times, "seconds", String.valueOf(remaining));
+                Messages.sendTitle(player, titleKey, null, times, "seconds", String.valueOf(remaining), "colour", colour);
                 remaining--;
             }
         }, 0L, 20L);
