@@ -457,6 +457,26 @@ public class BlockListener implements Listener {
     }
 
     /**
+     * Leaves placed into a water source hold the water; breaking them lets it out as a source of
+     * its own. It spreads and despawns as a placed bucket's water, not by vanilla flow, and puts
+     * back air when it goes.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onWaterloggedLeavesBroken(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        if (!isLeafBlock(block.getType()) || !(block.getBlockData() instanceof Waterlogged leaves) || !leaves.isWaterlogged()) return;
+        UUID zoneId = zoneId(event.getPlayer());
+        if (zoneId == null) return;
+
+        Location loc = block.getLocation().toBlockLocation();
+        SchedulerUtils.runTask(() -> {
+            if (block.getType() != Material.WATER || fluidCells.containsKey(loc)) return;
+            trackPlacedBlock(zoneId, block);
+            placeQuickFluid(block, loc, Material.WATER, zoneId);
+        });
+    }
+
+    /**
      * The payload clearing its path. Clearing a placed fluid's source drains the whole pool, the
      * same way scooping it does; a spread cell it clears just leaves its placement.
      */
