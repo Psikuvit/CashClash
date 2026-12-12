@@ -624,6 +624,10 @@ public class GameListener implements Listener {
     public void onPlayerToggleSneak(PlayerToggleSneakEvent event) {
         Player p = event.getPlayer();
         if (p.getGameMode() == GameMode.SPECTATOR) return;
+        if (event.isSneaking() && mythicManager.getHandler(GoblinSpearHandler.class).isGoblinSpearCharging(p.getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
         GameSession session = gameManager.getPlayerSession(p);
 
         if (session != null && (session.getState() == GameState.SHOPPING || session.isActionsRestricted())) {

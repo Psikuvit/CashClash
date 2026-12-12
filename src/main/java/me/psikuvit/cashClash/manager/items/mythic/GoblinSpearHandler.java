@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.manager.items.mythic;
 import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.ChanceBag;
 import me.psikuvit.cashClash.util.CooldownManager;
@@ -121,7 +122,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
             }
         }
 
-        if (isVoidCooldown(uuid) || cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.GOBLIN_SPEAR_CHARGE)) {
+        if (isVoidCooldown(uuid) || cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.GOBLIN_SPEAR_CHARGE)
+                || CashClashPlugin.getInstance().getCustomItemManager().getHandler(InvisCloakHandler.class).isInvisActive(uuid)) {
             manager.flashCooldown(player);
             return;
         }
@@ -158,6 +160,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
                     stopChargeEarly(player);
                     return;
                 }
+
+                if (player.isSneaking()) player.setSneaking(false);
 
                 // Move player forward
                 Vector velocity = chargeDirection.clone().multiply(chargeSpeed);
