@@ -1,7 +1,7 @@
 package me.psikuvit.cashClash.gamemode.impl;
 
 import me.psikuvit.cashClash.CashClashPlugin;
-
+import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.gamemode.SuddenDeathManager;
 import me.psikuvit.cashClash.manager.items.custom.OverdriveHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.game.TimerDisplayUtils;
+import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
@@ -24,6 +25,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.scheduler.BukkitTask;
@@ -37,20 +39,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Kill Confirm Gamemode.
  * Kills don't score on their own: every death spawns a capture zone at the death location, and
  * only a confirmed tag scores a point - the killer's team confirms it, the victim's team can
- * deny it. A
- * player's 3rd kill in an uninterrupted streak spawns a Money Tag (or, in sudden death, a Heart
- * Tag) instead of a plain nametag, which pays its bonus on top of the point. Win condition and all bonuses/timers are config-driven
+ * deny it. Through combat a neutral money tag keeps spawning on the map's neutraltag spots,
+ * announced by beam 1 a while before: either team can capture it for a point and the money bonus
+ * (an extra heart in sudden death). Win condition and all bonuses/timers are config-driven
  * (config.yml: gamemodes.kill-confirm).
  */
 public class KillConfirmGamemode extends Gamemode {
 
     private final int WIN_CONDITION;
-    private final int TRIPLE_KILL_STREAK;
     private final long ZONE_ACTIVATION_DELAY_MS;
     private final long ZONE_LIFESPAN_MS;
     private final long BONUS_ZONE_LIFESPAN_MS;
@@ -68,12 +70,19 @@ public class KillConfirmGamemode extends Gamemode {
     private BukkitTask zoneTickTask;
     private int suddenDeathWinningTeam;
 
+    // The neutral money tag's cycle, on the match clock: beam 1 goes up at nextNeutralWarningAt
+    // (0 while a tag is out or waiting), the tag spawns at neutralSpawnAt (0 if none is waiting)
+    private long nextNeutralWarningAt;
+    private long neutralSpawnAt;
+    private Location neutralSpot;
+    private boolean neutralHeart;
+    private BlockDisplay neutralBeam;
+
     public KillConfirmGamemode(GameSession session) {
         super(session, GamemodeType.KILL_CONFIRM);
 
         ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
         this.WIN_CONDITION = cfg.getKCScoreToWin();
-        this.TRIPLE_KILL_STREAK = cfg.getKCTripleKillStreak();
         this.ZONE_ACTIVATION_DELAY_MS = cfg.getKCZoneActivationDelayMs();
         this.ZONE_LIFESPAN_MS = cfg.getKCZoneLifespanMs();
         this.BONUS_ZONE_LIFESPAN_MS = cfg.getKCBonusZoneLifespanMs();
@@ -114,6 +123,7 @@ public class KillConfirmGamemode extends Gamemode {
         }
 
         zoneTickTask = SchedulerUtils.runTaskTimer(this::tickCaptureZones, 0, 5);
+        scheduleNeutralTag(session.now());
     }
 
     @Override
@@ -121,6 +131,7 @@ public class KillConfirmGamemode extends Gamemode {
         cancelTask(zoneTickTask);
         zoneTickTask = null;
         clearAllZones();
+        clearNeutralTag();
         lastGroundLocations.clear();
 
         suddenDeathManager.resetForNewRound();
@@ -142,21 +153,8 @@ public class KillConfirmGamemode extends Gamemode {
 
         Team killerTeamObj = session.getPlayerTeam(killer);
         if (killerTeamObj == null) return;
-        int killerTeam = killerTeamObj.getTeamNumber();
 
-        // Fires on every multiple of the streak (3, 6, 9, ...) - each kill only ever reports
-        // one streak value here, so no extra dedup guard is needed to avoid double-firing.
-        CashClashPlayer killerCcp = session.getCashClashPlayer(killer.getUniqueId());
-        boolean tripleKill = killerCcp != null && killerCcp.getKillStreak() % TRIPLE_KILL_STREAK == 0;
-
-        KCZone.ZoneKind kind;
-        if (tripleKill) {
-            kind = paysHeartBonuses() ? KCZone.ZoneKind.HEART : KCZone.ZoneKind.MONEY;
-        } else {
-            kind = KCZone.ZoneKind.NAMETAG;
-        }
-
-        spawnConfirmZone(tagLocationFor(victim), killerTeam, victim.getName(), kind);
+        spawnConfirmZone(tagLocationFor(victim), killerTeamObj.getTeamNumber(), victim.getName(), KCZone.ZoneKind.NAMETAG);
     }
 
     /**
@@ -247,6 +245,7 @@ public class KillConfirmGamemode extends Gamemode {
         cancelTask(zoneTickTask);
         zoneTickTask = null;
         clearAllZones();
+        clearNeutralTag();
         lastGroundLocations.clear();
 
         finalStandManager.cancel();
@@ -402,13 +401,68 @@ public class KillConfirmGamemode extends Gamemode {
         KCZone zone = new KCZone(safeCenter.clone(), killerTeam, victimName, kind, activatesAt, expiresAt);
         KCZoneUtils.spawnZoneEntities(zone, now);
         activeZones.add(zone);
+    }
 
-        if (kind != KCZone.ZoneKind.NAMETAG) {
-            String teamName = killerTeam == 1 ? "Red" : "Blue";
-            Messages.broadcast(session.getPlayers(), "gamemode-kc.money-tag-spawned",
-                    "player_name", victimName,
-                    "team_name", teamName);
+    /**
+     * Starts the wait before the next neutral tag's beam 1: a random
+     * {@code neutral-tag.interval-min-seconds} to {@code interval-max-seconds} from {@code now}.
+     */
+    private void scheduleNeutralTag(long now) {
+        ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
+        int seconds = ThreadLocalRandom.current().nextInt(cfg.getKCNeutralIntervalMinSeconds(), cfg.getKCNeutralIntervalMaxSeconds() + 1);
+        nextNeutralWarningAt = now + seconds * 1000L;
+        neutralSpawnAt = 0;
+    }
+
+    /**
+     * The neutral tag's cycle: beam 1 and its warning when the wait ends, then the tag itself
+     * {@code warning-seconds} later. Nothing spawns on a map without neutraltag spots, or while a
+     * round is ending.
+     */
+    private void tickNeutralTag(long now) {
+        if (session.isRoundEnding()) return;
+        ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
+
+        if (nextNeutralWarningAt > 0 && now >= nextNeutralWarningAt) {
+            nextNeutralWarningAt = 0;
+            TemplateWorld template = session.getArenaTemplate();
+            List<Location> spots = template != null ? template.getNeutralTags() : List.of();
+            if (spots.isEmpty()) return;
+
+            neutralSpot = LocationUtils.copyToWorld(spots.get(ThreadLocalRandom.current().nextInt(spots.size())), session.getGameWorld());
+            neutralHeart = paysHeartBonuses();
+            neutralSpawnAt = now + cfg.getKCNeutralWarningSeconds() * 1000L;
+            neutralBeam = KCZoneUtils.spawnNeutralBeam(neutralSpot, neutralHeart);
+            SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_PREPARE_ATTACK,
+                    cfg.getKCNeutralWarningSoundVolume(), cfg.getKCNeutralWarningSoundPitch());
+            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-warning",
+                    "seconds", String.valueOf(cfg.getKCNeutralWarningSeconds()));
         }
+
+        if (neutralSpawnAt > 0 && now >= neutralSpawnAt) {
+            neutralSpawnAt = 0;
+            removeNeutralBeam();
+            long activatesAt = now + ZONE_ACTIVATION_DELAY_MS;
+            KCZone zone = new KCZone(KCZoneValidator.findSafeCenter(neutralSpot), 0, "",
+                    neutralHeart ? KCZone.ZoneKind.HEART : KCZone.ZoneKind.MONEY, activatesAt, activatesAt + BONUS_ZONE_LIFESPAN_MS);
+            KCZoneUtils.spawnZoneEntities(zone, now);
+            activeZones.add(zone);
+            SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_PREPARE_ATTACK,
+                    cfg.getKCNeutralSpawnSoundVolume(), cfg.getKCNeutralSpawnSoundPitch());
+            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-spawned");
+        }
+    }
+
+    private void removeNeutralBeam() {
+        if (neutralBeam != null && !neutralBeam.isDead()) neutralBeam.remove();
+        neutralBeam = null;
+    }
+
+    private void clearNeutralTag() {
+        removeNeutralBeam();
+        nextNeutralWarningAt = 0;
+        neutralSpawnAt = 0;
+        neutralSpot = null;
     }
 
     private void clearAllZones() {
@@ -428,10 +482,12 @@ public class KillConfirmGamemode extends Gamemode {
      */
     private void tickCaptureZones() {
         recordGroundLocations();
-        if (activeZones.isEmpty()) return;
         if (session.isSequenceLocked() || session.isActionsRestricted()) return;
 
         long now = session.now();
+        tickNeutralTag(now);
+        if (activeZones.isEmpty()) return;
+
         Iterator<KCZone> it = activeZones.iterator();
         while (it.hasNext()) {
             KCZone zone = it.next();
@@ -475,9 +531,11 @@ public class KillConfirmGamemode extends Gamemode {
 
     /**
      * Whether any online member of the zone's killer team (the killer themselves included -
-     * they're part of their own team's player set) is currently standing in the zone.
+     * they're part of their own team's player set) is currently standing in the zone - anyone at
+     * all, for the neutral tag.
      */
     private boolean isKillerTeamInZone(KCZone zone) {
+        if (zone.isNeutral()) return !teamsInZone(zone).isEmpty();
         Team killerTeamObj = zone.getKillerTeam() == 1 ? session.getTeamRed() : session.getTeamBlue();
         for (UUID uuid : killerTeamObj.getPlayers()) {
             Player p = Bukkit.getPlayer(uuid);
@@ -538,7 +596,8 @@ public class KillConfirmGamemode extends Gamemode {
             if (!isHoldingZone(player, zone)) {
                 if (occupants.remove(uuid) != null) {
                     TimerDisplayUtils.stopCountdownTimer(player);
-                    Messages.send(player, "gamemode-kc.zone-capture-cancelled", "victim_name", zone.getVictimName());
+                    Messages.send(player, zone.isNeutral() ? "gamemode-kc.neutral-tag-capture-cancelled" : "gamemode-kc.zone-capture-cancelled",
+                            "victim_name", zone.getVictimName());
                 }
                 continue;
             }
@@ -547,7 +606,8 @@ public class KillConfirmGamemode extends Gamemode {
             if (entry == null) {
                 entry = now;
                 occupants.put(uuid, now);
-                Messages.send(player, "gamemode-kc.zone-capturing", "victim_name", zone.getVictimName());
+                Messages.send(player, zone.isNeutral() ? "gamemode-kc.neutral-tag-capturing" : "gamemode-kc.zone-capturing",
+                        "victim_name", zone.getVictimName());
             }
 
             anyoneHolding = true;
@@ -584,7 +644,7 @@ public class KillConfirmGamemode extends Gamemode {
         KCZoneUtils.despawnZoneEntities(zone);
         stopAllOccupantDisplays(zone);
 
-        if (resolvingTeam == zone.getKillerTeam()) {
+        if (zone.isNeutral() || resolvingTeam == zone.getKillerTeam()) {
             resolveZoneCaptured(zone, resolver, resolvingTeam);
         } else {
             resolveZoneDenied(zone, resolver, resolvingTeam);
@@ -593,7 +653,7 @@ public class KillConfirmGamemode extends Gamemode {
 
     private void resolveZoneCaptured(KCZone zone, Player capturer, int capturingTeam) {
         TeamColor color = TeamColor.fromTeamNumber(capturingTeam);
-        SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
+        if (!zone.isNeutral()) SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
 
         // Investor's Set: reward the confirming player's team on objective completion
         session.getRewardManager().grantKillOrObjective(capturer, RewardType.OBJECTIVE_KC_CONFIRM, 0);
@@ -612,8 +672,9 @@ public class KillConfirmGamemode extends Gamemode {
             case MONEY -> "gamemode-kc.money-tag-scored";
             case HEART -> "gamemode-kc.heart-tag-scored";
         };
-        if (zone.getKind() != KCZone.ZoneKind.NAMETAG) {
+        if (zone.isNeutral()) {
             awardConfirmBonus(capturingTeam, zone.getKind() == KCZone.ZoneKind.HEART);
+            scheduleNeutralTag(session.now());
         }
         Messages.broadcast(session.getPlayers(), messageKey,
                 "player_name", capturer.getName(),
@@ -633,6 +694,12 @@ public class KillConfirmGamemode extends Gamemode {
     private void resolveZoneExpired(KCZone zone) {
         KCZoneUtils.despawnZoneEntities(zone);
         stopAllOccupantDisplays(zone);
+        if (zone.isNeutral()) {
+            SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_CAST_SPELL, 1.0f, 1.0f);
+            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-expired");
+            scheduleNeutralTag(session.now());
+            return;
+        }
         Messages.broadcast(session.getPlayers(), "gamemode-kc.tag-expired",
                 "victim_name", zone.getVictimName());
     }
@@ -648,8 +715,8 @@ public class KillConfirmGamemode extends Gamemode {
     }
 
     /**
-     * Split the Money Tag bonus across the killer's team - money normally, or an extra heart
-     * per player during sudden death.
+     * Split the money bonus across the team that captured the neutral tag - money normally, or an
+     * extra heart per player during sudden death.
      */
     private void awardConfirmBonus(int team, boolean heartVariant) {
         Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
@@ -657,10 +724,12 @@ public class KillConfirmGamemode extends Gamemode {
         if (members.isEmpty()) return;
 
         long share = MONEY_BONUS / members.size();
+        float soundVolume = CashClashPlugin.getInstance().getConfigManager().getKCNeutralCaptureSoundVolume();
 
         for (UUID uuid : members) {
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || !p.isOnline()) continue;
+            playBonusFlourish(p, heartVariant, soundVolume);
 
             if (heartVariant) {
                 suddenDeathManager.applyExtraHeart(p);

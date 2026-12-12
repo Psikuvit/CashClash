@@ -113,12 +113,16 @@ public class TemplateCommand extends AbstractArgCommand {
         }
 
         if (args.length == 3) {
-            if (action.equals("register")) {
-                out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
-            } else if (action.equals("set")) {
-                for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "payloadspawn")) if (t.startsWith(last)) out.add(t);
-            } else if (action.equals("remove") && "payloadspawn".startsWith(last)) {
-                out.add("payloadspawn");
+            switch (action) {
+                case "register" ->
+                        out.addAll(Bukkit.getWorlds().stream().map(World::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList());
+                case "set" -> {
+                    for (String t : List.of("spectator", "teamred", "teamblue", "shop", "villager", "minishop", "ctf", "finalstandflag", "border", "spawnline", "payloadspawn", "neutraltag"))
+                        if (t.startsWith(last)) out.add(t);
+                }
+                case "remove" -> {
+                    for (String t : List.of("payloadspawn", "neutraltag")) if (t.startsWith(last)) out.add(t);
+                }
             }
             return out;
         }
@@ -577,6 +581,11 @@ public class TemplateCommand extends AbstractArgCommand {
                 tpl.addVillagerSpawnPoint(stored);
                 Messages.send(player, "template.set-villager-success", "template_id", templateId);
             }
+            case "neutraltag" -> {
+                tpl.addNeutralTag(stored);
+                Messages.send(player, "template.set-neutral-tag-success", "template_id", templateId,
+                        "count", String.valueOf(tpl.getNeutralTags().size()));
+            }
             case "minishop" -> {
                 TeamColor team = args.length < 4 ? null : parseTeam(args[3]);
                 if (team == null) {
@@ -668,7 +677,7 @@ public class TemplateCommand extends AbstractArgCommand {
      * takes away that spawn's mini shop villager.
      */
     private void templateRemove(CommandSender sender, String[] args) {
-        if (args.length < 3 || !args[2].equalsIgnoreCase("payloadspawn")) {
+        if (args.length < 3 || !(args[2].equalsIgnoreCase("payloadspawn") || args[2].equalsIgnoreCase("neutraltag"))) {
             Messages.send(sender, "template.remove-usage");
             return;
         }
@@ -676,6 +685,20 @@ public class TemplateCommand extends AbstractArgCommand {
         TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId);
         if (tpl == null) {
             Messages.send(sender, "template.not-found", "template_id", templateId);
+            return;
+        }
+
+        if (args[2].equalsIgnoreCase("neutraltag")) {
+            if (!(sender instanceof Player player)) {
+                Messages.send(sender, "command.only-players");
+                return;
+            }
+            if (!tpl.removeNeutralTagNear(player.getLocation(), VILLAGER_REMOVE_RADIUS)) {
+                Messages.send(sender, "template.remove-payload-nothing");
+                return;
+            }
+            CashClashPlugin.getInstance().getArenaManager().saveTemplate(templateId);
+            Messages.send(sender, "template.remove-neutral-tag-success", "template_id", templateId);
             return;
         }
 

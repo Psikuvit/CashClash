@@ -45,6 +45,9 @@ public class TemplateWorld {
     // Where each team's flag moves to for a CTF Final Stand, closer together than the usual spots
     private final Map<TeamColor, Location> finalStandFlags;
 
+    // The spots Kill Confirm's neutral money tag can spawn on, one picked at random each time
+    private final List<Location> neutralTags;
+
     // Two opposite corners of the area the Final Stand border starts out around
     private final Location[] borderCorners = new Location[2];
 
@@ -77,6 +80,7 @@ public class TemplateWorld {
         this.villagersSpawnPoint = new ArrayList<>();
         this.miniShopVillagers = new EnumMap<>(TeamColor.class);
         this.finalStandFlags = new EnumMap<>(TeamColor.class);
+        this.neutralTags = new ArrayList<>();
         this.spawnRooms = new EnumMap<>(TeamColor.class);
         this.spawnRoomDoors = new EnumMap<>(TeamColor.class);
         this.spawnLines = new EnumMap<>(TeamColor.class);
@@ -257,6 +261,37 @@ public class TemplateWorld {
     public void setFinalStandFlag(TeamColor team, Location loc) {
         if (loc == null) finalStandFlags.remove(team);
         else finalStandFlags.put(team, loc);
+    }
+
+    /**
+     * @return a copy of every spot Kill Confirm's neutral money tag can spawn on
+     */
+    public List<Location> getNeutralTags() {
+        return neutralTags.stream().map(LocationUtils::clone).collect(Collectors.toList());
+    }
+
+    public void addNeutralTag(Location loc) {
+        neutralTags.add(loc);
+    }
+
+    /**
+     * Removes the neutral tag spot nearest {@code near}, if one is within {@code maxDistance}
+     * blocks.
+     *
+     * @return whether one was removed
+     */
+    public boolean removeNeutralTagNear(Location near, double maxDistance) {
+        Location nearest = null;
+        double best = maxDistance * maxDistance;
+        for (Location spot : neutralTags) {
+            if (spot.getWorld() == null || !spot.getWorld().equals(near.getWorld())) continue;
+            double distance = spot.distanceSquared(near);
+            if (distance <= best) {
+                best = distance;
+                nearest = spot;
+            }
+        }
+        return nearest != null && neutralTags.remove(nearest);
     }
 
     /**

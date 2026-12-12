@@ -325,12 +325,31 @@ gamemodes:
   # Kill Confirm settings
   kill-confirm:
     score-to-win: 16
-    triple-kill-streak: 3
     zone-activation-delay-ms: 1000
     zone-lifespan-ms: 9000
+    # How long the neutral money tag stays down once it's capturable
     bonus-zone-lifespan-ms: 13000
     capture-duration-ms: 4000
+    # The neutral money tag's bonus, split across the team that captures it
     money-bonus: 15000
+    # The neutral money tag spawns on one of the map's neutraltag spots (/cc template set <id>
+    # neutraltag), over and over through combat: a random wait between interval-min-seconds and
+    # interval-max-seconds (the same number for a fixed wait) from combat start, and again from
+    # each tag going away. Beam 1 goes up when the wait ends and the tag spawns warning-seconds
+    # later. Either team can capture it, for a point and the money bonus (an extra heart in
+    # sudden death)
+    neutral-tag:
+      interval-min-seconds: 70
+      interval-max-seconds: 80
+      warning-seconds: 15
+      # Beam 1 - shown through walls from the ground up to this height above the tag's spot
+      beam-height: 320
+      beam-width: 0.4
+      warning-sound-volume: 1.0
+      warning-sound-pitch: 0.8
+      spawn-sound-volume: 1.0
+      spawn-sound-pitch: 1.2
+      capture-sound-volume: 1.0
     # Activation beam: height (blocks), vertical offset from the zone center, and how long the
     # pulse lasts (ticks)
     beam-height: 6.0

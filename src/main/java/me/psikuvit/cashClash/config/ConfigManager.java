@@ -526,8 +526,44 @@ public class ConfigManager {
         return config.getInt("gamemodes.kill-confirm.score-to-win", 16);
     }
 
-    public int getKCTripleKillStreak() {
-        return config.getInt("gamemodes.kill-confirm.triple-kill-streak", 3);
+    public int getKCNeutralIntervalMinSeconds() {
+        return Math.max(1, config.getInt("gamemodes.kill-confirm.neutral-tag.interval-min-seconds", 70));
+    }
+
+    public int getKCNeutralIntervalMaxSeconds() {
+        return Math.max(getKCNeutralIntervalMinSeconds(), config.getInt("gamemodes.kill-confirm.neutral-tag.interval-max-seconds", 80));
+    }
+
+    public int getKCNeutralWarningSeconds() {
+        return Math.max(0, config.getInt("gamemodes.kill-confirm.neutral-tag.warning-seconds", 15));
+    }
+
+    public double getKCNeutralBeamHeight() {
+        return config.getDouble("gamemodes.kill-confirm.neutral-tag.beam-height", 320);
+    }
+
+    public float getKCNeutralBeamWidth() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.beam-width", 0.4);
+    }
+
+    public float getKCNeutralWarningSoundVolume() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.warning-sound-volume", 1.0);
+    }
+
+    public float getKCNeutralWarningSoundPitch() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.warning-sound-pitch", 0.8);
+    }
+
+    public float getKCNeutralSpawnSoundVolume() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.spawn-sound-volume", 1.0);
+    }
+
+    public float getKCNeutralSpawnSoundPitch() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.spawn-sound-pitch", 1.2);
+    }
+
+    public float getKCNeutralCaptureSoundVolume() {
+        return (float) config.getDouble("gamemodes.kill-confirm.neutral-tag.capture-sound-volume", 1.0);
     }
 
     public long getKCZoneActivationDelayMs() {

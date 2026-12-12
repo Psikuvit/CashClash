@@ -12,12 +12,15 @@ import java.util.UUID;
 
 /**
  * State for one Kill Confirm capture zone: the 3x3 area spawned at a death location that the
- * killer's team can confirm (point / money / heart) or the victim's team can deny. Not a
- * record - occupant hold-timers and the spawned display entities are mutated in place while
- * the zone is active.
+ * killer's team can confirm or the victim's team can deny, or the neutral money tag either team
+ * can capture. Not a record - occupant hold-timers and the spawned display entities are mutated
+ * in place while the zone is active.
  */
 public class KCZone {
 
+    /**
+     * A death's tag, or the neutral tag paying money (or, in sudden death, a heart).
+     */
     public enum ZoneKind {
         NAMETAG,
         MONEY,
@@ -70,6 +73,13 @@ public class KCZone {
 
     public int getKillerTeam() {
         return killerTeam;
+    }
+
+    /**
+     * Whether this is the neutral money tag, which either team can capture - 0 as its killer team.
+     */
+    public boolean isNeutral() {
+        return killerTeam == 0;
     }
 
     public String getVictimName() {

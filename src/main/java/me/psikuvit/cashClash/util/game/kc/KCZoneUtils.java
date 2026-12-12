@@ -35,6 +35,7 @@ public final class KCZoneUtils {
     private static final Vector3f PLATFORM_SCALE = new Vector3f(3f, 0.15f, 3f);
     // Glow of the floating emerald (Money Tag) / totem (Heart Tag)
     private static final Color GREEN_GLOW = Color.fromRGB(0, 220, 90);
+    private static final Color YELLOW_GLOW = Color.fromRGB(255, 220, 40);
     private static final Color RED_GLOW = Color.fromRGB(220, 40, 40);
     private static final Color BLUE_GLOW = Color.fromRGB(60, 90, 255);
 
@@ -51,6 +52,9 @@ public final class KCZoneUtils {
 
     // Height of the timer above a tag's platform, over the nametag
     private static final double TIMER_Y_OFFSET = 1.7;
+
+    // Beam 1 is seen from across the map, well past a display's default range
+    private static final float NEUTRAL_BEAM_VIEW_RANGE = 8f;
 
     private static final int BEAM_POINTS_PER_BLOCK = 8;
     private static final float BEAM_PARTICLE_SIZE = 2.0f;
@@ -113,7 +117,32 @@ public final class KCZoneUtils {
         Location timerLoc = flatCenter.clone().add(0, TIMER_Y_OFFSET, 0);
         zone.setTimerDisplay(spawnTimerDisplay(timerLoc, pendingSeconds));
 
-        SoundUtils.playAt(flatCenter, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f);
+        if (!zone.isNeutral()) SoundUtils.playAt(flatCenter, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f);
+    }
+
+    /**
+     * Beam 1: the pillar marking where the neutral money tag is about to spawn, from the spot up
+     * to {@code neutral-tag.beam-height}, green or - while the tag pays hearts - yellow. Its glow
+     * shows through walls.
+     */
+    public static BlockDisplay spawnNeutralBeam(Location spot, boolean heart) {
+        if (spot == null || spot.getWorld() == null) return null;
+        var cfg = CashClashPlugin.getInstance().getConfigManager();
+        float width = cfg.getKCNeutralBeamWidth();
+        float height = (float) cfg.getKCNeutralBeamHeight();
+        Location base = spot.clone();
+        base.setYaw(0f);
+        base.setPitch(0f);
+        return base.getWorld().spawn(base, BlockDisplay.class, display -> {
+            display.setBlock((heart ? Material.YELLOW_STAINED_GLASS : Material.LIME_STAINED_GLASS).createBlockData());
+            display.setTransformation(new Transformation(new Vector3f(-width / 2, 0, -width / 2), new AxisAngle4f(),
+                    new Vector3f(width, height, width), new AxisAngle4f()));
+            display.setBrightness(ACTIVE_BRIGHTNESS);
+            display.setGlowing(true);
+            display.setGlowColorOverride(heart ? YELLOW_GLOW : GREEN_GLOW);
+            display.setViewRange(NEUTRAL_BEAM_VIEW_RANGE);
+            display.setPersistent(false);
+        });
     }
 
     /**
@@ -141,9 +170,14 @@ public final class KCZoneUtils {
         // way to make the bonus ItemDisplay visible through walls at all, and it reinforces the
         // TextDisplay nametag's setSeeThrough(true) with the same colored outline the platform gets.
         if (zone.getIconDisplay() instanceof TextDisplay nametag && !nametag.isDead()) {
-            TeamColor victimTeam = TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite();
-            String victimTag = victimTeam.getDisplayName().toLowerCase();
-            nametag.text(Messages.parse("<" + victimTag + "><bold>" + zone.getVictimName() + "'s Tag</bold></" + victimTag + ">"));
+            if (zone.isNeutral()) {
+                nametag.text(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getRaw(
+                        zone.getKind() == KCZone.ZoneKind.HEART ? "gamemode-kc.neutral-tag-name-heart" : "gamemode-kc.neutral-tag-name")));
+            } else {
+                TeamColor victimTeam = TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite();
+                String victimTag = victimTeam.getDisplayName().toLowerCase();
+                nametag.text(Messages.parse("<" + victimTag + "><bold>" + zone.getVictimName() + "'s Tag</bold></" + victimTag + ">"));
+            }
             nametag.setBrightness(ACTIVE_BRIGHTNESS);
             nametag.setGlowing(true);
             nametag.setGlowColorOverride(tagColor(zone));
@@ -153,7 +187,7 @@ public final class KCZoneUtils {
         if (bonusIcon != null && !bonusIcon.isDead()) {
             bonusIcon.setBrightness(ACTIVE_BRIGHTNESS);
             bonusIcon.setGlowing(true);
-            bonusIcon.setGlowColorOverride(zone.getKind() == KCZone.ZoneKind.MONEY ? GREEN_GLOW : RED_GLOW);
+            bonusIcon.setGlowColorOverride(zone.getKind() == KCZone.ZoneKind.MONEY ? GREEN_GLOW : YELLOW_GLOW);
         }
 
         TextDisplay timer = zone.getTimerDisplay();
@@ -207,18 +241,21 @@ public final class KCZoneUtils {
     }
 
     /**
-     * Every tag - Money and Heart Tags included - lies on wool in the dead player's team colour.
+     * A death's tag lies on wool in the dead player's team colour; the neutral money tag on green
+     * wool, yellow while it pays hearts.
      */
     private static Material platformMaterialFor(KCZone zone) {
+        if (zone.isNeutral()) return zone.getKind() == KCZone.ZoneKind.HEART ? Material.YELLOW_WOOL : Material.GREEN_WOOL;
         return TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite() == TeamColor.RED
                 ? Material.RED_WOOL : Material.BLUE_WOOL;
     }
 
     /**
-     * The colour a zone's tag shows as, which its beam matches: the dead player's team colour,
-     * whatever kind of tag it is.
+     * The colour a zone's tag shows as, which its beam matches: the dead player's team colour, or
+     * the neutral tag's green (yellow while it pays hearts).
      */
     private static Color tagColor(KCZone zone) {
+        if (zone.isNeutral()) return zone.getKind() == KCZone.ZoneKind.HEART ? YELLOW_GLOW : GREEN_GLOW;
         TeamColor victimTeam = TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite();
         return victimTeam == TeamColor.RED ? RED_GLOW : BLUE_GLOW;
     }
@@ -334,7 +371,7 @@ public final class KCZoneUtils {
         }
         hideContested(zone);
 
-        SoundUtils.playAt(zone.getCenter(), Sound.BLOCK_BEACON_DEACTIVATE, 1.0f, 1.0f);
+        if (!zone.isNeutral()) SoundUtils.playAt(zone.getCenter(), Sound.BLOCK_BEACON_DEACTIVATE, 1.0f, 1.0f);
     }
 
     /**

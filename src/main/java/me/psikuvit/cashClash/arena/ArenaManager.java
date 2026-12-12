@@ -153,6 +153,14 @@ public class ArenaManager {
                 }
             }
 
+            var neutralTagsSection = cfg.getConfigurationSection("kc.neutral_tags");
+            if (neutralTagsSection != null) {
+                for (String key : neutralTagsSection.getKeys(false)) {
+                    Location loc = LocationUtils.deserializeLocation(neutralTagsSection.getConfigurationSection(key));
+                    if (loc != null) tpl.addNeutralTag(loc);
+                }
+            }
+
             // Load CTF flag locations
             if (cfg.contains("ctf.red_flag")) {
                 tpl.setRedFlagLoc(LocationUtils.deserializeLocation(cfg.getConfigurationSection("ctf.red_flag")));
@@ -255,6 +263,11 @@ public class ArenaManager {
                 LocationUtils.serializeLocation(cfg, "villagers." + index, villagerLoc);
                 index++;
             }
+        }
+
+        List<Location> neutralTags = tpl.getNeutralTags();
+        for (int i = 0; i < neutralTags.size(); i++) {
+            LocationUtils.serializeLocation(cfg, "kc.neutral_tags." + i, neutralTags.get(i));
         }
 
         // Save CTF flag locations
