@@ -26,8 +26,5 @@ public class UtilityCategoryGui extends AbstractShopCategoryGui {
         setButton(21, createPurchasableButton(UtilityItem.COBWEB, 1));
         setButton(22, createPurchasableButton(UtilityItem.ARROWS, 5));
         setButton(23, createPurchasableButton(UtilityItem.TOTEM, 1));
-
-        // Row 4
-        setButton(31, createPurchasableButton(UtilityItem.SPECTRAL_ARROW, 5));
     }
 }
