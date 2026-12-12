@@ -54,6 +54,19 @@ public class EconomyManager {
         return CashClashPlugin.getInstance().getConfigManager().getRoundPool(getEconomyRound(session) + 1, gamemodeKey(session));
     }
 
+    /**
+     * What a player force-joined into a running game starts with: the standard share of every
+     * pool paid out so far, this economy round's included. Kill transfers cancel out, so the
+     * share is what a player made from each pool on average.
+     */
+    public static long averagePoolMoney(GameSession session) {
+        long total = 0;
+        for (int round = 1; round <= getEconomyRound(session); round++) {
+            total += standardShare(CashClashPlugin.getInstance().getConfigManager().getRoundPool(round, gamemodeKey(session)));
+        }
+        return total;
+    }
+
     private static long standardShare(long pool) {
         return pool / Math.max(1, CashClashPlugin.getInstance().getConfigManager().getRoundPoolSplit());
     }

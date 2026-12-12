@@ -501,6 +501,12 @@ public class InteractListener implements Listener {
             return;
         }
 
+        if (session.getState() == GameState.COMBAT && session.isLateJoiner(player.getUniqueId())) {
+            event.setCancelled(true);
+            session.sendLateJoinerToCombat(player);
+            return;
+        }
+
         if (session.isBuffSelectionPhase()) {
             event.setCancelled(true);
             Messages.send(player, "listener.ready-during-buff-selection");

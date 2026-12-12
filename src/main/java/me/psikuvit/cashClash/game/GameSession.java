@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.chat.ChatChannel;
 import me.psikuvit.cashClash.chat.ChatManager;
 import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
 import me.psikuvit.cashClash.game.round.RoundData;
 import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
@@ -61,9 +62,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -121,6 +124,7 @@ public class GameSession {
 
     // Track round wins for each team (incremented when team wins a round)
     private final Map<Integer, Integer> roundWins; // 1 = Red, 2 = Blue
+    private final Set<UUID> lateJoiners = new HashSet<>();
 
     public GameSession(int arenaNumber, CashClashPlugin plugin) {
         this.sessionId = UUID.randomUUID();
@@ -716,6 +720,7 @@ public class GameSession {
     private void transitionToShoppingPhase() {
         stateMachine.transitionTo(GameState.SHOPPING);
         roundEnding = false;
+        lateJoiners.clear();
         teamOutlineManager.clearOutlines(this);
         gamemode.onRoundEnd();
 
@@ -1083,6 +1088,71 @@ public class GameSession {
      * @param data   The rejoin data containing their saved state
      * @return true if rejoin was successful
      */
+    /**
+     * {@code /cc forcejoin}: puts a player into this running game on a team, in their team's
+     * shopping area, with round 1's loot and the standard share of every pool paid so far
+     * ({@link EconomyManager#averagePoolMoney}). Joining during combat, they stay in the shopping
+     * area until they click the ready sign ({@link #sendLateJoinerToCombat}).
+     *
+     * @return false if the game isn't running
+     */
+    public boolean forceJoin(Player player, int teamNumber) {
+        GameState state = getState();
+        if (state == GameState.WAITING || state == GameState.ENDING) return false;
+
+        UUID uuid = player.getUniqueId();
+        player.setGameMode(GameMode.SURVIVAL);
+        player.getInventory().clear();
+        CashClashPlayer.clearAllEffects(player);
+        addPlayer(player, teamNumber);
+        gameManager.addPlayerToSession(player, this);
+
+        CashClashPlayer ccp = players.get(uuid);
+        ccp.initializeRound(currentRound);
+        ccp.applyHealth();
+        ccp.healToFull();
+        player.setFoodLevel(20);
+        ccp.setCoins(EconomyManager.averagePoolMoney(this));
+
+        Kit kit = selectAndAssignRandomKit(ccp);
+        PlayerData playerData = playerDataManager.getData(uuid);
+        if (playerData.hasKitLayout(kit.name())) {
+            KitService.applyWithLayout(kit, player, playerData.getKitLayout(kit.name()), 1);
+        } else {
+            KitService.apply(kit, player, 1);
+        }
+        GuideBooks.give(player, gamemode.getType());
+
+        if (roundManager != null) roundManager.teleportToBuyPhase(player);
+        if (state == GameState.COMBAT) lateJoiners.add(uuid);
+
+        scoreboardManager.setScoreboard(player);
+        tabListManager.setPlayerToSession(player, this);
+        return true;
+    }
+
+    /**
+     * Whether a force-joined player is still waiting in the shopping area to be sent into combat.
+     */
+    public boolean isLateJoiner(UUID uuid) {
+        return lateJoiners.contains(uuid);
+    }
+
+    /**
+     * A force-joined player clicking the ready sign during combat: off to their team's spawn,
+     * as if they'd just respawned.
+     */
+    public void sendLateJoinerToCombat(Player player) {
+        if (!lateJoiners.remove(player.getUniqueId())) return;
+
+        Location spawn = getSpawnForPlayer(player.getUniqueId());
+        if (spawn != null) player.teleport(spawn);
+        CashClashPlayer ccp = players.get(player.getUniqueId());
+        if (ccp != null) ccp.setRespawnProtection(configManager.getRespawnProtection() * 1000L);
+        Messages.send(player, "forcejoin.entered-combat");
+        Bukkit.getPluginManager().callEvent(new PlayerBackToGameEvent(player));
+    }
+
     public boolean rejoinPlayer(Player player, RejoinData data) {
         UUID uuid = player.getUniqueId();
 

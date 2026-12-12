@@ -659,6 +659,19 @@ messages:
     supply-drop-location: "<gold>Location: X={x} Z={z}</gold>"
 
   # ============================================
+  # /cc forcejoin
+  # ============================================
+  forcejoin:
+    usage: "<red>Usage: /cc forcejoin <player> <red|blue></red> <gray>(run it from inside the game, or with only one game running)</gray>"
+    player-not-found: "<red>{player} isn't online.</red>"
+    already-in-game: "<red>{player} is already in a game.</red>"
+    no-game: "<red>No running game to join - run this from inside the game you want them in.</red>"
+    success: "<green>Put {player} into the game on team {team}.</green>"
+    joined: "<green>You were put into the game on team {team}!</green> <gray>Buy your gear, then click the ready sign to go into the fight.</gray>"
+    broadcast: "<yellow>{player} joined the game on team {team}.</yellow>"
+    entered-combat: "<green>Into the fight!</green>"
+
+  # ============================================
   # ADMIN COMMAND MESSAGES
   # ============================================
   admin:
