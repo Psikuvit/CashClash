@@ -34,6 +34,7 @@ import me.psikuvit.cashClash.listener.lobby.LobbyListener;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.manager.game.GamemodeManager;
+import me.psikuvit.cashClash.manager.game.InvincibilityStarsManager;
 import me.psikuvit.cashClash.manager.game.PayloadGuideManager;
 import me.psikuvit.cashClash.manager.game.RejoinManager;
 import me.psikuvit.cashClash.manager.game.RespawnManager;
@@ -117,6 +118,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private SpawnLineManager spawnLineManager;
     private PayloadGuideManager payloadGuideManager;
     private MythicHudManager mythicHudManager;
+    private InvincibilityStarsManager invincibilityStarsManager;
     private RankManager rankManager;
     private AdvancementManager advancementManager;
     private ClientMotionManager clientMotionManager;
@@ -178,6 +180,7 @@ public final class CashClashPlugin extends JavaPlugin {
             customItemManager = new CustomItemManager(cooldownManager, itemsConfig, customArmorManager);
             weaponItemManager = new WeaponItemManager(cooldownManager, itemsConfig, customArmorManager);
             mythicHudManager = new MythicHudManager(gameManager, mythicItemManager, customArmorManager, messagesConfig);
+            invincibilityStarsManager = new InvincibilityStarsManager(itemsConfig, customItemManager, customArmorManager, mythicItemManager);
 
             // Tier 4: depend on tier 3 managers.
             queueManager = new QueueManager(gameManager, gamemodeManager, arenaManager, configManager, partyManager,
@@ -201,6 +204,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
             // Step 4.7: Start the mythic and armor action bar
             mythicHudManager.start();
+            invincibilityStarsManager.start();
 
             // Step 4.85: Start the game queue (countdown, waiting room action bar and tips)
             queueManager.start();
@@ -277,6 +281,7 @@ public final class CashClashPlugin extends JavaPlugin {
         managers.add(advancementManager);
         managers.add(clientMotionManager);
         managers.add(mythicHudManager);
+        managers.add(invincibilityStarsManager);
         //managers.add(spawnRoomManager);
         managers.add(playerDataManager);
 

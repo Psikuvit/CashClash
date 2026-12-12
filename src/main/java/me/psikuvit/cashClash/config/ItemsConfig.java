@@ -86,6 +86,25 @@ public class ItemsConfig {
         return (float) config.getDouble("combat.invincible-hit-sound-volume", 0.9);
     }
 
+    /**
+     * @param pair {@code chest-back} or {@code shoulders}
+     */
+    public boolean isInvincibilityStarsEnabled(String pair) {
+        return config.getBoolean("combat.invincibility-stars." + pair + ".enabled", true);
+    }
+
+    public double getInvincibilityStarHeight(String pair) {
+        return config.getDouble("combat.invincibility-stars." + pair + ".height", pair.equals("shoulders") ? 1.45 : 1.3);
+    }
+
+    public double getInvincibilityStarOffset(String pair) {
+        return config.getDouble("combat.invincibility-stars." + pair + ".offset", pair.equals("shoulders") ? 0.42 : 0.32);
+    }
+
+    public float getInvincibilityStarSize(String pair) {
+        return (float) config.getDouble("combat.invincibility-stars." + pair + ".size", pair.equals("shoulders") ? 0.28 : 0.45);
+    }
+
     // ==================== UTILITIES ====================
 
     /** How many times a placed water or lava source steps outward. */
