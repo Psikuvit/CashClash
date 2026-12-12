@@ -40,6 +40,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityCombustByBlockEvent;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -549,9 +551,13 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         respawnTasks.add(task[0]);
     }
 
+    /**
+     * Range mobs don't burn in daylight. Lava and fire still set them alight, like anyone else.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onPracticeMobCombust(EntityCombustEvent event) {
-        if (isRangeMob(event.getEntity())) event.setCancelled(true);
+        boolean sunlight = !(event instanceof EntityCombustByBlockEvent) && !(event instanceof EntityCombustByEntityEvent);
+        if (sunlight && isRangeMob(event.getEntity())) event.setCancelled(true);
     }
 
     /**
