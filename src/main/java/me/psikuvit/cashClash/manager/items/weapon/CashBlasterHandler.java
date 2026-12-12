@@ -170,7 +170,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
      * it's supercharged. A bow whose cooldown group is on cooldown can't be drawn at all, and in
      * normal mode the vortex cooldown doesn't stop it shooting, so the overlay is cleared there.
      */
-    private void syncVortexCooldownOverlay(Player player) {
+    public void syncVortexCooldownOverlay(Player player) {
         if (!player.isOnline()) return;
 
         long remainingMs = isSupercharged(player)

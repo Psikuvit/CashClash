@@ -63,6 +63,7 @@ import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
@@ -1141,6 +1142,18 @@ public class GameListener implements Listener {
             goblinSpear.restoreToOwner(player, session);
             goblinSpear.onRespawn(player);
         }
+        resendCooldownOverlay(player, CooldownManager.Keys.INVIS_CLOAK, Keys.INVIS_CLOAK_COOLDOWN_GROUP);
+        resendCooldownOverlay(player, CooldownManager.Keys.SOUL_KATANA_PHANTOM_SLICE, Keys.SOUL_KATANA_COOLDOWN_GROUP);
+        weaponItemManager.getHandler(CashBlasterHandler.class).syncVortexCooldownOverlay(player);
+    }
+
+    /**
+     * Puts an item's gray cooldown overlay back for what's left of its cooldown - the client drops
+     * every overlay with a death.
+     */
+    private void resendCooldownOverlay(Player player, String ability, NamespacedKey group) {
+        long remainingMs = cooldownManager.getRemainingCooldownMs(player.getUniqueId(), ability);
+        if (remainingMs > 0) player.setCooldown(group, (int) (remainingMs / 50L));
     }
 
     /**
