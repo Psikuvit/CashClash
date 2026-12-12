@@ -45,4 +45,11 @@ public enum RewardType {
     public boolean isInvestorEligible() {
         return investorEligible;
     }
+
+    /**
+     * Whether this is a gamemode money bonus, which pays Investor's Set wearers extra.
+     */
+    public boolean isGamemodeBonus() {
+        return this == CTF_CARRIER_KILL_BONUS || this == KC_CONFIRM_BONUS || this == PTP_KILL_STREAK_BONUS;
+    }
 }

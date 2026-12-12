@@ -1162,6 +1162,10 @@ public class ItemsConfig {
         return config.getLong("custom-armor.investors.kill-objective-reward-per-piece", 400);
     }
 
+    public double getInvestorMoneyBonusPerPiece() {
+        return config.getDouble("custom-armor.investors.money-bonus-per-piece", 0.125);
+    }
+
     public int getInvestorRewardEmeraldCount() {
         return Math.max(0, config.getInt("custom-armor.investors.reward-emerald-count", 6));
     }

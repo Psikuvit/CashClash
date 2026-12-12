@@ -56,13 +56,19 @@ public class RewardManager {
         CashClashPlayer ccp = session.getCashClashPlayer(playerUuid);
         if (ccp == null) return 0;
 
-        long finalAmount = applyMultiplier(type, amount);
+        Player player = Bukkit.getPlayer(playerUuid);
+        long finalAmount = applyMultiplier(player, type, amount);
         ccp.addCoins(finalAmount);
 
         if (type.getMessageKey() == null) return finalAmount;
 
-        Player player = Bukkit.getPlayer(playerUuid);
         if (player != null && player.isOnline()) {
+            if (finalAmount != amount) {
+                placeholders = placeholders.clone();
+                for (int i = 0; i + 1 < placeholders.length; i += 2) {
+                    if (placeholders[i].equals("amount")) placeholders[i + 1] = String.format("%,d", finalAmount);
+                }
+            }
             Messages.send(player, type.getMessageKey(), placeholders);
         }
         return finalAmount;
@@ -103,10 +109,13 @@ public class RewardManager {
     }
 
     /**
-     * Extension point for a future global/per-round coin multiplier - currently a
-     * pass-through, kept as its own method so the hook exists in one obvious place.
+     * The one place a reward's amount changes: a gamemode money bonus pays an Investor's Set
+     * wearer {@code money-bonus-per-piece} more for every piece they have on.
      */
-    private long applyMultiplier(RewardType type, long amount) {
-        return amount;
+    private long applyMultiplier(Player player, RewardType type, long amount) {
+        if (player == null || !type.isGamemodeBonus()) return amount;
+        CashClashPlugin plugin = CashClashPlugin.getInstance();
+        int pieces = plugin.getCustomArmorManager().getHandler(InvestorSetHandler.class).countInvestorsPieces(player);
+        return Math.round(amount * (1 + pieces * plugin.getItemsConfig().getInvestorMoneyBonusPerPiece()));
     }
 }
