@@ -255,6 +255,8 @@ public class RoundManager {
         Team teamBlue = session.getTeamBlue();
 
         if (phaseType == GameState.SHOPPING) {
+            // Before the refill: an active cloak holds the off hand, where a bucket may be
+            CashClashPlugin.getInstance().getCustomItemManager().getHandler(InvisCloakHandler.class).disableAll();
             CashClashPlugin.getInstance().getMythicItemManager().getHandler(GoblinSpearHandler.class).returnToOwner(session);
             for (UUID uuid : session.getPlayers()) {
                 Player p = Bukkit.getPlayer(uuid);
@@ -274,9 +276,6 @@ public class RoundManager {
         if (phaseType == GameState.BUFF_SELECTION) {
             startBuffSelectionTimer(roundNumber);
         } else {
-            // Disable all invisibility cloaks when shopping phase starts
-            CashClashPlugin.getInstance().getCustomItemManager().getHandler(InvisCloakHandler.class).disableAll();
-
             // Notify gamemode when shopping phase starts (for cleanup, banner removal, etc.)
             if (session.getGamemode() instanceof CaptureTheFlagGamemode ctf) {
                 ctf.onShoppingPhaseStart();

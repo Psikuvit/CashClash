@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.gamemode.FinalStandManager;
 import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.SuddenDeathManager;
+import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
@@ -630,6 +631,8 @@ public class ProtectThePresidentGamemode extends Gamemode {
             Player presPlayer = getPresidentPlayerByTeam(team);
             if (presPlayer != null) {
                 PTPInventoryUtils.restoreInventory(presPlayer);
+                // The buy phase's refill may have run while this inventory was stashed
+                if (session.getCurrentRound() > 1) KitService.restoreBuckets(presPlayer);
             }
         }
         if (session.getCurrentRound() == 1) {
