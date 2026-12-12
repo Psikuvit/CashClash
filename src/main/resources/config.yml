@@ -821,6 +821,8 @@ scoreboard:
 # NPC CONFIGURATION
 # ============================================
 npc:
+  # Most hub NPCs (arena and coming-soon together) that can be placed and spawned at once
+  max-lobby-npcs: 3
   # Arena selector NPC (Mannequin)
   arena:
     # Display name shown above the NPC (MiniMessage format)

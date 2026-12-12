@@ -80,6 +80,7 @@ public class MannequinManager implements Shutdownable {
 
         int count = 0;
         for (String id : mannequins.getKeys(false)) {
+            if (count >= configManager.getMaxLobbyNpcs()) break;
             ConfigurationSection section = mannequins.getConfigurationSection(id);
             if (section == null) continue;
 
@@ -141,6 +142,7 @@ public class MannequinManager implements Shutdownable {
      * Create and save a new arena mannequin at the given location.
      */
     public void createArenaMannequin(Location loc, Player creator) {
+        if (atLimit(creator)) return;
         String id = UUID.randomUUID().toString().substring(0, 8);
 
         // Save to config
@@ -160,7 +162,19 @@ public class MannequinManager implements Shutdownable {
     }
 
     /**
-     * Spawn an arena mannequin at the given location.
+     * Whether the hub already has {@code npc.max-lobby-npcs} NPCs - telling the creator so.
+     */
+    private boolean atLimit(Player creator) {
+        int max = configManager.getMaxLobbyNpcs();
+        if (getCount() < max) return false;
+        Messages.send(creator, "lobby.npc-limit-reached", "max", String.valueOf(max));
+        return true;
+    }
+
+    /**
+     * Spawn an arena mannequin at the given location. Not saved with its chunk: the NPCs are
+     * respawned from mannequins.yml, and a saved copy in a chunk that wasn't loaded during a
+     * reload would come back next to the new one.
      */
     private void spawnArenaMannequin(Location loc, String id) {
         String skinUrl = configManager.getArenaNPCSkinURL();
@@ -172,6 +186,7 @@ public class MannequinManager implements Shutdownable {
             mannequin.setCustomNameVisible(false);
             mannequin.setAI(false);
             mannequin.setSilent(true);
+            mannequin.setPersistent(false);
             PDCSetter.of(mannequin).set(Keys.ARENA_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });
@@ -181,6 +196,7 @@ public class MannequinManager implements Shutdownable {
      * Create and save a new "Coming Soon" mannequin at the given location.
      */
     public void createComingSoonMannequin(Location loc, Player creator) {
+        if (atLimit(creator)) return;
         String id = UUID.randomUUID().toString().substring(0, 8);
 
         String path = "mannequins." + id;
@@ -207,6 +223,7 @@ public class MannequinManager implements Shutdownable {
             mannequin.setCustomNameVisible(false);
             mannequin.setAI(false);
             mannequin.setSilent(true);
+            mannequin.setPersistent(false);
             PDCSetter.of(mannequin).set(Keys.COMING_SOON_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });

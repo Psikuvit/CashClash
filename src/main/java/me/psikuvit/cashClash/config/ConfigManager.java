@@ -1062,6 +1062,10 @@ public class ConfigManager {
         return config.getString("npc.arena.skin-url", "");
     }
 
+    public int getMaxLobbyNpcs() {
+        return config.getInt("npc.max-lobby-npcs", 3);
+    }
+
     // ==================== LEADERBOARD SETTINGS ====================
 
     /**

@@ -10,6 +10,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 
 /**
@@ -40,6 +41,17 @@ public class ArenaNPCListener implements Listener {
 
         // Open the arena selection GUI
         ArenaSelectionGUI.openArenaGUI(player);
+    }
+
+    /**
+     * Hub NPCs stay villagers - lightning would turn one into a witch, a zombie into a zombie
+     * villager.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onNpcTransform(EntityTransformEvent event) {
+        if (PDCDetection.isArenaNPC(event.getEntity()) || PDCDetection.isComingSoonNPC(event.getEntity())) {
+            event.setCancelled(true);
+        }
     }
 }
 

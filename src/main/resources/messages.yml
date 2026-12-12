@@ -508,6 +508,7 @@ messages:
     npc-spawned-id: "<gray>ID: {id} - Players can right-click it to open the arena selection menu.</gray>"
     coming-soon-npc-spawned: "<green>Coming Soon NPC spawned and saved!</green>"
     coming-soon-npc-spawned-id: "<gray>ID: {id} - Players can right-click it to see the placeholder menu.</gray>"
+    npc-limit-reached: "<red>The hub already has the most NPCs allowed ({max}).</red>"
     layout-editing: "<green>Editing layout for <yellow>{kit_name}</yellow>.</green>"
     layout-editing-instructions: "<gray>Arrange items as you like, then use <yellow>/cc layout confirm</yellow> to save.</gray>"
     layout-editing-cancel-instructions: "<gray>Use <yellow>/cc layout cancel</yellow> to cancel without saving.</gray>"
