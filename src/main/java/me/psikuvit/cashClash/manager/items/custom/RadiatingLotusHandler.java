@@ -25,6 +25,7 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -60,7 +61,7 @@ public class RadiatingLotusHandler extends CustomItemHandler {
      * raises the hand (see GameplayItemFactory), letting us poll isHandRaised() every tick to
      * detect when the player releases - there is no generic held-right-click event in Bukkit.
      */
-    public void startRadiatingLotusCharge(Player player, ItemStack item) {
+    public void startRadiatingLotusCharge(Player player, ItemStack item, EquipmentSlot hand) {
         UUID uuid = player.getUniqueId();
         if (lotusChargeTasks.containsKey(uuid)) return; // already charging
 
@@ -75,10 +76,10 @@ public class RadiatingLotusHandler extends CustomItemHandler {
             public void run() {
                 Integer ticks = lotusChargeTicks.get(uuid);
                 boolean stillCharging = ticks != null && player.isOnline() && player.isHandRaised()
-                        && PDCDetection.getCustomItem(player.getInventory().getItemInMainHand()) == CustomItem.RADIATING_LOTUS;
+                        && PDCDetection.getCustomItem(player.getInventory().getItem(hand)) == CustomItem.RADIATING_LOTUS;
 
                 if (!stillCharging) {
-                    finishLotusCharge(player, item, ticks == null ? 0 : Math.min(ticks, maxTicks));
+                    finishLotusCharge(player, item, hand, ticks == null ? 0 : Math.min(ticks, maxTicks));
                     cancel();
                     return;
                 }
@@ -86,7 +87,7 @@ public class RadiatingLotusHandler extends CustomItemHandler {
                 int next = ticks + 1;
                 lotusChargeTicks.put(uuid, next);
                 if (next >= hardCapTicks) {
-                    finishLotusCharge(player, item, maxTicks); // hard timeout at cap - auto-fires per spec's grace period
+                    finishLotusCharge(player, item, hand, maxTicks); // hard timeout at cap - auto-fires per spec's grace period
                     cancel();
                 }
             }
@@ -98,12 +99,12 @@ public class RadiatingLotusHandler extends CustomItemHandler {
      * Detonates the lotus: knocks the player back, heals self + teammates, and plays the
      * knockback/heal visuals - only at detonation, never during the charge-up.
      */
-    private void finishLotusCharge(Player player, ItemStack item, int chargeTicks) {
+    private void finishLotusCharge(Player player, ItemStack item, EquipmentSlot hand, int chargeTicks) {
         UUID uuid = player.getUniqueId();
         lotusChargeTicks.remove(uuid);
         lotusChargeTasks.remove(uuid);
         removeLotusSlow(player);
-        consumeItem(player, item);
+        consumeItem(player, item, hand);
 
         double chargeSeconds = chargeTicks / 20.0;
 

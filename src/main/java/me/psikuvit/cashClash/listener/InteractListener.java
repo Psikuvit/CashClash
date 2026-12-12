@@ -432,9 +432,9 @@ public class InteractListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerInteract(PlayerInteractEvent event) {
-        boolean offhandMark = event.getHand() == EquipmentSlot.OFF_HAND
-                && PDCDetection.getCustomItem(event.getItem()) == CustomItem.HUNTERS_MARK;
-        if (event.getHand() != EquipmentSlot.HAND && !offhandMark) return;
+        CustomItem offhandItem = event.getHand() == EquipmentSlot.OFF_HAND ? PDCDetection.getCustomItem(event.getItem()) : null;
+        boolean worksFromOffhand = offhandItem == CustomItem.HUNTERS_MARK || offhandItem == CustomItem.RADIATING_LOTUS;
+        if (event.getHand() != EquipmentSlot.HAND && !worksFromOffhand) return;
 
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
@@ -687,7 +687,7 @@ public class InteractListener implements Listener {
                         return true;
                     }
                     event.setCancelled(true);
-                    customItemManager.getHandler(RadiatingLotusHandler.class).startRadiatingLotusCharge(player, item);
+                    customItemManager.getHandler(RadiatingLotusHandler.class).startRadiatingLotusCharge(player, item, event.getHand());
                     return true;
                 }
             }
