@@ -16,6 +16,7 @@ import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.items.armor.FlamebringerSetHandler;
 import me.psikuvit.cashClash.manager.items.armor.TectonicCapHandler;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
+import me.psikuvit.cashClash.manager.items.mythic.BloodwrenchHandler;
 import me.psikuvit.cashClash.manager.items.mythic.ElectricEelHandler;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.player.BonusManager;
@@ -169,6 +170,7 @@ public class RoundManager {
         plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(ElectricEelHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(GoblinSpearHandler.class).resetVoidCooldown(p.getUniqueId());
+        plugin.getMythicItemManager().getHandler(BloodwrenchHandler.class).resetHits(p.getUniqueId());
         for (NamespacedKey group : Keys.COOLDOWN_GROUPS) {
             p.setCooldown(group, 0);
         }

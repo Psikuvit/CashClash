@@ -215,7 +215,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
                 for (LivingEntity target : AbilityTargets.enemiesNear(shooter, hitLocation, radius, radius + 2, radius)) {
                     AbilityTargets.applyEffect(target, PotionEffectType.LEVITATION, 30, cfg.getBloodwrenchVortexLevitationLevel() - 1);
                     Vector preDamageVelocity = target.getVelocity();
-                    target.damage(damagePerTick, shooter);
+                    manager.dealTrueDamage(target, damagePerTick, shooter);
                     target.setVelocity(preDamageVelocity);
                     totalDamageDealt += damagePerTick;
                     Messages.debug(shooter, "BLOODWRENCH: Vortex affecting " + target.getName() + " for " + damagePerTick + " damage");
@@ -263,6 +263,14 @@ public class BloodwrenchHandler extends MythicItemHandler {
         lastTornadoAt.clear();
         spheres.clear();
         tornadoes.clear();
+    }
+
+    /**
+     * Starts a player's hit count over - every buy phase.
+     */
+    public void resetHits(UUID uuid) {
+        landedHits.remove(uuid);
+        lastTornadoAt.remove(uuid);
     }
 
     /**
