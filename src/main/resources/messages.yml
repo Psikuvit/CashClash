@@ -384,6 +384,11 @@ messages:
   # ============================================
   # GAMEMODE - CAPTURE THE FLAG
   # ============================================
+  # The boss bar a CTF carrier / PTP president sees filling toward the money bonus
+  money-bonus:
+    bar: "<green>Money Bonus</green>"
+    heart-bar: "<red>Extra Heart Bonus</red>"
+
   gamemode-ctf:
     game-started: "<gold>Capture the Flag has been selected as the gamemode!</gold>"
     round-start-message: "<gold>Capture the Flag Round!</gold>"

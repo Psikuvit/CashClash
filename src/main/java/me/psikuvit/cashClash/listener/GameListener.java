@@ -301,6 +301,7 @@ public class GameListener implements Listener {
             armorManager.getHandler(DeathmaulerSetHandler.class).onPlayerAssist(assister);
             armorManager.getHandler(DragonSetHandler.class).onPlayerAssistDragon(assister);
             armorManager.getHandler(FlamebringerSetHandler.class).onFlamebringerAssist(assister);
+            if (session.getGamemode() != null) session.getGamemode().onPlayerAssist(assister);
         }
     }
 

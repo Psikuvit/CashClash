@@ -307,6 +307,8 @@ gamemodes:
     # flag (counted over the round) pays their team carrier-kill-bonus-coins, split four ways
     carrier-kills-per-bonus: 2
     carrier-kill-bonus-coins: 15000
+    # An assist made while carrying counts as this much of a kill toward the carrier kill bonus
+    carrier-assist-credit: 0.5
     # Slowness level applied while carrying a flag (0 = level I, 1 = level II, ...)
     carrier-slowness-amplifier: 0
     # Radius (blocks) for detecting a player near the flag pickup point / scoring banner,
@@ -496,6 +498,8 @@ gamemodes:
     reveal-countdown-seconds-later-rounds: 3
     kill-bonus-threshold: 2
     kill-bonus-amount: 15000
+    # A president's assist counts as this much of a kill toward the kill bonus
+    kill-bonus-assist-credit: 0.5
     captures-to-win: 2
     # A president who disconnects mid-combat takes a death, and a second one if they still
     # aren't back after this many seconds

@@ -108,6 +108,12 @@ public abstract class Gamemode {
     public abstract void onPlayerDeath(Player victim, Player killer);
 
     /**
+     * Called for each player credited with an assist on a kill, before {@link #onPlayerDeath}.
+     */
+    public void onPlayerAssist(Player assister) {
+    }
+
+    /**
      * Called when a player respawns/joins
      */
     public abstract void onPlayerSpawn(Player player);

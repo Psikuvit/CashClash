@@ -16,6 +16,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.MoneyBonusMeter;
 import me.psikuvit.cashClash.util.game.ptp.PTPFinalStandUtils;
 import me.psikuvit.cashClash.util.game.ptp.PTPInventoryUtils;
 import me.psikuvit.cashClash.util.game.ptp.PresidentialEffectsUtils;
@@ -47,7 +48,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     private final int WIN_CONDITION;
 
     private final Map<TeamColor, President> presidents;
-    private final Map<TeamColor, Integer> teamKillCount;
+    private final MoneyBonusMeter<TeamColor> teamKillCount;
     private final Map<TeamColor, Integer> suddenDeathPresidentKills;
     private final Map<UUID, List<PresidentialBuff>> selectedBuffs;
     private final Map<TeamColor, BukkitTask> glowingTasks;
@@ -80,7 +81,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         this.WIN_CONDITION = cfg.getPTPCapturesToWin();
 
         this.presidents = new EnumMap<>(TeamColor.class);
-        this.teamKillCount = new EnumMap<>(TeamColor.class);
+        this.teamKillCount = new MoneyBonusMeter<>(session, KILL_BONUS_THRESHOLD, this::presidentsInCombat, this::paysHeartBonuses);
         this.suddenDeathPresidentKills = new EnumMap<>(TeamColor.class);
         this.selectedBuffs = new HashMap<>();
         this.glowingTasks = new EnumMap<>(TeamColor.class);
@@ -98,9 +99,6 @@ public class ProtectThePresidentGamemode extends Gamemode {
         this.recentHeartBonusTeam = 0;
         this.recentHeartBonusAwardMs = 0L;
 
-        // Pre-populate team kill count
-        teamKillCount.put(TeamColor.RED, 0);
-        teamKillCount.put(TeamColor.BLUE, 0);
         suddenDeathPresidentKills.put(TeamColor.RED, 0);
         suddenDeathPresidentKills.put(TeamColor.BLUE, 0);
     }
@@ -112,6 +110,26 @@ public class ProtectThePresidentGamemode extends Gamemode {
         selectPresidents();
 
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.game-started");
+        teamKillCount.start();
+    }
+
+    /**
+     * Each president during combat, with their team - who sees the kill bonus meter.
+     */
+    private Map<Player, TeamColor> presidentsInCombat() {
+        Map<Player, TeamColor> shown = new HashMap<>();
+        if (session.getState() != GameState.COMBAT) return shown;
+        presidents.forEach((color, pres) -> {
+            Player player = Bukkit.getPlayer(pres.uuid());
+            if (player != null) shown.put(player, color);
+        });
+        return shown;
+    }
+
+    @Override
+    public void onPlayerAssist(Player assister) {
+        int team = findPresidentTeam(assister.getUniqueId());
+        if (team != 0) addTeamKillCredit(team, CashClashPlugin.getInstance().getConfigManager().getPTPKillBonusAssistCredit());
     }
 
     @Override
@@ -133,9 +151,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             }
         }
 
-        // Reset kill count for round
-        teamKillCount.put(TeamColor.RED, 0);
-        teamKillCount.put(TeamColor.BLUE, 0);
+        teamKillCount.reset();
 
         for (int team = 1; team <= 2; team++) {
             Player presPlayer = getPresidentPlayerByTeam(team);
@@ -390,7 +406,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         resetFinalStandBorder();
         suddenDeathManager.cleanup();
         presidents.clear();
-        teamKillCount.clear();
+        teamKillCount.stop();
         // Reset recent heart bonus tracking on cleanup
         recentHeartBonusTeam = 0;
         recentHeartBonusAwardMs = 0L;
@@ -660,18 +676,23 @@ public class ProtectThePresidentGamemode extends Gamemode {
         PresidentialEffectsUtils.clearPresidentialEffects(player);
     }
 
-    /**
-     * Add a kill for the team and check for bonuses
-     */
     private void addTeamKill(int team) {
-        int killCount = teamKillCount.merge(TeamColor.fromTeamNumber(team), 1, Integer::sum);
-        Messages.debug("[PTP] Team " + team + " kill count: " + killCount);
+        addTeamKillCredit(team, 1.0);
+    }
 
-        // Every 2 kills grant bonus split among team
-        if (killCount % KILL_BONUS_THRESHOLD == 0) {
+    /**
+     * Kill credit toward a team's kill bonus - a president's assist counts
+     * {@code kill-bonus-assist-credit} of a kill, and credit past the bonus doesn't carry over.
+     */
+    private void addTeamKillCredit(int team, double credit) {
+        if (teamKillCount.add(TeamColor.fromTeamNumber(team), credit)) {
             Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
 
-            Messages.debug("[PTP] Team " + team + " reached " + killCount + " kills - Awarding bonus");
+            Messages.debug("[PTP] Team " + team + " filled its kill bonus - Awarding bonus");
+            for (UUID uuid : teamObj.getPlayers()) {
+                Player p = Bukkit.getPlayer(uuid);
+                if (p != null) playBonusFlourish(p);
+            }
 
             if (paysHeartBonuses()) {
                 // In sudden death: award extra hearts instead of coins

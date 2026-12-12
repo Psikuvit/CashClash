@@ -465,6 +465,10 @@ public class ConfigManager {
         return config.getLong("gamemodes.capture-the-flag.carrier-kill-bonus-coins", 15000);
     }
 
+    public double getCTFCarrierAssistCredit() {
+        return config.getDouble("gamemodes.capture-the-flag.carrier-assist-credit", 0.5);
+    }
+
     public int getCTFCarrierSlownessAmplifier() {
         return config.getInt("gamemodes.capture-the-flag.carrier-slowness-amplifier", 0);
     }
@@ -818,6 +822,10 @@ public class ConfigManager {
 
     public long getPTPKillBonusAmount() {
         return config.getLong("gamemodes.protect-the-president.kill-bonus-amount", 15000);
+    }
+
+    public double getPTPKillBonusAssistCredit() {
+        return config.getDouble("gamemodes.protect-the-president.kill-bonus-assist-credit", 0.5);
     }
 
     public int getPTPCapturesToWin() {

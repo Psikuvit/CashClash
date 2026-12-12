@@ -17,6 +17,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.DropSpotUtils;
+import me.psikuvit.cashClash.util.game.MoneyBonusMeter;
 import me.psikuvit.cashClash.util.game.ctf.FlagBannerUtils;
 import me.psikuvit.cashClash.util.game.ctf.FlagBaseMechanicsUtils;
 import me.psikuvit.cashClash.util.game.ctf.FlagBossBars;
@@ -77,7 +78,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private final Set<UUID> stalemateMsgShown; // told about the both-flags-held block in the current state
     private final Set<UUID> blockedCarrierWarned; // carriers shown "Kill {name}" on their current visit to their capture area
     private final Map<UUID, Location> carrierLastGround; // where each carrier last stood, for a void death's drop
-    private final Map<UUID, Integer> carrierKills; // kills each player has made this round while carrying a flag
+    private final MoneyBonusMeter<UUID> carrierKills; // kill credit each player has made this round while carrying a flag
 
       private final SuddenDeathManager suddenDeathManager;
       private final FinalStandManager finalStandManager;
@@ -114,7 +115,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         this.stalemateMsgShown = new HashSet<>();
         this.blockedCarrierWarned = new HashSet<>();
         this.carrierLastGround = new HashMap<>();
-        this.carrierKills = new HashMap<>();
+        this.carrierKills = new MoneyBonusMeter<>(session, CARRIER_KILLS_PER_BONUS, this::carriersByUuid, this::paysHeartBonuses);
          this.suddenDeathManager = new SuddenDeathManager(session, this);
          this.finalStandManager = new FinalStandManager(session, this);
          this.flagBars = new FlagBossBars();
@@ -137,6 +138,20 @@ public class CaptureTheFlagGamemode extends Gamemode {
     public void onGameStart() {
         Messages.debug("[CTF] Gamemode started");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.game-started");
+        carrierKills.start();
+    }
+
+    /**
+     * Every player carrying a flag, by their own id - who sees the carrier kill bonus meter.
+     */
+    private Map<Player, UUID> carriersByUuid() {
+        Map<Player, UUID> carriers = new HashMap<>();
+        for (FlagState flag : flagStates.values()) {
+            if (!flag.isHeld()) continue;
+            Player holder = Bukkit.getPlayer(flag.holder());
+            if (holder != null) carriers.put(holder, holder.getUniqueId());
+        }
+        return carriers;
     }
 
     @Override
@@ -198,7 +213,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         playerNearestFlagTeam.clear();
         captureStartedAt.clear();
         carrierLastGround.clear();
-        carrierKills.clear();
+        carrierKills.reset();
 
          // Recreated in the next combat phase. The banner rotation keeps running through the
          // buy phase, so the banners never stand still.
@@ -244,13 +259,27 @@ public class CaptureTheFlagGamemode extends Gamemode {
         }
     }
 
+    @Override
+    public void onPlayerAssist(Player assister) {
+        if (isSilenced(assister.getUniqueId())) {
+            addCarrierCredit(assister, CashClashPlugin.getInstance().getConfigManager().getCTFCarrierAssistCredit());
+        }
+    }
+
     /**
-     * A flag carrier's kill. Every {@code carrier-kills-per-bonus}th kill they make while
+     * A flag carrier's kill. Every {@code carrier-kills-per-bonus} kills they make while
      * carrying, counted over the round, earns their team the carrier kill bonus.
      */
     private void onCarrierKill(Player carrier) {
-        int kills = carrierKills.merge(carrier.getUniqueId(), 1, Integer::sum);
-        if (kills % CARRIER_KILLS_PER_BONUS != 0) return;
+        addCarrierCredit(carrier, 1.0);
+    }
+
+    /**
+     * Kill credit toward the carrier kill bonus - an assist counts {@code carrier-assist-credit}
+     * of a kill, and credit past the bonus doesn't carry over.
+     */
+    private void addCarrierCredit(Player carrier, double credit) {
+        if (!carrierKills.add(carrier.getUniqueId(), credit)) return;
 
         Team team = session.getPlayerTeam(carrier);
         if (team != null) awardCarrierKillBonus(team, carrier);
@@ -309,6 +338,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
          cancelTask(flagPickupTask);
          cancelTask(flagBarTask);
          flagBars.hideAll();
+         carrierKills.stop();
          flagReturnTasks.values().forEach(this::cancelTask);
          flagReturnTasks.clear();
          flagReturnDisplayTasks.values().forEach(this::cancelTask);
