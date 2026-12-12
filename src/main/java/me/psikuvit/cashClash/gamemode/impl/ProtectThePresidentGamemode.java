@@ -863,7 +863,8 @@ public class ProtectThePresidentGamemode extends Gamemode {
      */
     public String getPresidentBuff(int teamNumber) {
         President pres = presidents.get(TeamColor.fromTeamNumber(teamNumber));
-        if (pres == null || getSelectedBuffs(pres.uuid()).isEmpty()) {
+        // Hidden until the selection ends, or the scoreboard gives a pick away while the other president still chooses
+        if (pres == null || selectionPhaseActive || getSelectedBuffs(pres.uuid()).isEmpty()) {
             return "None";
         }
         return getSelectedBuffs(pres.uuid()).stream()
