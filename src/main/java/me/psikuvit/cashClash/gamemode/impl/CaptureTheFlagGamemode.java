@@ -24,7 +24,6 @@ import me.psikuvit.cashClash.util.game.ctf.FlagEffectsUtils;
 import me.psikuvit.cashClash.util.game.ctf.FlagPickupValidator;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.enums.TeamColor;
-import me.psikuvit.cashClash.util.items.ItemUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -191,7 +190,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
         returnFlagToBase(2);
         for (Player carrier : carriers) {
             clearCarrierPenalties(carrier);
-            updateSilencedItemDisplay(carrier);
         }
         stalemateMsgShown.clear();
         blockedCarrierWarned.clear();
@@ -266,7 +264,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
     public void onPlayerSpawn(Player player) {
         removeFlagIfCarriedByPlayer(1, player.getUniqueId(), player);
         removeFlagIfCarriedByPlayer(2, player.getUniqueId(), player);
-        updateSilencedItemDisplay(player);
         suddenDeathManager.onPlayerSpawn(player);
     }
 
@@ -393,9 +390,9 @@ public class CaptureTheFlagGamemode extends Gamemode {
          Messages.sendTitle(player, "gamemode-ctf.flag-picked-up-title", "gamemode-ctf.flag-picked-up-subtitle");
          Messages.send(player, "gamemode-ctf.silenced-activated");
          Messages.debug("[CTF] Applied silenced ability to flag carrier: " + player.getName());
-         SchedulerUtils.runTaskLater(() -> updateSilencedItemDisplay(player), 1);
 
          ConfigManager carrierCfg = CashClashPlugin.getInstance().getConfigManager();
+         CashClashPlayer.removeEffect(player, PotionEffectType.SPEED);
          CashClashPlayer.applyEffect(player, PotionEffectType.SLOWNESS, PotionEffect.INFINITE_DURATION,
                  carrierCfg.getCTFCarrierSlownessAmplifier(), false, false);
 
@@ -429,7 +426,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
         SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
         clearCarrierPenalties(player);
-        updateSilencedItemDisplay(player);
 
         resetFlagsAfterCapture(teamNumber);
 
@@ -485,13 +481,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
         return (redFlag != null && redFlag.isHeld() && redFlag.holder().equals(playerUuid)) ||
                 (blueFlag != null && blueFlag.isHeld() && blueFlag.holder().equals(playerUuid));
-    }
-
-    /**
-     * Update silenced state visually - grey out unavailable items in player's inventory
-     */
-    public void updateSilencedItemDisplay(Player player) {
-        ItemUtils.updateSilencedItemDisplay(player, isSilenced(player.getUniqueId()));
     }
 
     // ========= PRIVATE HELPER METHODS =========
@@ -573,7 +562,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
         SoundUtils.playTo(session.getPlayers(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.5f, 0.5f);
 
         clearCarrierPenalties(carrier);
-        updateSilencedItemDisplay(carrier);
 
         // One flag is down again, so the both-flags-held block no longer applies.
         stalemateMsgShown.clear();
@@ -597,7 +585,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
         returnFlagToBase(teamNumber);
 
         clearCarrierPenalties(player);
-        SchedulerUtils.runTaskLater(() -> updateSilencedItemDisplay(player), 1);
     }
 
     /** A point ~1.5 blocks behind where the player was facing, so a dropped flag doesn't spawn in front of (or inside) whoever just killed them. */
@@ -695,12 +682,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.final-stand-started");
         moveFlagsCloser();
         putPlayersOnLastLife();
-        for (UUID uuid : session.getPlayers()) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null && player.isOnline()) {
-                ItemUtils.restoreNormalItemDisplay(player);
-            }
-        }
     }
 
     /**
@@ -723,7 +704,6 @@ public class CaptureTheFlagGamemode extends Gamemode {
             returnFlagToBase(color.getTeamNumber());
             if (carrier != null) {
                 clearCarrierPenalties(carrier);
-                updateSilencedItemDisplay(carrier);
             }
         }
     }

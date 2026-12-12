@@ -5,15 +5,12 @@ import me.psikuvit.cashClash.gamemode.impl.FlagState;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
-import me.psikuvit.cashClash.util.items.ItemUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Map;
-import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -60,21 +57,6 @@ public class FlagEffectsUtils {
                 int durationTicks = CashClashPlugin.getInstance().getConfigManager().getCTFCarrierGlowDurationTicks();
                 int amplifier = CashClashPlugin.getInstance().getConfigManager().getCTFCarrierGlowAmplifier();
                 CashClashPlayer.applyEffect(carrier, PotionEffectType.GLOWING, durationTicks, amplifier, false, false);
-            }
-        }
-    }
-
-    /**
-     * Restore silenced items for all players in a session
-     *
-     * @param playerUuids Collection of player UUIDs
-     * @param silencedChecker Function to check if player is silenced
-     */
-    public static void restoreSilencedItemsForAll(Iterable<UUID> playerUuids, Function<UUID, Boolean> silencedChecker) {
-        for (UUID uuid : playerUuids) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null && player.isOnline()) {
-                ItemUtils.updateSilencedItemDisplay(player, silencedChecker.apply(uuid));
             }
         }
     }
