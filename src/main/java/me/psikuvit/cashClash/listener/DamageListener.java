@@ -48,6 +48,7 @@ import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -676,12 +677,14 @@ public class DamageListener implements Listener {
      * @return true if the hit was stopped
      */
     private boolean handleInvincibleVictim(EntityDamageByEntityEvent event, Player attacker, Player victim) {
+        // A zeroed hit still knocks back, so teammates are left to the team damage check
+        if (AbilityTargets.isAlly(attacker, victim)) return false;
         UUID victimId = victim.getUniqueId();
 
         // Blink Swap is hit-based, so it only gets the cue here - cancelling would rob
         // handleAlchemistBlinkProtection of the hit it needs to spend off the window.
         if (mythicManager.getHandler(AlchemistWandHandler.class).isBlinkProtected(victimId)) {
-            playInvincibleHitFeedback(attacker);
+            playInvincibleHitFeedback(attacker, victim);
             return false;
         }
 
@@ -696,15 +699,16 @@ public class DamageListener implements Listener {
         } else {
             event.setCancelled(true);
         }
-        playInvincibleHitFeedback(attacker);
+        playInvincibleHitFeedback(attacker, victim);
         return true;
     }
 
     /**
      * The shared "you hit someone who can't be hurt right now" cue, at
-     * {@code combat.invincible-hit-sound-volume}.
+     * {@code combat.invincible-hit-sound-volume} - not for hitting a teammate.
      */
-    private void playInvincibleHitFeedback(Player attacker) {
+    private void playInvincibleHitFeedback(Player attacker, Entity victim) {
+        if (AbilityTargets.isAlly(attacker, victim)) return;
         SoundUtils.play(attacker, Sound.ITEM_SHIELD_BLOCK, itemsConfig.getInvincibleHitSoundVolume(), 0.6f);
     }
 
@@ -721,7 +725,7 @@ public class DamageListener implements Listener {
     private void playInvincibleHitFeedbackIfEntity(EntityDamageEvent event) {
         if (event instanceof EntityDamageByEntityEvent byEntity) {
             Player attacker = resolveAttacker(byEntity);
-            if (attacker != null) playInvincibleHitFeedback(attacker);
+            if (attacker != null) playInvincibleHitFeedback(attacker, byEntity.getEntity());
         }
     }
 
@@ -811,7 +815,7 @@ public class DamageListener implements Listener {
                     + attacker.getName() + " cancelled, protection expires at " + victimCcp.getRespawnProtectionUntil()
                     + " (now=" + System.currentTimeMillis() + ")");
             event.setCancelled(true);
-            playInvincibleHitFeedback(attacker);
+            playInvincibleHitFeedback(attacker, victim);
             return true;
         }
         return false;
