@@ -882,10 +882,6 @@ public class ConfigManager {
         return config.getLong("sequences.title-times.victory-fade-out-ms", 500);
     }
 
-    public int getRevealBlindnessTicks() {
-        return config.getInt("sequences.reveal-blindness-ticks", 300);
-    }
-
     public double getRoundStartRevealHoldSeconds() {
         return config.getDouble("sequences.hold-seconds.round-start-reveal", 4);
     }

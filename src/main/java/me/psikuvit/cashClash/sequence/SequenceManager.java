@@ -85,6 +85,7 @@ public class SequenceManager {
         if (activePlayer != null) {
             activePlayer.cancel();
             activePlayer = null;
+            SequenceEffects.clearBlindness(session.getPlayers());
             Messages.debug("SEQUENCE", "Pre-empted an in-flight sequence for session " + session.getSessionId());
         }
         if (activeRelease != null) {

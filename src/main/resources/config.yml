@@ -536,10 +536,6 @@ sequences:
     sudden-death-pre-announcement: 1
     # Hold on the game win/loss result, both before and after it clears (game-victory)
     victory-result: 10
-  # Blindness duration (ticks) applied during "reveal"-style sequences (round start,
-  # president reveal, sudden death) - generous on purpose since it's always cleared
-  # explicitly at the end of the sequence, so it only needs to outlast the sequence itself
-  reveal-blindness-ticks: 300
 
 
 # ============================================

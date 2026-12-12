@@ -32,10 +32,6 @@ public final class Sequences {
         throw new AssertionError("Nope.");
     }
 
-    private static int revealBlindnessTicks() {
-        return CashClashPlugin.getInstance().getConfigManager().getRevealBlindnessTicks();
-    }
-
     private static Title.Times suddenDeathTimes() {
         var cfg = CashClashPlugin.getInstance().getConfigManager();
         return Title.Times.times(
@@ -69,7 +65,7 @@ public final class Sequences {
         int countdownSeconds = payload ? cfg.getPayloadRevealCountdownSeconds() : 5;
 
         Sequence sequence = Sequence.create()
-                .run(s -> SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks()))
+                .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
                 .pause(40)
                 .run(s -> SequenceEffects.showTitle(s.getPlayers(),
                         component(MSG.getRaw("round-start.selecting")), Component.empty()))
@@ -95,7 +91,7 @@ public final class Sequences {
         if (payload) {
             sequence = sequence
                     .run(s -> {
-                        SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks());
+                        SequenceEffects.applyBlindness(s.getPlayers());
                         SequenceEffects.showTitle(s.getPlayers(),
                                 component(MSG.getRaw("payload.determining-sides")), Component.empty());
                     })
@@ -141,7 +137,7 @@ public final class Sequences {
         int countdownSeconds = CashClashPlugin.getInstance().getConfigManager().getPTPRevealCountdownSeconds(round);
 
         return Sequence.create()
-                .run(s -> SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks()))
+                .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
                 .pause(40)
                 .run(s -> SequenceEffects.showTitle(s.getPlayers(),
                         component(MSG.getRaw("president.selecting")), Component.empty()))
@@ -214,7 +210,7 @@ public final class Sequences {
         var cfg = CashClashPlugin.getInstance().getConfigManager();
         long titleTicks = (cfg.getSuddenDeathTitleFadeInMs() + cfg.getSuddenDeathTitleStayMs()) / 50L;
         return Sequence.create()
-                .run(s -> SequenceEffects.applyBlindness(s.getPlayers(), revealBlindnessTicks()))
+                .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
                 .waitSeconds(cfg.getSuddenDeathPreAnnouncementHoldSeconds())
                 .run(s -> {
                     SequenceEffects.showTitle(s.getPlayers(),

@@ -6,6 +6,7 @@ import net.kyori.adventure.title.Title;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.time.Duration;
@@ -45,8 +46,11 @@ public final class SequenceEffects {
         forEachOnline(players, Player::clearTitle);
     }
 
-    public static void applyBlindness(Collection<UUID> players, int ticks) {
-        forEachOnline(players, p -> CashClashPlayer.applyEffect(p, PotionEffectType.BLINDNESS, ticks, 0, false, false));
+    /**
+     * Blinds for as long as the sequence runs - it clears the blindness itself when it's over.
+     */
+    public static void applyBlindness(Collection<UUID> players) {
+        forEachOnline(players, p -> CashClashPlayer.applyEffect(p, PotionEffectType.BLINDNESS, PotionEffect.INFINITE_DURATION, 0, false, false));
     }
 
     public static void clearBlindness(Collection<UUID> players) {
