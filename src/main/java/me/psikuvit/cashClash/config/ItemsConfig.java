@@ -1129,6 +1129,14 @@ public class ItemsConfig {
         return config.getDouble("custom-armor.bullseye-pants.aoe-damage-multiplier", 0.35);
     }
 
+    public double getBullseyeStormArrowFalloffPercent() {
+        return config.getDouble("custom-armor.bullseye-pants.storm-arrow-falloff-percent", 15);
+    }
+
+    public double getBullseyeStormArrowMaxFalloffPercent() {
+        return config.getDouble("custom-armor.bullseye-pants.storm-arrow-max-falloff-percent", 90);
+    }
+
     public int getBullseyeAoeArrowsCount() {
         return config.getInt("custom-armor.bullseye-pants.aoe-arrows-count", 6);
     }

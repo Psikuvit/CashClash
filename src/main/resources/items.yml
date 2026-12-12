@@ -359,6 +359,10 @@ custom-armor:
     damage-boost: 0.3               # Extra damage a storming arrow deals (0.3 = +30%)
     aoe-damage-multiplier: 0.35     # Each storm arrow deals this fraction of the hit's damage
     aoe-arrows-count: 6
+    # Each storm arrow after the first to land on the same player (counted per storm, per player)
+    # deals this much less of the original damage, down to at most max-falloff less
+    storm-arrow-falloff-percent: 15
+    storm-arrow-max-falloff-percent: 90
     headshot-tolerance: 0.25        # How close (blocks) to eye height an arrow must land for a headshot
 
   # Investor's Set

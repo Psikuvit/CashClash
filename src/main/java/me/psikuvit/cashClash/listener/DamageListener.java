@@ -71,6 +71,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -888,6 +890,8 @@ public class DamageListener implements Listener {
             return;
         }
         if (arrow.getPersistentDataContainer().has(Keys.BULLSEYE_STORM_SOURCE, PersistentDataType.STRING)) {
+            event.setDamage(event.getDamage()
+                    * armorManager.getHandler(BullseyePantsHandler.class).stormHitMultiplier(arrow.getUniqueId(), victim.getUniqueId()));
             return;
         }
 
@@ -923,6 +927,8 @@ public class DamageListener implements Listener {
 
         double aoeDamage = aoeBaseDamage * itemsConfig.getBullseyeAoeDamageMultiplier();
         int arrowCount = itemsConfig.getBullseyeAoeArrowsCount();
+        BullseyePantsHandler bullseye = armorManager.getHandler(BullseyePantsHandler.class);
+        List<UUID> stormArrows = new ArrayList<>();
         for (int i = 0; i < arrowCount; i++) {
             double angle = 2 * Math.PI * i / arrowCount;
             Vector direction = new Vector(Math.cos(angle), 0.2, Math.sin(angle)).normalize();
@@ -935,8 +941,13 @@ public class DamageListener implements Listener {
             aoeArrow.setCritical(true);
             aoeArrow.setDamage(aoeDamage);
             aoeArrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-            SchedulerUtils.runTaskLater(aoeArrow::remove, 40L);
+            stormArrows.add(aoeArrow.getUniqueId());
+            SchedulerUtils.runTaskLater(() -> {
+                aoeArrow.remove();
+                bullseye.forgetStormArrow(aoeArrow.getUniqueId());
+            }, 40L);
         }
+        bullseye.trackStorm(stormArrows);
     }
 
     // ==================== DAMAGE TRACKING & BONUSES ====================
