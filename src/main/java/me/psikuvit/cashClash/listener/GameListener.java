@@ -628,6 +628,7 @@ public class GameListener implements Listener {
         if (p.getGameMode() == GameMode.SPECTATOR) return;
         if (event.isSneaking() && mythicManager.getHandler(GoblinSpearHandler.class).isGoblinSpearCharging(p.getUniqueId())) {
             event.setCancelled(true);
+            Messages.debug(p, "GOBLIN_SPEAR: Crouch refused during a charge (pose held standing)");
             return;
         }
         GameSession session = gameManager.getPlayerSession(p);

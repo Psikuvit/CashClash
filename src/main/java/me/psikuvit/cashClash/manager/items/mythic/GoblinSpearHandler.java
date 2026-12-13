@@ -19,6 +19,7 @@ import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.items.CustomModelDataMapper;
 import me.psikuvit.cashClash.util.items.ItemUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
+import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -37,6 +38,7 @@ import org.joml.Vector3f;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -58,6 +60,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GoblinSpearHandler extends MythicItemHandler {
 
     private static final int PRIORITY_CHARGE_TIMER = 4;
+    private static final double GRAVITY = 0.08;
+    private static final double AIR_DRAG = 0.98;
 
     private final Map<UUID, List<LivingEntity>> goblinSpearCharging;
     private final Map<UUID, BukkitTask> chargeTasks;
@@ -139,6 +143,9 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
         // Initialize caught players list
         goblinSpearCharging.put(uuid, new ArrayList<>());
+        // crouching is the client's own call; a fixed standing pose is what every other player sees
+        player.setSneaking(false);
+        player.setPose(Pose.STANDING, true);
 
         // Get charge direction
         Vector chargeDirection = player.getLocation().getDirection().setY(0).normalize();
@@ -148,6 +155,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
         // Start charge runnable
         BukkitRunnable chargeRunnable = new BukkitRunnable() {
             int ticks = 0;
+            Location last;
+            Location pushedTo;
 
             @Override
             public void run() {
@@ -162,10 +171,16 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 }
 
                 if (player.isSneaking()) player.setSneaking(false);
+                Location previous = last;
+                // until the client confirms a push the server keeps it there, which reads as stalled again
+                if (pushedTo == null || !isAt(player.getLocation(), pushedTo)) {
+                    Location to = pushOverEdge(player, last, chargeDirection, chargeSpeed);
+                    if (to != null) pushedTo = to;
+                }
+                last = player.getLocation();
 
-                // Move player forward
                 Vector velocity = chargeDirection.clone().multiply(chargeSpeed);
-                velocity.setY(player.getVelocity().getY()); // Preserve Y velocity
+                velocity.setY(fallSpeed(player, previous, last));
                 player.setVelocity(velocity);
 
                 // Check for wall collision
@@ -223,6 +238,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
     private void endCharge(Player player, boolean hitWall, int ticksTraveled, Vector chargeDirection) {
         UUID uuid = player.getUniqueId();
         List<LivingEntity> caughtPlayers = goblinSpearCharging.remove(uuid);
+        player.setPose(Pose.STANDING, false);
         chargeTasks.remove(uuid);
         chargeEndedAt.put(uuid, System.currentTimeMillis());
         TimerDisplayUtils.stopCountdownTimer(uuid, PRIORITY_CHARGE_TIMER);
@@ -355,6 +371,45 @@ public class GoblinSpearHandler extends MythicItemHandler {
         Messages.debug(player, "GOBLIN_SPEAR: Void cooldown " + seconds + "s");
     }
 
+    /**
+     * A crouching client stops itself at a block's edge, which the server can't turn off. When a
+     * crouching charger stood still since the last tick, they're moved on by one tick's charge.
+     */
+    private static Location pushOverEdge(Player player, Location last, Vector direction, double speed) {
+        if (last == null || !player.getCurrentInput().isSneak() || !player.isOnGround()) return null;
+        Location now = player.getLocation();
+        double dx = now.getX() - last.getX();
+        double dz = now.getZ() - last.getZ();
+        double moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved >= speed / 2) return null;
+
+        Location ahead = now.clone().add(direction.clone().multiply(speed));
+        if (ahead.getBlock().getType().isSolid() || PayloadObstacles.isInside(ahead)) return null;
+        player.teleport(ahead, TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
+                TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y,
+                TeleportFlag.Relative.VELOCITY_Z, TeleportFlag.Relative.VELOCITY_ROTATION);
+        Messages.debug(player, "GOBLIN_SPEAR: Crouching charger stalled at an edge (moved "
+                + String.format("%.2f", moved) + " of " + speed + "), pushed on");
+        return ahead;
+    }
+
+    /**
+     * The vertical speed to send with each tick's charge push. The server's own velocity for a
+     * player never falls, so sending it back pinned a charger who left the ground to a slow glide;
+     * instead the fall carries on from how far they dropped last tick, with vanilla's gravity.
+     */
+    private static double fallSpeed(Player player, Location previous, Location now) {
+        if (previous == null || previous.getWorld() != now.getWorld()) return player.getVelocity().getY();
+        if (player.isOnGround()) return -GRAVITY * AIR_DRAG;
+        double speed = (now.getY() - previous.getY() - GRAVITY) * AIR_DRAG;
+        Messages.debug(player, "GOBLIN_SPEAR: Charging in the air, falling at " + String.format("%.2f", speed));
+        return speed;
+    }
+
+    private static boolean isAt(Location location, Location target) {
+        return location.getWorld() == target.getWorld() && location.distanceSquared(target) < 1.0E-6;
+    }
+
     private static boolean isStuck(Player player) {
         if (player.isInWater() || player.isInLava()) return true;
         return player.getLocation().getBlock().getType() == Material.COBWEB
@@ -421,6 +476,10 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
     @Override
     public void cleanup() {
+        for (UUID charging : goblinSpearCharging.keySet()) {
+            Player player = Bukkit.getPlayer(charging);
+            if (player != null) player.setPose(Pose.STANDING, false);
+        }
         goblinSpearCharging.clear();
         chargeTasks.clear();
         venomJavelinChance.clear();
