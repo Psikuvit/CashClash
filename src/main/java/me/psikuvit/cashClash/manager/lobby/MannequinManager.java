@@ -105,9 +105,9 @@ public class MannequinManager implements Shutdownable {
      */
     public void removeAllSpawned() {
         for (Villager mannequin : spawnedMannequins) {
-            if (mannequin != null && !mannequin.isDead()) {
-                mannequin.remove();
-            }
+            if (mannequin == null) continue;
+            mannequin.getLocation().getChunk().removePluginChunkTicket(plugin);
+            if (!mannequin.isDead()) mannequin.remove();
         }
         spawnedMannequins.clear();
 
@@ -190,6 +190,16 @@ public class MannequinManager implements Shutdownable {
             PDCSetter.of(mannequin).set(Keys.ARENA_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });
+        keepLoaded(loc, id);
+    }
+
+    /**
+     * An NPC isn't saved with its chunk, so the chunk unloading - everyone off in a game - would
+     * delete it for good. A plugin ticket keeps it loaded.
+     */
+    private void keepLoaded(Location loc, String id) {
+        loc.getChunk().addPluginChunkTicket(plugin);
+        Messages.debug(Messages.DebugCategory.LOBBY, "Hub NPC " + id + " spawned, its chunk kept loaded");
     }
 
     /**
@@ -227,6 +237,7 @@ public class MannequinManager implements Shutdownable {
             PDCSetter.of(mannequin).set(Keys.COMING_SOON_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });
+        keepLoaded(loc, id);
     }
 
     /**
