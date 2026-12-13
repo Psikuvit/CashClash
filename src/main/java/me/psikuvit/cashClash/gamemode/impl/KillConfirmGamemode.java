@@ -435,8 +435,9 @@ public class KillConfirmGamemode extends Gamemode {
             neutralBeam = KCZoneUtils.spawnNeutralBeam(neutralSpot, neutralHeart);
             SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_PREPARE_ATTACK,
                     cfg.getKCNeutralWarningSoundVolume(), cfg.getKCNeutralWarningSoundPitch());
-            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-warning",
+            Messages.broadcast(session.getPlayers(), neutralKey("neutral-tag-warning", neutralHeart),
                     "seconds", String.valueOf(cfg.getKCNeutralWarningSeconds()));
+            Messages.debug("GAME", "KC neutral tag warning, heart variant: " + neutralHeart);
         }
 
         if (neutralSpawnAt > 0 && now >= neutralSpawnAt) {
@@ -449,8 +450,15 @@ public class KillConfirmGamemode extends Gamemode {
             activeZones.add(zone);
             SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_PREPARE_ATTACK,
                     cfg.getKCNeutralSpawnSoundVolume(), cfg.getKCNeutralSpawnSoundPitch());
-            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-spawned");
+            Messages.broadcast(session.getPlayers(), neutralKey("neutral-tag-spawned", neutralHeart));
         }
+    }
+
+    /**
+     * A neutral tag message key, its sudden death (heart bonus) variant when {@code heart}.
+     */
+    private static String neutralKey(String key, boolean heart) {
+        return "gamemode-kc." + key + (heart ? "-heart" : "");
     }
 
     private void removeNeutralBeam() {
@@ -596,7 +604,8 @@ public class KillConfirmGamemode extends Gamemode {
             if (!isHoldingZone(player, zone)) {
                 if (occupants.remove(uuid) != null) {
                     TimerDisplayUtils.stopCountdownTimer(player);
-                    Messages.send(player, zone.isNeutral() ? "gamemode-kc.neutral-tag-capture-cancelled" : "gamemode-kc.zone-capture-cancelled",
+                    Messages.send(player, zone.isNeutral() ? neutralKey("neutral-tag-capture-cancelled", zone.getKind() == KCZone.ZoneKind.HEART)
+                                    : "gamemode-kc.zone-capture-cancelled",
                             "victim_name", zone.getVictimName());
                 }
                 continue;
@@ -606,7 +615,8 @@ public class KillConfirmGamemode extends Gamemode {
             if (entry == null) {
                 entry = now;
                 occupants.put(uuid, now);
-                Messages.send(player, zone.isNeutral() ? "gamemode-kc.neutral-tag-capturing" : "gamemode-kc.zone-capturing",
+                Messages.send(player, zone.isNeutral() ? neutralKey("neutral-tag-capturing", zone.getKind() == KCZone.ZoneKind.HEART)
+                                : "gamemode-kc.zone-capturing",
                         "victim_name", zone.getVictimName());
             }
 
@@ -670,7 +680,7 @@ public class KillConfirmGamemode extends Gamemode {
         String messageKey = switch (zone.getKind()) {
             case NAMETAG -> "gamemode-kc.tag-confirmed";
             case MONEY -> "gamemode-kc.money-tag-scored";
-            case HEART -> "gamemode-kc.heart-tag-scored";
+            case HEART -> "gamemode-kc.neutral-tag-scored-heart";
         };
         if (zone.isNeutral()) {
             awardConfirmBonus(capturingTeam, zone.getKind() == KCZone.ZoneKind.HEART);
@@ -696,7 +706,7 @@ public class KillConfirmGamemode extends Gamemode {
         stopAllOccupantDisplays(zone);
         if (zone.isNeutral()) {
             SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_EVOKER_CAST_SPELL, 1.0f, 1.0f);
-            Messages.broadcast(session.getPlayers(), "gamemode-kc.neutral-tag-expired");
+            Messages.broadcast(session.getPlayers(), neutralKey("neutral-tag-expired", zone.getKind() == KCZone.ZoneKind.HEART));
             scheduleNeutralTag(session.now());
             return;
         }
@@ -724,6 +734,7 @@ public class KillConfirmGamemode extends Gamemode {
         if (members.isEmpty()) return;
 
         long share = MONEY_BONUS / members.size();
+        Messages.debug("GAME", "KC neutral tag captured by team " + team + ": " + (heartVariant ? "heart bonus" : share + " coins each"));
         float soundVolume = CashClashPlugin.getInstance().getConfigManager().getKCNeutralCaptureSoundVolume();
 
         for (UUID uuid : members) {
@@ -733,7 +744,7 @@ public class KillConfirmGamemode extends Gamemode {
 
             if (heartVariant) {
                 suddenDeathManager.applyExtraHeart(p);
-                Messages.send(p, "gamemode-kc.money-tag-bonus-heart");
+                Messages.send(p, "gamemode-kc.neutral-tag-bonus-heart");
             } else {
                 session.getRewardManager().grant(p, RewardType.KC_CONFIRM_BONUS, share,
                         "amount", String.format("%,d", share));
