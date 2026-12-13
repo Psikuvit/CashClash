@@ -200,8 +200,11 @@ public class QueueManager implements Shutdownable, Listener {
     public void returnToWaitingRoom(Player player) {
         lobbyManager.resetToLobby(player);
         Location waitingRoom = arenaManager.getWaitingLobbySpawn();
-        if (waitingRoom != null) player.teleport(waitingRoom);
+        if (waitingRoom == null) waitingRoom = arenaManager.getServerLobbySpawn();
+        if (waitingRoom != null) player.teleport(waitingRoom.clone());
         lobbyManager.giveQueueItems(player);
+        Messages.debug(player, Messages.DebugCategory.LOBBY, "Back from the practice range, still queued ("
+                + queue.contains(player.getUniqueId()) + "), at " + (waitingRoom == null ? "nowhere set" : waitingRoom));
     }
 
     /**
