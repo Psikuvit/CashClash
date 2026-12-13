@@ -1092,8 +1092,8 @@ messages:
     out-of-lives: "<red>You are out of lives for this round!</red>"
     respawn-delay: "<yellow>You will respawn in {seconds} seconds...</yellow>"
     # {colour} is where the death was: respawn-title-colour-own / -neutral / -enemy
-    respawn-countdown-title: "<{colour}>Respawning in <white>{seconds}</white> seconds</{colour}>"
-    respawn-countdown-title-one: "<{colour}>Respawning in <white>1</white> second</{colour}>"
+    respawn-countdown-title-zone: "<{colour}>Respawning in <white>{seconds}</white> seconds</{colour}>"
+    respawn-countdown-title-zone-one: "<{colour}>Respawning in <white>1</white> second</{colour}>"
     respawn-title-colour-own: "red"
     respawn-title-colour-neutral: "yellow"
     respawn-title-colour-enemy: "green"

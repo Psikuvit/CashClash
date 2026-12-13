@@ -223,6 +223,8 @@ public class RespawnManager implements Shutdownable {
                 Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
         String colour = CashClashPlugin.getInstance().getMessagesConfig().getRaw("listener.respawn-title-colour-"
                 + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE).colourKey);
+        Messages.debug(player, "GAME", "Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
+                + " zone, text colour " + colour + ", number white");
 
         return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int remaining = seconds;
@@ -236,7 +238,7 @@ public class RespawnManager implements Shutdownable {
                     return;
                 }
                 if (session.isPaused()) return;
-                String titleKey = remaining == 1 ? "listener.respawn-countdown-title-one" : "listener.respawn-countdown-title";
+                String titleKey = remaining == 1 ? "listener.respawn-countdown-title-zone-one" : "listener.respawn-countdown-title-zone";
                 Messages.sendTitle(player, titleKey, null, times, "seconds", String.valueOf(remaining), "colour", colour);
                 remaining--;
             }
