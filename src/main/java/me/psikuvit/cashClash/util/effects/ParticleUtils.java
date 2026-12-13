@@ -880,7 +880,7 @@ public final class ParticleUtils {
      * Draws a diamond/rhombus outline on the ground - used by Radiating Lotus to mark its
      * heal radius.
      */
-    public static void groundDiamond(Location center, double radius, Particle particle) {
+    public static void groundDiamond(Location center, double radius, Color color) {
         if (center == null || center.getWorld() == null) return;
         Location[] corners = {
                 center.clone().add(radius, 0, 0),
@@ -895,7 +895,7 @@ public final class ParticleUtils {
             Vector edgeVector = to.toVector().subtract(from.toVector());
             for (int i = 0; i <= pointsPerEdge; i++) {
                 Location point = from.clone().add(edgeVector.clone().multiply((double) i / pointsPerEdge));
-                spawn(particle, point, 1, 0, 0, 0, 0);
+                spawnDust(point, color, 1.3f, 1, 0);
             }
         }
     }

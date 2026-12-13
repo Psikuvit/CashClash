@@ -16,7 +16,6 @@ import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
@@ -149,16 +148,17 @@ public class RadiatingLotusHandler extends CustomItemHandler {
     }
 
     /**
-     * Draws the cherry leaf diamond marking the heal radius for a few ticks so it's actually
+     * Draws the pink diamond marking the heal radius for a few ticks so it's actually
      * visible rather than a single-frame flash.
      */
     private void spawnHealRadiusDiamond(Location loc, double healRadius) {
+        Messages.debug("PARTICLES", "Radiating Lotus heal radius " + healRadius + " drawn in pink dust");
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;
 
             @Override
             public void run() {
-                ParticleUtils.groundDiamond(loc, healRadius, Particle.CHERRY_LEAVES);
+                ParticleUtils.groundDiamond(loc, healRadius, Color.fromRGB(255, 105, 180));
                 if (++tick >= 6) {
                     cancel();
                 }
