@@ -387,9 +387,9 @@ custom-armor:
   # Investor's Set
   investors:
     # Paid to every player on the wearer's team, per Investor's piece the wearer has on
-    kill-objective-reward-per-piece: 400    # when the wearer gets a kill or completes an objective
+    kill-objective-reward-per-piece: 400    # when the wearer gets a kill, confirms a KC tag, or completes CTF's carrier kill bonus or PTP's kill bonus
     assist-reward-per-piece: 200            # when the wearer assists a kill
-    money-bonus-per-piece: 0.125            # extra share of a gamemode money bonus (CTF carrier kills, PTP kills, KC money tag) per piece worn
+    money-bonus-per-piece: 0.125
     melee-damage-bonus-per-piece: 0.05
     melee-damage-min-round: 4
     price-increase-multiplier: 1.25

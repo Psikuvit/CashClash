@@ -446,9 +446,8 @@ public class CaptureTheFlagGamemode extends Gamemode {
             recordRoundWin(teamNumber);
         }
 
-        session.getRewardManager().grantKillOrObjective(player, RewardType.OBJECTIVE_CTF_CAPTURE, 0);
-
-        Messages.debug("[CTF] Team " + teamNumber + " captured a flag! Total captures: " + captures + "/" + targetCaptures);
+        Messages.debug("[CTF] Team " + teamNumber + " captured a flag! Total captures: " + captures + "/" + targetCaptures
+                + " (no Investor's pay on a capture)");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.flag-captured-by-player",
                 "player_name", player.getName(),
                 "captures", String.valueOf(captures),
@@ -1214,6 +1213,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private void awardCarrierKillBonus(Team team, Player carrier) {
         long bonusPerPlayer = CARRIER_KILL_BONUS / 4;
         Messages.debug("[CTF] " + carrier.getName() + " earned the carrier kill bonus for Team " + team.getTeamNumber());
+        session.getRewardManager().grantKillOrObjective(carrier, RewardType.OBJECTIVE_GAMEMODE_BONUS, 0);
 
         for (UUID uuid : team.getPlayers()) {
             Player p = Bukkit.getPlayer(uuid);

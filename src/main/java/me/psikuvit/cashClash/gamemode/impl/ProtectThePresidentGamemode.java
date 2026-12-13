@@ -129,7 +129,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     @Override
     public void onPlayerAssist(Player assister) {
         int team = findPresidentTeam(assister.getUniqueId());
-        if (team != 0) addTeamKillCredit(team, CashClashPlugin.getInstance().getConfigManager().getPTPKillBonusAssistCredit());
+        if (team != 0) addTeamKillCredit(team, CashClashPlugin.getInstance().getConfigManager().getPTPKillBonusAssistCredit(), assister);
     }
 
     @Override
@@ -268,12 +268,12 @@ public class ProtectThePresidentGamemode extends Gamemode {
                 Messages.debug("[PTP] Cleared health modifier for deceased president: " + victim.getName());
             }
 
-            recordPresidentDeath(presidentTeam);
+            recordPresidentDeath(presidentTeam, killer);
         } else if (killer != null) {
             // Regular player died, award killer's team if killer is a president
             int killerPresidentTeam = findPresidentTeam(killer.getUniqueId());
             if (killerPresidentTeam != 0) {
-                addTeamKill(killerPresidentTeam);
+                addTeamKill(killerPresidentTeam, killer);
             }
         }
     }
@@ -282,7 +282,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
      * Counts a death against a team's president: the other team scores it like an assassination,
      * and enough of them win the round.
      */
-    private void recordPresidentDeath(int presidentTeam) {
+    private void recordPresidentDeath(int presidentTeam, Player killer) {
         TeamColor presidentColor = TeamColor.fromTeamNumber(presidentTeam);
         President updatedPresident = presidents.get(presidentColor).withDeath();
         presidents.put(presidentColor, updatedPresident);
@@ -300,7 +300,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                     "win_condition", String.valueOf(WIN_CONDITION));
         }
 
-        addTeamKill(killerTeam);
+        addTeamKill(killerTeam, killer);
         if (suddenDeathManager.isInSuddenDeath()) {
             suddenDeathPresidentKills.merge(TeamColor.fromTeamNumber(killerTeam), 1, Integer::sum);
             checkSuddenDeathCycleTie();
@@ -323,7 +323,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         cancelTask(presidentLeftTimers.remove(uuid));
         broadcastPresidentLeft("gamemode-ptp.president-left", presidentTeam);
-        recordPresidentDeath(presidentTeam);
+        recordPresidentDeath(presidentTeam, null);
 
         int round = session.getCurrentRound();
         int seconds = CashClashPlugin.getInstance().getConfigManager().getPTPPresidentLeftSecondDeathSeconds();
@@ -335,7 +335,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                     || session.isRoundEnding() || findPresidentTeam(uuid) != presidentTeam) return;
 
             broadcastPresidentLeft("gamemode-ptp.president-left-timeout", presidentTeam);
-            recordPresidentDeath(presidentTeam);
+            recordPresidentDeath(presidentTeam, null);
         }, seconds * 20L));
     }
 
@@ -676,19 +676,25 @@ public class ProtectThePresidentGamemode extends Gamemode {
         PresidentialEffectsUtils.clearPresidentialEffects(player);
     }
 
-    private void addTeamKill(int team) {
-        addTeamKillCredit(team, 1.0);
+    private void addTeamKill(int team, Player killer) {
+        addTeamKillCredit(team, 1.0, killer);
     }
 
     /**
      * Kill credit toward a team's kill bonus - a president's assist counts
      * {@code kill-bonus-assist-credit} of a kill, and credit past the bonus doesn't carry over.
+     * {@code completer} (null when nobody did it, e.g. a president leaving) gets the Investor's
+     * objective payout if their credit fills the bonus.
      */
-    private void addTeamKillCredit(int team, double credit) {
+    private void addTeamKillCredit(int team, double credit, Player completer) {
         if (teamKillCount.add(TeamColor.fromTeamNumber(team), credit)) {
             Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
 
-            Messages.debug("[PTP] Team " + team + " filled its kill bonus - Awarding bonus");
+            Messages.debug("[PTP] Team " + team + " filled its kill bonus - Awarding bonus"
+                    + (completer != null ? " (completed by " + completer.getName() + ")" : ""));
+            if (completer != null && teamObj.getPlayers().contains(completer.getUniqueId())) {
+                session.getRewardManager().grantKillOrObjective(completer, RewardType.OBJECTIVE_GAMEMODE_BONUS, 0);
+            }
             for (UUID uuid : teamObj.getPlayers()) {
                 Player p = Bukkit.getPlayer(uuid);
                 if (p != null) playBonusFlourish(p);

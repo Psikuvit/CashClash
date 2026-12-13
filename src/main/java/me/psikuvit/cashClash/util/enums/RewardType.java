@@ -11,8 +11,9 @@ public enum RewardType {
     // EconomyManager sends the transfer messages and these only run the Investor's checks.
     KILL(null, true),
     KILL_ASSIST(null, false),
-    OBJECTIVE_CTF_CAPTURE(null, true),
     OBJECTIVE_KC_CONFIRM(null, true),
+    // completing CTF's carrier kill bonus or PTP's kill bonus - only runs the Investor's check
+    OBJECTIVE_GAMEMODE_BONUS(null, true),
     BONUS(null, false),
     CTF_CARRIER_KILL_BONUS("gamemode-ctf.carrier-kill-bonus", false),
     KC_CONFIRM_BONUS("gamemode-kc.money-tag-bonus-coins", false),
@@ -44,12 +45,5 @@ public enum RewardType {
      */
     public boolean isInvestorEligible() {
         return investorEligible;
-    }
-
-    /**
-     * Whether this is a gamemode money bonus, which pays Investor's Set wearers extra.
-     */
-    public boolean isGamemodeBonus() {
-        return this == CTF_CARRIER_KILL_BONUS || this == KC_CONFIRM_BONUS || this == PTP_KILL_STREAK_BONUS;
     }
 }
