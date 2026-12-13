@@ -450,8 +450,14 @@ public class RoundManager {
      */
     public void playCombatStart() {
         session.getSequenceManager().playUntracked(Sequences.combatStart(session.getCurrentRound()));
-        SoundUtils.playTo(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0,
-                CashClashPlugin.getInstance().getConfigManager().getRoundStartHornVolume(), 1.0f);
+        float volume = CashClashPlugin.getInstance().getConfigManager().getRoundStartHornVolume();
+        // a tick after the combat teleport, and from each player's own body: a sound left at the
+        // spot they were teleported away from goes silent
+        SchedulerUtils.runTaskLater(() -> {
+            Messages.debug("GAME", "Combat start horn, round " + session.getCurrentRound() + ", to "
+                    + session.getPlayers().size() + " player(s) at volume " + volume);
+            SoundUtils.playFollowing(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0, volume, 1.0f);
+        }, 1L);
     }
 
     public void endCombatPhase(int winningTeam) {
