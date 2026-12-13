@@ -1,6 +1,7 @@
 package me.psikuvit.cashClash.util.effects;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -692,6 +693,8 @@ public final class ParticleUtils {
         int riseTicks = Math.max(1, (int) Math.round(riseSeconds * 20));
         int totalTicks = riseTicks + (int) Math.round(staySeconds * 20);
         ItemStack item = new ItemStack(material);
+        Color popColor = material == Material.TOTEM_OF_UNDYING ? Color.fromRGB(255, 220, 40) : Color.fromRGB(40, 200, 60);
+        Messages.debug(player, "PARTICLES", "Shoulder rise of " + material + ", pop colour " + popColor);
         List<ItemDisplay> pair = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             pair.add(player.getWorld().spawn(shoulder(player, i, 0), ItemDisplay.class, d -> {
@@ -711,7 +714,7 @@ public final class ParticleUtils {
                 if (step == totalTicks || !player.isOnline()) {
                     for (ItemDisplay display : pair) {
                         if (!display.isDead()) {
-                            spawnDust(display.getLocation(), Color.fromRGB(40, 200, 60), 0.8f, 10, 0.12);
+                            spawnDust(display.getLocation(), popColor, 0.8f, 10, 0.12);
                             display.remove();
                         }
                     }
