@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.items.custom.HuntersMarkHandler;
+import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.Messages;
@@ -381,6 +382,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
                 alchemistTidyUpBottles.computeIfAbsent(wielderId, k -> new ConcurrentHashMap<>());
 
         List<LivingEntity> targets = tidyUpTargets(wielder);
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(wielder);
         Set<UUID> targetIds = new HashSet<>();
         targets.forEach(target -> targetIds.add(target.getUniqueId()));
         for (UUID trackedId : new ArrayList<>(perTarget.keySet())) {
@@ -392,7 +394,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
 
             Set<PotionEffectType> active = new HashSet<>();
             for (PotionEffect effect : target.getActivePotionEffects()) {
-                active.add(effect.getType());
+                if (!isGamemodeEffect(session, target, effect.getType())) active.add(effect.getType());
             }
 
             bottles.keySet().removeIf(type -> {
@@ -518,10 +520,19 @@ public class AlchemistWandHandler extends MythicItemHandler {
         for (LivingEntity member : affected) {
             boolean tidiedAny = false;
             for (PotionEffectType type : effectsToRemove) {
-                if (sameTeam && keepsEffect(session, member, type)) continue;
+                if (keepsEffect(session, member, type)) {
+                    if (member.hasPotionEffect(type)) {
+                        Messages.debug(attacker, "ALCHEMIST_WAND: Tidy Up kept " + type.getKey().getKey() + " on " + member.getName());
+                    }
+                    continue;
+                }
                 if (tidyEffect(member, type)) tidiedAny = true;
             }
             if (sameTeam && cleanseAbilityDebuffs(member)) tidiedAny = true;
+            if (!sameTeam && stripInvisibility(member)) {
+                tidiedAny = true;
+                Messages.debug(attacker, "ALCHEMIST_WAND: Tidy Up stripped invisibility off " + member.getName());
+            }
 
             if (tidiedAny) {
                 ParticleUtils.verticalBeam(member.getLocation(), beamColor, 5.0, 6, 0.5f, 6);
@@ -537,20 +548,45 @@ public class AlchemistWandHandler extends MythicItemHandler {
     }
 
     /**
-     * Effects the cleanse leaves on a teammate: what a gamemode puts on a player - a CTF flag
-     * carrier's Slowness and glow, a PTP president's glow - and levitation while they're still in
-     * the blood tornado that keeps re-applying it.
+     * An enemy's invisibility comes off: an Invisibility Cloak is switched off the way its owner
+     * would (armor back on show, its cooldown started), any other invisibility just removed.
+     */
+    private boolean stripInvisibility(LivingEntity member) {
+        InvisCloakHandler cloak = CashClashPlugin.getInstance().getCustomItemManager().getHandler(InvisCloakHandler.class);
+        if (member instanceof Player player && cloak.isInvisActive(player.getUniqueId())) {
+            cloak.toggleInvisCloak(player, false);
+            return true;
+        }
+        if (!member.hasPotionEffect(PotionEffectType.INVISIBILITY)) return false;
+        AbilityTargets.removeEffect(member, PotionEffectType.INVISIBILITY);
+        return true;
+    }
+
+    /**
+     * Effects Tidy Up leaves on anyone: the gamemode's own ({@link #isGamemodeEffect}) and
+     * levitation while they're still in the blood tornado that keeps re-applying it.
      */
     private boolean keepsEffect(GameSession session, LivingEntity member, PotionEffectType type) {
         if (type == PotionEffectType.LEVITATION && manager.getHandler(BloodwrenchHandler.class).isInBloodTornado(member)) return true;
+        return isGamemodeEffect(session, member, type);
+    }
+
+    /**
+     * Effects a gamemode puts on a player, which Tidy Up neither removes nor shows a bottle for:
+     * a CTF flag carrier's Slowness and glow, a PTP president's glow and their buff's Strength or
+     * Speed.
+     */
+    private boolean isGamemodeEffect(GameSession session, LivingEntity member, PotionEffectType type) {
         if (session == null) return false;
 
         UUID uuid = member.getUniqueId();
         if (session.getGamemode() instanceof CaptureTheFlagGamemode ctf && ctf.isSilenced(uuid)) {
             return type == PotionEffectType.SLOWNESS || type == PotionEffectType.GLOWING;
         }
-        return type == PotionEffectType.GLOWING && session.getGamemode() instanceof ProtectThePresidentGamemode ptp
-                && !ptp.isNotPresident(uuid);
+        if (!(session.getGamemode() instanceof ProtectThePresidentGamemode ptp) || ptp.isNotPresident(uuid)) return false;
+        return type == PotionEffectType.GLOWING
+                || type == PotionEffectType.STRENGTH && ptp.hasBuff(uuid, ProtectThePresidentGamemode.PresidentialBuff.OFFENSE)
+                || type == PotionEffectType.SPEED && ptp.hasBuff(uuid, ProtectThePresidentGamemode.PresidentialBuff.SPEED);
     }
 
     /**
