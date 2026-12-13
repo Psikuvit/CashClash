@@ -473,6 +473,8 @@ public class BlockListener implements Listener {
             if (block.getType() != Material.WATER || fluidCells.containsKey(loc)) return;
             trackPlacedBlock(zoneId, block);
             placeQuickFluid(block, loc, Material.WATER, zoneId);
+            showDespawnTimer(block, Material.WATER, itemsConfig.getFluidDespawnSeconds(Material.WATER) * 20L, "aqua");
+            Messages.debug(event.getPlayer(), "FLUID", "water out of broken leaves at " + at(loc) + " - quick water with a despawn timer");
         });
     }
 

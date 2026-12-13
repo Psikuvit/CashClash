@@ -17,6 +17,7 @@ import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -202,6 +203,10 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         CashClashPlayer.healToFull(player);
         player.setFoodLevel(20);
         player.teleport(spawn);
+        // hubs often turn fireDamage off, and with it lava and fire never hurt a player at all
+        Boolean fireDamage = spawn.getWorld().getGameRuleValue(GameRule.FIRE_DAMAGE);
+        Messages.debug(player, "PRACTICE", "Entered the range: fireDamage was " + fireDamage + " in " + spawn.getWorld().getName());
+        if (!Boolean.TRUE.equals(fireDamage)) spawn.getWorld().setGameRule(GameRule.FIRE_DAMAGE, true);
         lobbyManager.givePracticeItems(player, queueManager.isQueued(player));
 
         SoundUtils.play(player, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
@@ -614,6 +619,11 @@ public class PracticeRangeManager implements Shutdownable, Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPracticePlayerLethalDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player) || !isPracticing(player)) return;
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (cause == EntityDamageEvent.DamageCause.LAVA || cause == EntityDamageEvent.DamageCause.FIRE
+                || cause == EntityDamageEvent.DamageCause.FIRE_TICK) {
+            Messages.debug(player, "PRACTICE", cause + " damage " + event.getFinalDamage());
+        }
         if (event.getFinalDamage() < player.getHealth()) return;
 
         event.setCancelled(true);
