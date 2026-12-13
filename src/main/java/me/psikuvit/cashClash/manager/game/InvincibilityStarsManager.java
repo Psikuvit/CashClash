@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.manager.items.custom.TotemOfHauntingHandler;
 import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -42,13 +43,33 @@ public class InvincibilityStarsManager implements Shutdownable {
     private static final String CHEST_BACK = "chest-back";
     private static final String SHOULDERS = "shoulders";
     private static final double STANDING_HEIGHT = 1.8;
+    private static final float MAX_HEAD_TURN = 50;
+    private static final float BODY_TURN_RATE = 0.3f;
+    private static final double MOVING_SQUARED = 0.0025;
+    private static final double TELEPORTED_SQUARED = 16;
 
     private final ItemsConfig itemsConfig;
     private final CustomItemManager customItemManager;
     private final CustomArmorManager customArmorManager;
     private final MythicItemManager mythicItemManager;
     private final Map<UUID, ItemDisplay[]> stars = new HashMap<>();
+    private final Map<UUID, Body> bodies = new HashMap<>();
     private BukkitTask task;
+
+    /**
+     * Where a player's body faces as their client draws it, and where they stood last tick.
+     */
+    private static final class Body {
+        private double x;
+        private double z;
+        private float yaw;
+
+        private Body(Location at) {
+            x = at.getX();
+            z = at.getZ();
+            yaw = at.getYaw();
+        }
+    }
 
     public InvincibilityStarsManager(ItemsConfig itemsConfig, CustomItemManager customItemManager,
                                      CustomArmorManager customArmorManager, MythicItemManager mythicItemManager) {
@@ -69,11 +90,17 @@ public class InvincibilityStarsManager implements Shutdownable {
             removeAll(entry.getValue());
             return true;
         });
+        bodies.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
 
         for (Player player : Bukkit.getOnlinePlayers()) {
+            // every body is followed all the time, so a star appearing already faces the right way
+            float bodyYaw = turnBody(player);
             if (!showsStars(player)) continue;
             ItemDisplay[] displays = stars.computeIfAbsent(player.getUniqueId(), id -> new ItemDisplay[4]);
-            float bodyYaw = player.getBodyYaw();
+            if (displays[0] == null && displays[2] == null) {
+                Messages.debug(player, "GAME", "Invincibility stars on: head yaw " + player.getYaw()
+                        + ", body yaw " + bodyYaw + " (server's own body yaw " + player.getBodyYaw() + ")");
+            }
             double scale = player.getHeight() / STANDING_HEIGHT;
 
             boolean chestBack = itemsConfig.isInvincibilityStarsEnabled(CHEST_BACK);
@@ -83,6 +110,37 @@ public class InvincibilityStarsManager implements Shutdownable {
             place(player, displays, 2, shoulders, SHOULDERS, bodyYaw, 90, scale);
             place(player, displays, 3, shoulders, SHOULDERS, bodyYaw, -90, scale);
         }
+    }
+
+    /**
+     * Turns a player's body the way the vanilla client does: toward where they're walking (the
+     * other way round when they walk backwards), easing 30% a tick, and never more than 50
+     * degrees from where they look. The server's own body yaw for a player doesn't follow this,
+     * which left the stars facing a fixed way.
+     */
+    private float turnBody(Player player) {
+        Location at = player.getLocation();
+        Body body = bodies.computeIfAbsent(player.getUniqueId(), id -> new Body(at));
+        double dx = at.getX() - body.x;
+        double dz = at.getZ() - body.z;
+        body.x = at.getX();
+        body.z = at.getZ();
+
+        float head = at.getYaw();
+        if (dx * dx + dz * dz > TELEPORTED_SQUARED) {
+            body.yaw = head;
+            return head;
+        }
+        float target = body.yaw;
+        if (dx * dx + dz * dz > MOVING_SQUARED) {
+            float walking = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            target = Math.abs(Location.normalizeYaw(head - walking)) > 95 ? walking + 180 : walking;
+        }
+        body.yaw += Location.normalizeYaw(target - body.yaw) * BODY_TURN_RATE;
+        float headTurn = Location.normalizeYaw(head - body.yaw);
+        if (Math.abs(headTurn) > MAX_HEAD_TURN) body.yaw += headTurn - Math.signum(headTurn) * MAX_HEAD_TURN;
+        body.yaw = Location.normalizeYaw(body.yaw);
+        return body.yaw;
     }
 
     /**
@@ -149,5 +207,6 @@ public class InvincibilityStarsManager implements Shutdownable {
         task = null;
         stars.values().forEach(InvincibilityStarsManager::removeAll);
         stars.clear();
+        bodies.clear();
     }
 }
