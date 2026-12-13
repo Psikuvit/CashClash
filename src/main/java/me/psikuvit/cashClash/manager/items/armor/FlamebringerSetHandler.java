@@ -122,6 +122,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, cfg.getFlamebringerSpeedDuration() * 20, cfg.getFlamebringerSpeedLevel(), false, false, true);
         SoundUtils.play(p, Sound.ITEM_FIRECHARGE_USE, 1.5f, 1.0f);
         flamebringerTrailEndTime.put(id, System.currentTimeMillis() + (cfg.getFlamebringerSpeedDuration() * 1000L));
+        Messages.debug(p, "PARTICLES", "Flamebringer trail started (dripping lava)");
         startFlamebringerTrail(p);
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, cfg.getFlamebringerAbilityCooldownSeconds());
         Messages.send(p, "armor.flamebringer-lava-activated");
@@ -154,7 +155,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
             }
 
             for (Location trailLoc : trail) {
-                ParticleUtils.spawn(Particle.LAVA, trailLoc.clone().add(0, 0.2, 0), 1, 0.15, 0.05, 0.15, 0);
+                ParticleUtils.spawn(Particle.DRIPPING_LAVA, trailLoc.clone().add(0, 0.2, 0), 1, 0.15, 0.05, 0.15, 0);
             }
 
             for (Entity entity : p.getNearbyEntities(1.2, 1.0, 1.2)) {
