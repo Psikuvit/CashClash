@@ -26,6 +26,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -60,7 +61,7 @@ public class BoomboxHandler extends CustomItemHandler {
         this.boomboxModels = new HashMap<>();
     }
 
-    public void placeBoombox(Player player, ItemStack item, Block clickedBlock) {
+    public void placeBoombox(Player player, ItemStack item, Block clickedBlock, EquipmentSlot hand) {
         Location placeLoc = clickedBlock.getRelative(BlockFace.UP).getLocation();
         Block placeBlock = placeLoc.getBlock();
 
@@ -84,7 +85,7 @@ public class BoomboxHandler extends CustomItemHandler {
         boomboxModels.put(placeBlock.getLocation(), model);
         startFloatingRing(placeBlock, model, TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR));
 
-        consumeItem(player, item);
+        consumeItem(player, item, hand);
         Messages.send(player, "mythic.boombox-placed");
         SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.5f);
 

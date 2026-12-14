@@ -21,6 +21,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -60,7 +61,7 @@ public class BouncePadHandler extends CustomItemHandler {
         this.bouncePadTeams = new HashMap<>();
     }
 
-    public void placeBouncePad(Player player, ItemStack item, Block clickedBlock, BlockFace face) {
+    public void placeBouncePad(Player player, ItemStack item, Block clickedBlock, BlockFace face, EquipmentSlot hand) {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
         int teamNumber = OUTSIDE_GAME_TEAM;
         if (session != null) {
@@ -98,7 +99,8 @@ public class BouncePadHandler extends CustomItemHandler {
         }, 0L, 2L);
         bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, ringTask, model));
 
-        consumeItem(player, item);
+        consumeItem(player, item, hand);
+        Messages.debug(player, "CUSTOM_ITEM", "Bounce Pad placed from " + hand);
         Messages.send(player, "customitem.bounce-pad-placed");
         SoundUtils.play(player, Sound.BLOCK_SLIME_BLOCK_PLACE, 1.0f, 1.0f);
 

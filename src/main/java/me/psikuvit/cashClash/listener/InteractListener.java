@@ -433,7 +433,8 @@ public class InteractListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerInteract(PlayerInteractEvent event) {
         CustomItem offhandItem = event.getHand() == EquipmentSlot.OFF_HAND ? PDCDetection.getCustomItem(event.getItem()) : null;
-        boolean worksFromOffhand = offhandItem == CustomItem.HUNTERS_MARK || offhandItem == CustomItem.RADIATING_LOTUS;
+        boolean worksFromOffhand = offhandItem == CustomItem.HUNTERS_MARK || offhandItem == CustomItem.RADIATING_LOTUS
+                || offhandItem == CustomItem.BOUNCE_PAD || offhandItem == CustomItem.BOOMBOX;
         if (event.getHand() != EquipmentSlot.HAND && !worksFromOffhand) return;
 
         Player player = event.getPlayer();
@@ -674,14 +675,14 @@ public class InteractListener implements Listener {
                         return true;
                     }
                     event.setCancelled(true);
-                    customItemManager.getHandler(BouncePadHandler.class).placeBouncePad(player, item, event.getClickedBlock(), event.getBlockFace());
+                    customItemManager.getHandler(BouncePadHandler.class).placeBouncePad(player, item, event.getClickedBlock(), event.getBlockFace(), event.getHand());
                     return true;
                 }
             }
             case BOOMBOX -> {
                 if (action == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null) {
                     event.setCancelled(true);
-                    customItemManager.getHandler(BoomboxHandler.class).placeBoombox(player, item, event.getClickedBlock());
+                    customItemManager.getHandler(BoomboxHandler.class).placeBoombox(player, item, event.getClickedBlock(), event.getHand());
                     return true;
                 }
             }
