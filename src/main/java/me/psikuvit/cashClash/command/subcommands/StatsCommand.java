@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.command.AbstractArgCommand;
 import me.psikuvit.cashClash.storage.PlayerData;
 import me.psikuvit.cashClash.util.Messages;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -13,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class StatsCommand extends AbstractArgCommand {
@@ -29,13 +31,27 @@ public class StatsCommand extends AbstractArgCommand {
             }
 
             PlayerData data = CashClashPlugin.getInstance().getPlayerDataManager().getData(player.getUniqueId());
-
             Messages.send(player, "stats.title");
-            Messages.send(player, "stats.wins", "wins", String.valueOf(data.getWins()));
-            Messages.send(player, "stats.kills", "kills", String.valueOf(data.getKills()));
-            Messages.send(player, "stats.deaths", "deaths", String.valueOf(data.getDeaths()));
-            Messages.send(player, "stats.total-invested", "invested", String.valueOf(data.getTotalCoinsInvested()));
+            sendStats(player, data);
+            return true;
+        }
 
+        if (args.length == 1 && !args[0].equalsIgnoreCase("reset")) {
+            OfflinePlayer target = Bukkit.getPlayerExact(args[0]);
+            if (target == null) target = Bukkit.getOfflinePlayerIfCached(args[0]);
+            if (target == null || (!target.isOnline() && !target.hasPlayedBefore())) {
+                Messages.send(sender, "stats.player-not-found", "player", args[0]);
+                return true;
+            }
+
+            Optional<PlayerData> data = CashClashPlugin.getInstance().getPlayerDataManager().readData(target.getUniqueId());
+            if (data.isEmpty()) {
+                Messages.send(sender, "stats.player-not-found", "player", args[0]);
+                return true;
+            }
+            String name = target.getName() != null ? target.getName() : args[0];
+            Messages.send(sender, "stats.title-other", "player", name);
+            sendStats(sender, data.get());
             return true;
         }
 
@@ -68,15 +84,24 @@ public class StatsCommand extends AbstractArgCommand {
         return true;
     }
 
+    private static void sendStats(CommandSender to, PlayerData data) {
+        Messages.send(to, "stats.wins", "wins", String.valueOf(data.getWins()));
+        Messages.send(to, "stats.kills", "kills", String.valueOf(data.getKills()));
+        Messages.send(to, "stats.deaths", "deaths", String.valueOf(data.getDeaths()));
+        Messages.send(to, "stats.total-invested", "invested", String.valueOf(data.getTotalCoinsInvested()));
+    }
+
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull String[] args) {
         List<String> out = new ArrayList<>();
 
         if (args.length == 1) {
             String token = args[0].toLowerCase();
-            if ("reset".startsWith(token)) {
+            if ("reset".startsWith(token) && sender.hasPermission("cashclash.admin")) {
                 out.add("reset");
             }
+            Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(n -> n.toLowerCase().startsWith(token)).forEach(out::add);
 
             return out;
         }

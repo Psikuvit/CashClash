@@ -21,7 +21,7 @@ import java.util.Locale;
 public class MythicsCommand extends AbstractArgCommand {
 
     public MythicsCommand() {
-        super("mythic", Collections.emptyList(), null);
+        super("mythic", Collections.emptyList(), "cashclash.admin");
     }
 
     @Override

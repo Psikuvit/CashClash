@@ -956,6 +956,7 @@ messages:
   # ============================================
   stats:
     title: "<gold>=== Your Stats ===</gold>"
+    title-other: "<gold>=== {player}'s Stats ===</gold>"
     coins: "<yellow>Coins: $<gold>{coins}</gold></yellow>"
     kills: "<yellow>Kills: <gray>{kills}</gray></yellow>"
     deaths: "<yellow>Deaths: <gray>{deaths}</gray></yellow>"
@@ -1332,6 +1333,9 @@ messages:
     reset-stats-done: "<green>Reset the stats of {count} players.</green>"
     reset-stats-broadcast: "<gold>All player stats have been reset by {player}.</gold>"
 
+  admin-tools:
+    coins-given: "<green>Gave ${amount} to {player}.</green>"
+    coins-received: "<green>You were given ${amount}.</green>"
 # ============================================
 # HOVER GLOSSARY
 # ============================================
