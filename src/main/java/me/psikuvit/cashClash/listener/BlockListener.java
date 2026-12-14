@@ -51,6 +51,8 @@ import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.entity.EntityCombustByBlockEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
@@ -58,6 +60,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,6 +161,8 @@ public class BlockListener implements Listener {
         final List<List<FluidStep>> rings;
         final long despawnAt;
         volatile boolean active = true;
+        // Who emptied the bucket; null for fluid that didn't come from one
+        UUID placer;
         // Placements of this fluid emptied onto one another, this one included - they drain and
         // despawn as one body (see joinPlacements)
         Set<PlacedFluid> group;
@@ -376,6 +381,7 @@ public class BlockListener implements Listener {
         }
         trackPlacedBlock(zoneId, target);
         PlacedFluid placement = placeQuickFluid(target, origin, fluid, zoneId);
+        placement.placer = player.getUniqueId();
         if (placedHere != null && placedHere.active && placedHere.fluid == fluid) {
             joinPlacements(placedHere, placement);
         }
@@ -1072,6 +1078,45 @@ public class BlockListener implements Listener {
     private void trackPlacedBlock(UUID sessionId, Block block) {
         Location loc = block.getLocation().toBlockLocation();
         placedBlocks.computeIfAbsent(sessionId, k -> new HashSet<>()).add(loc);
+    }
+
+    /**
+     * In the practice range lava only hurts and ignites whoever emptied it - another player's
+     * bucket can't burn you. The map's own lava still does.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPracticeLavaDamage(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.LAVA || !(event.getEntity() instanceof Player player)) return;
+        if (!inOthersPracticeLava(player)) return;
+        event.setCancelled(true);
+        Messages.debug(player, "FLUID", "practice lava damage cancelled - not their lava");
+    }
+
+    /**
+     * @see #onPracticeLavaDamage
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPracticeLavaIgnite(EntityCombustByBlockEvent event) {
+        if (event.getEntity() instanceof Player player && inOthersPracticeLava(player)) event.setCancelled(true);
+    }
+
+    private boolean inOthersPracticeLava(Player player) {
+        if (!practiceRangeManager.isPracticing(player)) return false;
+        BoundingBox box = player.getBoundingBox();
+        World world = player.getWorld();
+        boolean others = false;
+        for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
+            for (int y = (int) Math.floor(box.getMinY()); y <= (int) Math.floor(box.getMaxY()); y++) {
+                for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
+                    Block block = world.getBlockAt(x, y, z);
+                    if (block.getType() != Material.LAVA) continue;
+                    PlacedFluid placement = fluidCells.get(block.getLocation());
+                    if (placement == null || player.getUniqueId().equals(placement.placer)) return false;
+                    others = true;
+                }
+            }
+        }
+        return others;
     }
 
     /**
