@@ -477,6 +477,13 @@ public class GameSession {
         roundManager.teleportToBuyPhase();
 
         sequenceManager.play(Sequences.roundStart(gamemode), true, () -> {
+            for (UUID uuid : players.keySet()) {
+                Player player = Bukkit.getPlayer(uuid);
+                Team team = getPlayerTeam(uuid);
+                if (player != null && team != null) {
+                    Messages.send(player, "round.team-assignment", "team_color", team.getColoredName());
+                }
+            }
             scoreboardManager.createBoardForSession(this);
             gamemode.onGameStart();
             if (!(gamemode instanceof ProtectThePresidentGamemode)) {

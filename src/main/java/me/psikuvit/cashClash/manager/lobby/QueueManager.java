@@ -7,7 +7,6 @@ import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.game.GameSession;
-import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.game.GameManager;
@@ -429,10 +428,6 @@ public class QueueManager implements Shutdownable, Listener {
             CashClashPlugin.getInstance().getPracticeRangeManager().remove(player);
             session.addPlayer(player, teamNumber);
             gameManager.addPlayerToSession(player, session);
-        });
-        teams.keySet().forEach(player -> {
-            Team team = session.getPlayerTeam(player);
-            if (team != null) Messages.send(player, "round.team-assignment", "team_color", team.getColoredName());
         });
 
         if (nextGamemode != null) {
