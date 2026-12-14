@@ -24,6 +24,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
@@ -425,7 +426,7 @@ public class QueueManager implements Shutdownable, Listener {
 
         Messages.broadcast(starting, "round.game-starting");
         teams.forEach((player, teamNumber) -> {
-            CashClashPlugin.getInstance().getPracticeRangeManager().remove(player);
+            if (CashClashPlugin.getInstance().getPracticeRangeManager().remove(player)) clearPracticeItems(player);
             session.addPlayer(player, teamNumber);
             gameManager.addPlayerToSession(player, session);
         });
@@ -438,6 +439,19 @@ public class QueueManager implements Shutdownable, Listener {
 
         Messages.debug("GAME", "Queue started a game in arena " + session.getArenaNumber() + " with " + starting.size() + " player(s)");
         session.start();
+    }
+
+    /**
+     * Everything a player had in the practice range goes the moment the game takes them - their
+     * inventory, the item on their cursor and their crafting grid, which closing the inventory
+     * would otherwise hand back.
+     */
+    private static void clearPracticeItems(Player player) {
+        if (player.getOpenInventory().getTopInventory() instanceof CraftingInventory grid) grid.clear();
+        player.setItemOnCursor(null);
+        player.getInventory().clear();
+        player.closeInventory();
+        Messages.debug(player, "GAME", "Practice range items cleared on game start");
     }
 
     /**
