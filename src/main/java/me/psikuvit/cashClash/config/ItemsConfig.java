@@ -869,6 +869,10 @@ public class ItemsConfig {
         return config.getDouble("custom-items.ice-fan.burst-damage", 4.5);
     }
 
+    public double getIceFanVanillaFreezeSeconds() {
+        return config.getDouble("custom-items.ice-fan.vanilla-freeze-seconds", 3.0);
+    }
+
     public long getIceFanFreezeDurationMs() {
         return config.getLong("custom-items.ice-fan.freeze-duration-ms", 1500L);
     }

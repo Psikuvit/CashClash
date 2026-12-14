@@ -591,7 +591,8 @@ custom-items:
   ice-fan:
     max-uses: 3                       # Number of activations before it breaks
     burst-damage: 4.5
-    freeze-duration-ms: 1500          # Freeze added to each target hit - freeze hearts, no slowdown; a BlazeBite Glacier hit during it freezes them solid
+    vanilla-freeze-seconds: 3.0       # Minecraft's own freezing (frost overlay and slowdown, no freeze damage) on each target hit
+    freeze-duration-ms: 1500          # Freeze added to each target hit - a BlazeBite Glacier hit during it freezes them solid
     max-freeze-ms: 6000               # Maximum total freeze duration
     freeze-pump-interval-ticks: 1     # How often the freeze display updates
     cooldown-seconds: 1               # Cooldown between activations

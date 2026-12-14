@@ -615,6 +615,14 @@ public class DamageListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onIceFanFreezeDamage(EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.FREEZE
+                && customItemManager.getHandler(IceFanHandler.class).isVanillaFrozen(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onFall(EntityDamageEvent event) {
         if (event.isCancelled()) return;

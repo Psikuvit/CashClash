@@ -50,6 +50,8 @@ public class IceFanHandler extends CustomItemHandler {
     // Independent (cosmetic) freeze-stack timer per target, and the task showing it
     private final Map<UUID, Long> iceFanFreezeExpiresAt;
     private final Map<UUID, BukkitTask> iceFanFreezePumpTasks;
+    private final Map<UUID, Long> vanillaFreezeUntil = new HashMap<>();
+    private final Map<UUID, BukkitTask> vanillaFreezeTasks = new HashMap<>();
 
     public IceFanHandler(CustomItemManager manager) {
         super(manager);
@@ -92,6 +94,7 @@ public class IceFanHandler extends CustomItemHandler {
         for (LivingEntity target : findIceFanTargets(player, origin, direction, cfg.getIceFanRange())) {
             dealIceFanDamage(player, target, cfg.getIceFanBurstDamage());
             stackIceFanFreeze(target);
+            applyVanillaFreeze(target);
 
             Vector knockback = target.getLocation().toVector()
                     .subtract(player.getLocation().toVector())
@@ -124,6 +127,38 @@ public class IceFanHandler extends CustomItemHandler {
             BukkitTask task = SchedulerUtils.runTaskTimer(() -> pumpIceFanFreeze(target), 0L, cfg.getIceFanFreezePumpIntervalTicks());
             iceFanFreezePumpTasks.put(uuid, task);
         }
+    }
+
+    /**
+     * Minecraft's own freezing (frost overlay, slowdown) for {@code vanilla-freeze-seconds} from
+     * this hit - a new hit starts the time again rather than adding to it. The freeze ticks are
+     * held at full every tick, since the game thaws them on its own out of powder snow.
+     */
+    private void applyVanillaFreeze(LivingEntity target) {
+        UUID uuid = target.getUniqueId();
+        vanillaFreezeUntil.put(uuid, System.currentTimeMillis() + Math.round(cfg.getIceFanVanillaFreezeSeconds() * 1000));
+        Messages.debug("ICE_FAN", target.getName() + " frozen (vanilla) for " + cfg.getIceFanVanillaFreezeSeconds() + "s");
+        if (vanillaFreezeTasks.containsKey(uuid)) return;
+
+        vanillaFreezeTasks.put(uuid, SchedulerUtils.runTaskTimer(() -> {
+            Long until = vanillaFreezeUntil.get(uuid);
+            if (until == null || System.currentTimeMillis() >= until || !target.isValid() || target.isDead()) {
+                if (target.isValid()) target.setFreezeTicks(0);
+                vanillaFreezeUntil.remove(uuid);
+                BukkitTask task = vanillaFreezeTasks.remove(uuid);
+                if (task != null) task.cancel();
+                return;
+            }
+            target.setFreezeTicks(target.getMaxFreezeTicks());
+        }, 0L, 1L));
+    }
+
+    /**
+     * Whether the Ice Fan has someone frozen the vanilla way right now - their freeze damage is
+     * cancelled, the freeze only slows.
+     */
+    public boolean isVanillaFrozen(UUID uuid) {
+        return vanillaFreezeUntil.containsKey(uuid);
     }
 
     /**
@@ -264,5 +299,8 @@ public class IceFanHandler extends CustomItemHandler {
         iceFanFreezePumpTasks.values().forEach(BukkitTask::cancel);
         iceFanFreezePumpTasks.clear();
         iceFanFreezeExpiresAt.clear();
+        vanillaFreezeTasks.values().forEach(BukkitTask::cancel);
+        vanillaFreezeTasks.clear();
+        vanillaFreezeUntil.clear();
     }
 }
