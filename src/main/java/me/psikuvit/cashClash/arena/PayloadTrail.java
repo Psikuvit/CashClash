@@ -63,4 +63,29 @@ public class PayloadTrail {
         line.add(getEnd());
         return line;
     }
+
+    /**
+     * Whether a spot is inside the closed shape start - points - end - start, on the ground plane,
+     * or within {@code edgeTolerance} of one of its lines (standing on the outline counts).
+     */
+    public boolean shapeContains(double x, double z, double edgeTolerance) {
+        List<Location> shape = getLine();
+        if (shape.size() < 3) return false;
+
+        boolean inside = false;
+        for (int i = 0, j = shape.size() - 1; i < shape.size(); j = i++) {
+            double xi = shape.get(i).getX(), zi = shape.get(i).getZ();
+            double xj = shape.get(j).getX(), zj = shape.get(j).getZ();
+            if (distanceToSegment(x, z, xi, zi, xj, zj) <= edgeTolerance) return true;
+            if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+        }
+        return inside;
+    }
+
+    private static double distanceToSegment(double px, double pz, double ax, double az, double bx, double bz) {
+        double dx = bx - ax, dz = bz - az;
+        double lengthSquared = dx * dx + dz * dz;
+        double t = lengthSquared == 0 ? 0 : Math.clamp(((px - ax) * dx + (pz - az) * dz) / lengthSquared, 0, 1);
+        return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+    }
 }

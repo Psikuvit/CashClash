@@ -730,6 +730,22 @@ public class ConfigManager {
         return config.getInt("gamemodes.payload.defense-trail.interval-ticks", 5);
     }
 
+    public int getPayloadDefenderZoneResistanceLevel() {
+        return config.getInt("gamemodes.payload.defender-zone.resistance-level", 2);
+    }
+
+    public double getPayloadDefenderZoneParticlesPerBlock() {
+        return config.getDouble("gamemodes.payload.defender-zone.particles-per-block", 3.0);
+    }
+
+    public int getPayloadDefenderZoneIntervalTicks() {
+        return config.getInt("gamemodes.payload.defender-zone.interval-ticks", 5);
+    }
+
+    public double getPayloadDefenderZoneVerticalReach() {
+        return config.getDouble("gamemodes.payload.defender-zone.vertical-reach", 3.0);
+    }
+
     public double getPayloadPushRange() {
         return config.getDouble("gamemodes.payload.push-range", 0.5);
     }

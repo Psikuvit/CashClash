@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.gamemode.impl;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.arena.PayloadCheckpoint;
 import me.psikuvit.cashClash.arena.PayloadPoint;
+import me.psikuvit.cashClash.arena.PayloadTrail;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.MessagesConfig;
@@ -29,6 +30,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -37,6 +39,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.BoundingBox;
@@ -76,6 +79,9 @@ public class PayloadGamemode extends Gamemode {
     private static final double TRAIL_HEIGHT = 0.15;
     private static final float TRAIL_PARTICLE_SIZE = 1.2f;
     private static final int LAVA_CHICKEN_SECONDS = 134;
+    // half a block either side of the outline: a player standing on the particles is in
+    private static final double ZONE_EDGE_TOLERANCE = 0.5;
+    private static final int RESISTANCE_OVERLAP_TICKS = 5;
 
     private enum CartState { FORWARD, BACKWARD, CONTESTED, STOPPED }
 
@@ -382,6 +388,7 @@ public class PayloadGamemode extends Gamemode {
 
         List<Player> online = onlinePlayers();
         if (ticks % 40 == 0) debugStatus(online);
+        if (ticks % Math.max(1, config.getPayloadDefenderZoneIntervalTicks()) == 0) tickDefenderZone();
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
             if (isDebugTick()) Messages.debug(DEBUG, "payload held: round ending " + session.isRoundEnding() + ", winner "
                     + getRecordedRoundWinner() + ", route " + (path == null ? "none" : path.isEmpty() ? "empty" : "ok"));
@@ -668,6 +675,44 @@ public class PayloadGamemode extends Gamemode {
         trailTask = SchedulerUtils.runTaskTimer(() -> points.forEach(point ->
                 ParticleUtils.spawnDustFor(session.getTeamBlue().getPlayers(), point, color, TRAIL_PARTICLE_SIZE, 1)),
                 0L, Math.max(1, config.getPayloadDefenseTrailIntervalTicks()));
+    }
+
+    /**
+     * The current checkpoint's defenders' zone: its outline drawn in light blue to everyone in
+     * the game, and Resistance for each defender inside it (on its lines counts), lasting just
+     * past the next redraw so it drops off soon after they step out.
+     */
+    private void tickDefenderZone() {
+        if (template == null || world == null) return;
+        PayloadTrail zone = template.getPayloadCheckpoint(checkpoint).getDefenderZone();
+        List<Location> shape = zone.getLine();
+        if (shape.size() < 3) return;
+
+        int interval = Math.max(1, config.getPayloadDefenderZoneIntervalTicks());
+        double perBlock = Math.max(0.1, config.getPayloadDefenderZoneParticlesPerBlock());
+        Color color = DyeColor.LIGHT_BLUE.getColor();
+        for (int i = 0; i < shape.size(); i++) {
+            Vector from = shape.get(i).toVector().add(new Vector(0, TRAIL_HEIGHT, 0));
+            Vector step = shape.get((i + 1) % shape.size()).toVector().add(new Vector(0, TRAIL_HEIGHT, 0)).subtract(from);
+            int count = Math.max(1, (int) Math.ceil(step.length() * perBlock));
+            for (int s = 0; s < count; s++) {
+                ParticleUtils.spawnDustFor(session.getPlayers(), from.clone().add(step.clone().multiply((double) s / count)).toLocation(world),
+                        color, TRAIL_PARTICLE_SIZE, 1);
+            }
+        }
+
+        double minY = shape.stream().mapToDouble(Location::getY).min().orElse(0) - config.getPayloadDefenderZoneVerticalReach();
+        double maxY = shape.stream().mapToDouble(Location::getY).max().orElse(0) + config.getPayloadDefenderZoneVerticalReach();
+        int amplifier = Math.max(0, config.getPayloadDefenderZoneResistanceLevel() - 1);
+        for (UUID uuid : session.getTeamBlue().getPlayers()) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null || player.getGameMode() == GameMode.SPECTATOR) continue;
+            Location at = player.getLocation();
+            if (at.getY() < minY || at.getY() > maxY || !zone.shapeContains(at.getX(), at.getZ(), ZONE_EDGE_TOLERANCE)) continue;
+            CashClashPlayer.applyEffect(player, PotionEffectType.RESISTANCE, interval + RESISTANCE_OVERLAP_TICKS, amplifier);
+            if (isDebugTick()) Messages.debug(player, DEBUG, player.getName() + " is in defenders' zone " + checkpoint
+                    + " - Resistance " + (amplifier + 1));
+        }
     }
 
     private void hideDefenseTrail() {

@@ -130,6 +130,19 @@ public final class PayloadGuides {
         }
         addWall(id, checkpoint.getBarrierBlocks());
         addDefenseTrail(id, checkpoint.getDefenseTrail());
+        addDefenderZone(id, checkpoint.getDefenderZone());
+    }
+
+    private void addDefenderZone(String spawn, PayloadTrail zone) {
+        if (zone.getStart() != null) addLabel(zone.getStart(), LABEL_HEIGHT, "zone-start", "spawn", spawn);
+        zone.getPoints().forEach((number, point) ->
+                addLabel(point, SPOT_LABEL_HEIGHT, "zone-point", "spawn", spawn, "point", String.valueOf(number)));
+        if (zone.getEnd() != null) addLabel(zone.getEnd(), LABEL_HEIGHT, "zone-end", "spawn", spawn);
+        List<Location> shape = zone.getLine();
+        for (int i = 0; i < shape.size(); i++) {
+            Location next = shape.get((i + 1) % shape.size());
+            addLine(above(shape.get(i), THIN), above(next, THIN), Material.CYAN_CONCRETE, ROUTE_WIDTH, THIN);
+        }
     }
 
     private void addDefenseTrail(String spawn, PayloadTrail trail) {

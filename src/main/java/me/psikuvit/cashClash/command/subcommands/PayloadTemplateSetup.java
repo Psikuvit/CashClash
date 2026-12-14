@@ -19,6 +19,7 @@ import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -26,6 +27,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BlockVector;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,7 +65,8 @@ import java.util.stream.IntStream;
 public class PayloadTemplateSetup {
 
     private static final List<String> ACTIONS = List.of("start", "addpoint", "removepoint", "end", "set",
-            "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "guides", "show");
+            "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "guides", "show",
+            "removestart", "removeend", "remove");
     private static final List<String> DIRECTIONS = Arrays.stream(PayloadDirection.values())
             .map(d -> d.name().toLowerCase(Locale.ROOT)).toList();
     private static final int BARRIER_STACK = 64;
@@ -84,6 +87,11 @@ public class PayloadTemplateSetup {
         String action = args[1].toLowerCase(Locale.ROOT);
         if (!ACTIONS.contains(action) && args.length >= 3 && args[2].equalsIgnoreCase("map")) {
             toggleMap(sender, args[1]);
+            return;
+        }
+
+        if (Arrays.stream(args).anyMatch(a -> a.equalsIgnoreCase("defendersspawn"))) {
+            editDefenderZone(sender, joinSpawnCount(args), action);
             return;
         }
 
@@ -117,9 +125,19 @@ public class PayloadTemplateSetup {
         List<String> subPoints = IntStream.rangeClosed(1, PayloadCheckpoint.MAX_SUB_POINTS).mapToObj(String::valueOf).toList();
 
         List<String> options = List.of();
+        int zoneAt = Arrays.asList(args).subList(0, args.length - 1).stream().map(a -> a.toLowerCase(Locale.ROOT)).toList().indexOf("defendersspawn");
         if (args.length == 2) {
             options = new ArrayList<>(ACTIONS);
             options.addAll(templates);
+        } else if (zoneAt >= 0) {
+            int after = args.length - 1 - zoneAt;
+            List<String> spawns = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_SPAWNS).mapToObj(String::valueOf).toList();
+            options = after == 1 ? List.of("spawncount") : after == 2 ? spawns : after == 3 ? templates : List.of();
+        } else if (args.length == 3 && List.of("removestart", "removeend").contains(args[1].toLowerCase(Locale.ROOT))) {
+            options = List.of("defendersspawn");
+        } else if (args[1].equalsIgnoreCase("remove")) {
+            List<String> zonePoints = IntStream.rangeClosed(1, PayloadCheckpoint.MAX_ZONE_POINTS).mapToObj(String::valueOf).toList();
+            options = args.length == 3 ? List.of("addpoint") : args.length == 4 ? zonePoints : args.length == 5 ? List.of("defendersspawn") : List.of();
         } else if (args.length > 3 && args[2].equalsIgnoreCase("defensetrail")) {
             boolean numbered = args[1].equalsIgnoreCase("addpoint") || args[1].equalsIgnoreCase("removepoint");
             int i = args.length;
@@ -132,12 +150,12 @@ public class PayloadTemplateSetup {
             List<String> pointsOrTrail = new ArrayList<>(subPoints);
             pointsOrTrail.add("defensetrail");
             options = switch (action) {
-                case "start" -> i == 3 ? List.of("checkpoint", "defensetrail") : i == 4 ? checkpoints : i == 5 ? DIRECTIONS : i == 6 ? templates : List.of();
-                case "addpoint" -> i == 3 ? pointsOrTrail : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
+                case "start" -> i == 3 ? List.of("checkpoint", "defensetrail", "defendersspawn") : i == 4 ? checkpoints : i == 5 ? DIRECTIONS : i == 6 ? templates : List.of();
+                case "addpoint" -> i == 3 ? pointsOrTrail : i == 4 ? List.of("checkpoint", "defendersspawn") : i == 5 ? checkpoints
                         : i == 6 ? DIRECTIONS : i == 7 ? templates : List.of();
                 case "removepoint" -> i == 3 ? pointsOrTrail : i == 4 ? List.of("checkpoint") : i == 5 ? checkpoints
                         : i == 6 ? templates : List.of();
-                case "end" -> i == 3 ? List.of("checkpoint", "defensetrail") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
+                case "end" -> i == 3 ? List.of("checkpoint", "defensetrail", "defendersspawn") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
                 case "clearbarriers" -> i == 3 ? List.of("checkpoint") : i == 4 ? checkpoints : i == 5 ? templates : List.of();
                 case "set" -> i == 3 ? List.of("attackersspawn") : i == 4 ? templates : i == 5 ? checkpoints : List.of();
                 case "tagparts", "untagparts" -> i == 3 ? templates : i == 4 ? List.of("8", "16") : List.of();
@@ -273,6 +291,107 @@ public class PayloadTemplateSetup {
         }
         save(templateId);
         Messages.send(sender, key, "spawn", String.valueOf(spawn), "point", String.valueOf(point), "template_id", templateId);
+    }
+
+    // ==================== DEFENDERS' SPAWN ZONE ====================
+
+    /**
+     * "spawn count" written as two words becomes the one {@code spawncount}.
+     */
+    private static String[] joinSpawnCount(String[] args) {
+        List<String> joined = new ArrayList<>();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equalsIgnoreCase("spawn") && i + 1 < args.length && args[i + 1].equalsIgnoreCase("count")) {
+                joined.add("spawncount");
+                i++;
+            } else {
+                joined.add(args[i]);
+            }
+        }
+        return joined.toArray(String[]::new);
+    }
+
+    /**
+     * The outline of a defenders' spawn, whose defenders inside get Resistance:
+     * {@code start|end|removestart|removeend defendersspawn spawncount <1-4> <templateId>},
+     * {@code addpoint <1-40> defendersspawn spawncount <1-4> <templateId>} and
+     * {@code remove addpoint <1-40> defendersspawn spawncount <1-4> <templateId>}.
+     */
+    private void editDefenderZone(CommandSender sender, String[] args, String action) {
+        boolean remove = action.equals("remove") || action.equals("removepoint");
+        String what = action.equals("remove") && args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : action;
+        if (action.equals("removepoint")) what = "addpoint";
+        boolean numbered = what.equals("addpoint");
+        int at = action.equals("remove") ? 3 : 2;
+        int numberAt = numbered ? at : -1;
+        int keyword = numbered ? at + 1 : at;
+
+        if (args.length < keyword + 4 || !args[keyword].equalsIgnoreCase("defendersspawn")
+                || !args[keyword + 1].equalsIgnoreCase("spawncount")
+                || !List.of("start", "addpoint", "end", "removestart", "removeend").contains(what)) {
+            Messages.send(sender, "template.payload-zone-usage");
+            return;
+        }
+        Integer spawn = spawn(sender, args[keyword + 2]);
+        Integer point = numbered ? parseInRange(args[numberAt], PayloadCheckpoint.MAX_ZONE_POINTS) : Integer.valueOf(0);
+        if (point == null) {
+            Messages.send(sender, "template.payload-invalid-point", "max", String.valueOf(PayloadCheckpoint.MAX_ZONE_POINTS));
+            return;
+        }
+        if (spawn == null) return;
+        String templateId = args[keyword + 3];
+
+        String key;
+        if (remove || what.startsWith("remove")) {
+            TemplateWorld tpl = template(sender, templateId);
+            if (tpl == null) return;
+            PayloadTrail zone = tpl.getPayloadCheckpoint(spawn).getDefenderZone();
+            switch (what) {
+                case "removestart" -> zone.setStart(null);
+                case "removeend" -> zone.setEnd(null);
+                default -> zone.setPoint(point, null);
+            }
+            key = "template.payload-zone-" + (what.equals("addpoint") ? "point" : what.substring("remove".length())) + "-removed";
+        } else {
+            Player player = playerIn(sender, templateId);
+            if (player == null) return;
+            PayloadTrail zone = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId)
+                    .getPayloadCheckpoint(spawn).getDefenderZone();
+            Location spot = standingSpot(player);
+            switch (what) {
+                case "start" -> zone.setStart(spot);
+                case "end" -> zone.setEnd(spot);
+                default -> zone.setPoint(point, spot);
+            }
+            key = "template.payload-zone-" + what + "-set";
+        }
+        save(templateId);
+        Messages.send(sender, key, "spawn", String.valueOf(spawn), "point", String.valueOf(point), "template_id", templateId);
+    }
+
+    /**
+     * {@code /cc reset attackersspawn <templateId>}: every checkpoint's red concrete wall comes out
+     * of the template, and none of it is remembered any more.
+     */
+    public static void resetAttackersSpawns(CommandSender sender, String templateId) {
+        TemplateWorld tpl = template(sender, templateId);
+        if (tpl == null) return;
+
+        int count = 0;
+        World world = tpl.getWorld();
+        for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
+            PayloadCheckpoint cp = tpl.getPayloadCheckpoint(number);
+            for (BlockVector b : cp.getBarrierBlocks()) {
+                count++;
+                if (world == null) continue;
+                Block block = world.getBlockAt(b.getBlockX(), b.getBlockY(), b.getBlockZ());
+                if (block.getType() == Material.RED_CONCRETE) block.setType(Material.AIR);
+            }
+            cp.clearBarrierBlocks();
+        }
+        save(templateId);
+        Messages.send(sender, world != null ? "template.payload-attackers-spawns-reset" : "template.payload-attackers-spawns-reset-unloaded",
+                "count", String.valueOf(count), "template_id", templateId);
     }
 
     // ==================== ATTACKERS' SPAWN ====================

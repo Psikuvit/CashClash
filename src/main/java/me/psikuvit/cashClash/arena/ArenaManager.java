@@ -393,6 +393,7 @@ public class ArenaManager {
             checkpoint.setEnd(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".end")));
             checkpoint.setAttackerSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".attackers-spawn")));
             loadTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail(), tpl.getId());
+            loadTrail(cfg, path + ".defender-zone", checkpoint.getDefenderZone(), tpl.getId());
             for (String block : cfg.getStringList(path + ".barriers")) {
                 String[] parts = block.split(",");
                 if (parts.length != 3) continue;
@@ -453,6 +454,7 @@ public class ArenaManager {
             checkpoint.getSubPoints().forEach((key, point) -> savePayloadPoint(cfg, path + ".points." + key, point));
             if (checkpoint.getEnd() != null) LocationUtils.serializeLocation(cfg, path + ".end", checkpoint.getEnd());
             saveTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail());
+            saveTrail(cfg, path + ".defender-zone", checkpoint.getDefenderZone());
             if (checkpoint.getAttackerSpawn() != null) {
                 LocationUtils.serializeLocation(cfg, path + ".attackers-spawn", checkpoint.getAttackerSpawn());
             }
