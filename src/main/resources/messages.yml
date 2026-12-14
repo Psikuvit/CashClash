@@ -1212,6 +1212,11 @@ messages:
     not-set-up: "<red>The practice range hasn't been set up yet.</red>"
     left: "<yellow>You left the practice range.</yellow>"
     knocked-out: "<red>You were knocked out!</red> <gray>Back to the start.</gray>"
+    zombie-armor-on: "<gray>You put the armor on the dummy.</gray>"
+    zombie-armor-off: "<gray>You took the armor back off the dummy.</gray>"
+    # Every hit on a dummy zombie: damage after its armor, and {item} what it was dealt with
+    zombie-damage: "<gray>You dealt <yellow>{damage}</yellow> damage with your <white>{item}</white></gray>"
+    zombie-damage-no-item: "fist"
     boss-spawned: "<dark_red><bold>The Boss has appeared!</bold></dark_red> <gray>Press the button again to send him away.</gray>"
     boss-despawned: "<yellow>The Boss is gone.</yellow>"
     boss-not-set: "<red>The Boss's spawn hasn't been set up yet.</red>"

@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRule;
@@ -27,6 +28,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.Powerable;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
@@ -35,6 +37,7 @@ import org.bukkit.entity.Piglin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Skeleton;
+import org.bukkit.entity.ThrowableProjectile;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
@@ -53,6 +56,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -60,7 +64,9 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -129,6 +135,9 @@ public class PracticeRangeManager implements Shutdownable, Listener {
     private final Map<UUID, CashClashPlayer> practicing = new HashMap<>();
     private final Map<UUID, MobSlot> mobs = new HashMap<>();
     private final Map<UUID, Patrol> patrols = new HashMap<>();
+    private record LentArmor(EquipmentSlot slot, ItemStack item, UUID owner) {}
+    // Zombie -> the armor players put on it, last put on first
+    private final Map<UUID, Deque<LentArmor>> zombieArmor = new HashMap<>();
     // Filled health-bar pieces last shown over each enemy, so its name is only re-sent on a change
     private final Map<UUID, Integer> shownHealthBars = new HashMap<>();
     private final List<BukkitTask> respawnTasks = new ArrayList<>();
@@ -255,6 +264,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         respawnTasks.forEach(BukkitTask::cancel);
         respawnTasks.clear();
         for (UUID uuid : mobs.keySet()) {
+            returnZombieArmor(uuid);
             Entity entity = Bukkit.getEntity(uuid);
             if (entity != null) entity.remove();
         }
@@ -540,6 +550,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         event.getDrops().clear();
         event.setDroppedExp(0);
         patrols.remove(entity.getUniqueId());
+        returnZombieArmor(entity.getUniqueId());
 
         if (wasBoss) {
             boss = null;
@@ -685,6 +696,91 @@ public class PracticeRangeManager implements Shutdownable, Listener {
             double health = piglin.getHealth() - max * damageShare;
             piglin.setHealth(health <= max * PIGLIN_LEVER_KILL_SHARE ? 0 : health);
         }
+    }
+
+    /**
+     * Right-clicking a dummy zombie with a piece of armor puts it on the zombie (a piece already
+     * in that slot comes back); right-clicking with anything else takes the last piece put on
+     * back off. The piece is handed back a tick later - the same click's item use would
+     * otherwise put it straight on the player.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onZombieArmor(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Zombie zombie)) return;
+        MobSlot slot = mobs.get(zombie.getUniqueId());
+        Player player = event.getPlayer();
+        if (slot == null || slot.kind() != MobKind.ZOMBIE || !isPracticing(player)) return;
+        event.setCancelled(true);
+
+        EntityEquipment equipment = zombie.getEquipment();
+        Deque<LentArmor> lent = zombieArmor.computeIfAbsent(zombie.getUniqueId(), k -> new ArrayDeque<>());
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        EquipmentSlot armorSlot = hand.getType().isAir() ? null : hand.getType().getEquipmentSlot();
+
+        if (armorSlot != null && armorSlot.isArmor()) {
+            LentArmor replaced = lent.stream().filter(piece -> piece.slot() == armorSlot).findFirst().orElse(null);
+            if (replaced != null) {
+                lent.remove(replaced);
+                giveBack(replaced);
+            }
+            ItemStack piece = hand.asOne();
+            hand.subtract();
+            equipment.setItem(armorSlot, piece);
+            equipment.setDropChance(armorSlot, 0f);
+            lent.push(new LentArmor(armorSlot, piece, player.getUniqueId()));
+            Messages.send(player, "practice.zombie-armor-on");
+            SoundUtils.play(player, Sound.ITEM_ARMOR_EQUIP_GENERIC, 1.0f, 1.0f);
+            return;
+        }
+
+        LentArmor last = lent.poll();
+        if (last == null) return;
+        equipment.setItem(last.slot(), null);
+        giveBack(last);
+        Messages.send(player, "practice.zombie-armor-off");
+        SoundUtils.play(player, Sound.ITEM_ARMOR_EQUIP_GENERIC, 1.0f, 0.8f);
+    }
+
+    private void giveBack(LentArmor piece) {
+        SchedulerUtils.runTask(() -> {
+            Player owner = Bukkit.getPlayer(piece.owner());
+            if (owner == null) return;
+            owner.getInventory().addItem(piece.item()).values()
+                    .forEach(left -> owner.getWorld().dropItemNaturally(owner.getLocation(), left));
+        });
+    }
+
+    private void returnZombieArmor(UUID zombie) {
+        Deque<LentArmor> lent = zombieArmor.remove(zombie);
+        if (lent != null) lent.forEach(this::giveBack);
+    }
+
+    /**
+     * Every hit a practicing player lands on a dummy zombie reads out in chat - how much it did
+     * after armor, and with what.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onZombieDamaged(EntityDamageByEntityEvent event) {
+        MobSlot slot = mobs.get(event.getEntity().getUniqueId());
+        if (slot == null || slot.kind() != MobKind.ZOMBIE) return;
+
+        ItemStack weapon = null;
+        Player player = null;
+        if (event.getDamager() instanceof Player attacker) {
+            player = attacker;
+            weapon = attacker.getInventory().getItemInMainHand();
+        } else if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            player = shooter;
+            weapon = projectile instanceof AbstractArrow arrow ? arrow.getWeapon() : null;
+            if (weapon == null && projectile instanceof ThrowableProjectile thrown) weapon = thrown.getItem();
+        }
+        if (player == null || !isPracticing(player)) return;
+
+        String item = weapon == null || weapon.getType().isAir()
+                ? messagesConfig.getMessage("practice.zombie-damage-no-item")
+                : MiniMessage.miniMessage().serialize(weapon.effectiveName());
+        Messages.send(player, "practice.zombie-damage",
+                "damage", String.format("%.1f", event.getFinalDamage()), "item", item);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
