@@ -1,6 +1,7 @@
 package me.psikuvit.cashClash.util.game;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
@@ -99,15 +100,21 @@ public final class MoneyBonusMeter<K> {
         });
 
         shown.forEach((player, key) -> {
-            float progress = fullUntil.getOrDefault(key, 0L) > now ? 1f
-                    : (float) Math.min(1.0, credit.getOrDefault(key, 0.0) / threshold);
+            boolean full = fullUntil.getOrDefault(key, 0L) > now;
+            double kills = full ? threshold : credit.getOrDefault(key, 0.0);
+            float progress = (float) Math.min(1.0, kills / threshold);
             BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
                     id -> BossBar.bossBar(Component.empty(), 0f, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS));
             bar.color(red ? BossBar.Color.RED : BossBar.Color.GREEN);
-            bar.name(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig()
-                    .getMessage(red ? "money-bonus.heart-bar" : "money-bonus.bar")));
+            MessagesConfig messages = CashClashPlugin.getInstance().getMessagesConfig();
+            bar.name(Messages.parse(messages.getMessage(red ? "money-bonus.heart-bar" : "money-bonus.bar")
+                    + messages.getMessage("money-bonus.bar-kills", "kills", formatKills(kills), "needed", formatKills(threshold))));
             bar.progress(progress);
             player.showBossBar(bar);
         });
+    }
+
+    private static String formatKills(double kills) {
+        return kills == Math.floor(kills) ? String.valueOf((int) kills) : String.valueOf(kills);
     }
 }

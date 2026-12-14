@@ -389,6 +389,8 @@ messages:
   money-bonus:
     bar: "<green>Money Bonus</green>"
     heart-bar: "<red>Extra Heart Bonus</red>"
+    # Put after the bar's name - kill credit so far this cycle, and what the bonus needs
+    bar-kills: " <white>(Kills: {kills}/{needed})</white>"
 
   gamemode-ctf:
     game-started: "<gold>Capture the Flag has been selected as the gamemode!</gold>"
