@@ -206,19 +206,9 @@ public class ShopService {
 
         // Handle set purchase refunds
         if (record.isSetPurchase()) {
-            // Remove all set items from player (from armor slots)
             PlayerInventory inv = player.getInventory();
             for (CustomArmorItem piece : record.getSetItemsSafe()) {
-                ArmorSlot slot = ItemUtils.getArmorSlot(piece.getMaterial());
-                if (slot != null) {
-                    // Clear the armor slot
-                    switch (slot) {
-                        case HELMET -> inv.setHelmet(null);
-                        case CHESTPLATE -> inv.setChestplate(null);
-                        case LEGGINGS -> inv.setLeggings(null);
-                        case BOOTS -> inv.setBoots(null);
-                    }
-                }
+                removeSetPiece(player, inv, piece);
             }
 
             // Restore all replaced set items
@@ -290,6 +280,36 @@ public class ShopService {
                 case BOOTS -> inv.setBoots(item);
             }
         }
+    }
+
+    /**
+     * Takes one piece of a refunded set off the player wherever it is - its armor slot, the
+     * hotbar, the rest of the inventory or the off hand.
+     */
+    private void removeSetPiece(Player player, PlayerInventory inv, CustomArmorItem piece) {
+        ArmorSlot slot = ItemUtils.getArmorSlot(piece.getMaterial());
+        ItemStack worn = slot == null ? null : switch (slot) {
+            case HELMET -> inv.getHelmet();
+            case CHESTPLATE -> inv.getChestplate();
+            case LEGGINGS -> inv.getLeggings();
+            case BOOTS -> inv.getBoots();
+        };
+        if (worn != null && PDCDetection.getCustomArmor(worn) == piece) {
+            switch (slot) {
+                case HELMET -> inv.setHelmet(null);
+                case CHESTPLATE -> inv.setChestplate(null);
+                case LEGGINGS -> inv.setLeggings(null);
+                case BOOTS -> inv.setBoots(null);
+            }
+            return;
+        }
+        for (int i = 0; i < inv.getSize(); i++) {
+            if (PDCDetection.getCustomArmor(inv.getItem(i)) != piece) continue;
+            inv.setItem(i, null);
+            Messages.debug(player, "SHOP", "Set refund took " + piece.name() + " from inventory slot " + i);
+            return;
+        }
+        Messages.debug(player, "SHOP", "Set refund couldn't find " + piece.name() + " on " + player.getName());
     }
 
     private void findAndRemove(PlayerInventory inv, String itemId) {
