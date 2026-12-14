@@ -243,8 +243,12 @@ public class ItemsConfig {
         return config.getInt("mythic-items.wind-bow.arrow-push.radius", 3);
     }
 
-    public double getWindBowPushPower() {
-        return config.getDouble("mythic-items.wind-bow.arrow-push.power", 1.5);
+    public double getWindBowPushBlocksPerSecondStep() {
+        return config.getDouble("mythic-items.wind-bow.arrow-push.blocks-per-second-per-step", 60.0);
+    }
+
+    public double getWindBowPushPowerPerStep() {
+        return config.getDouble("mythic-items.wind-bow.arrow-push.power-per-step", 1.5);
     }
 
     // Electric Eel

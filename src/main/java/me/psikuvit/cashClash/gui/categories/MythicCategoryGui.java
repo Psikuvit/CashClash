@@ -122,10 +122,6 @@ public final class MythicCategoryGui {
             ItemUtils.replaceBestMatchingTool(player, mythicItem);
         }
 
-        if (mythic == MythicItem.WIND_BOW) {
-            player.getInventory().addItem(new ItemStack(Material.ARROW, 20));
-        }
-
         Messages.send(player, "bonus.announce-spacer");
         Messages.send(player, "shop.mythic-acquired-title");
         Messages.send(player, "shop.mythic-acquired-name", "mythic_name", mythic.getDisplayName());

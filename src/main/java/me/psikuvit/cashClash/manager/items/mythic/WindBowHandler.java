@@ -18,8 +18,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Wind Bow - left-click Soaring Heights boost, and a wind gust wherever a fully drawn shot lands.
- * Any other shot is a plain arrow.
+ * Wind Bow - left-click Soaring Heights boost, and a wind gust wherever a shot lands, stronger
+ * the faster the arrow was shot.
  */
 public class WindBowHandler extends MythicItemHandler {
 
@@ -28,14 +28,6 @@ public class WindBowHandler extends MythicItemHandler {
 
     public WindBowHandler(MythicItemManager manager) {
         super(manager);
-    }
-
-    /**
-     * Whether a shot releases a wind gust where it lands: only when the bow was drawn all the
-     * way back.
-     */
-    public boolean releasesGust(float force) {
-        return force >= 1.0f;
     }
 
     /**
@@ -78,23 +70,26 @@ public class WindBowHandler extends MythicItemHandler {
 
     /**
      * Wind gust at an arrow's impact - pushes every enemy around it away from the shooter;
-     * teammates are left alone. Outside a game it pushes the practice range's enemy mobs.
+     * teammates are left alone. Outside a game it pushes the practice range's enemy mobs. The push
+     * is {@code power-per-step} for every {@code blocks-per-second-per-step} the arrow was shot at.
      */
-    public void releaseGust(Player shooter, Location impact) {
+    public void releaseGust(Player shooter, Location impact, double arrowBlocksPerSecond) {
         Vector pushDirection = impact.toVector().subtract(shooter.getLocation().toVector());
         if (pushDirection.lengthSquared() < 1.0E-4) pushDirection = shooter.getLocation().getDirection();
         pushDirection.normalize().setY(0.3);
 
+        double power = arrowBlocksPerSecond / Math.max(0.1, cfg.getWindBowPushBlocksPerSecondStep()) * cfg.getWindBowPushPowerPerStep();
         double radius = cfg.getWindBowPushRadius();
         int hitCount = 0;
         for (Entity entity : impact.getWorld().getNearbyEntities(impact, radius, radius, radius)) {
             if (!AbilityTargets.isEnemy(shooter, entity)) continue;
 
-            entity.setVelocity(pushDirection.clone().multiply(cfg.getWindBowPushPower()));
+            entity.setVelocity(pushDirection.clone().multiply(power));
             hitCount++;
         }
 
-        Messages.debug(shooter, "WIND_BOW: Wind gust pushed " + hitCount + " enemies, radius: " + radius + ", power: " + cfg.getWindBowPushPower());
+        Messages.debug(shooter, "WIND_BOW: Wind gust pushed " + hitCount + " enemies, radius: " + radius
+                + ", arrow speed " + String.format("%.1f", arrowBlocksPerSecond) + " blocks/s, power: " + String.format("%.2f", power));
         SoundUtils.playAt(impact, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1.0f, 0.8f);
         ParticleUtils.cloud(impact, 30, 1);
     }

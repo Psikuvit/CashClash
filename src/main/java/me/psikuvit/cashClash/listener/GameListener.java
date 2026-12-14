@@ -795,8 +795,8 @@ public class GameListener implements Listener {
     }
 
     /**
-     * Wind Bow shot: launched at a steady speed for its draw, and a fully drawn arrow is tagged
-     * to release a wind gust where it lands.
+     * Wind Bow shot: launched at a steady speed for its draw, and tagged with that speed (blocks
+     * per second) to release a wind gust as strong as it where it lands - every shot gusts.
      */
     private void handleWindBowShot(EntityShootBowEvent event, Player player) {
         if (!(event.getProjectile() instanceof AbstractArrow arrow)) return;
@@ -804,9 +804,8 @@ public class GameListener implements Listener {
         WindBowHandler windBow = mythicManager.getHandler(WindBowHandler.class);
         windBow.steadyLaunchSpeed(arrow, event.getForce());
         ParticleUtils.trail(arrow, at -> ParticleUtils.spawnDust(at, Color.WHITE, 1.1f, 2, 0));
-        if (windBow.releasesGust(event.getForce())) {
-            PDCSetter.of(arrow).set(Keys.WIND_BOW_GUST_ARROW, PersistentDataType.BYTE, (byte) 1).apply();
-        }
+        double blocksPerSecond = arrow.getVelocity().length() * 20;
+        PDCSetter.of(arrow).set(Keys.WIND_BOW_GUST_ARROW, PersistentDataType.DOUBLE, blocksPerSecond).apply();
     }
 
     // ==================== PROJECTILE HIT ====================
@@ -900,13 +899,14 @@ public class GameListener implements Listener {
      * once, so an arrow that hits twice (bounces off a player, then lands) gusts only once.
      */
     private void handleWindBowArrow(Player shooter, AbstractArrow arrow, ProjectileHitEvent event) {
-        if (!arrow.getPersistentDataContainer().has(Keys.WIND_BOW_GUST_ARROW, PersistentDataType.BYTE)) return;
+        Double speed = arrow.getPersistentDataContainer().get(Keys.WIND_BOW_GUST_ARROW, PersistentDataType.DOUBLE);
+        if (speed == null) return;
         arrow.getPersistentDataContainer().remove(Keys.WIND_BOW_GUST_ARROW);
 
         Entity hit = event.getHitEntity();
         SchedulerUtils.runTask(() -> {
             Location impact = hit != null ? hit.getLocation() : arrow.getLocation();
-            mythicManager.getHandler(WindBowHandler.class).releaseGust(shooter, impact);
+            mythicManager.getHandler(WindBowHandler.class).releaseGust(shooter, impact, speed);
             if (hit instanceof Player) arrow.remove();
         });
     }

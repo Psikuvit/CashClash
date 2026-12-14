@@ -83,14 +83,18 @@ mythic-items:
 
   # Wind Bow
   wind-bow:
-    # Only a fully drawn shot releases a wind gust where it lands; any other shot is a plain arrow
+    # Every shot releases a wind gust where it lands, stronger the faster the arrow was shot
     # Soaring Heights - left-click to launch up and forward
     boost:
       cooldown-seconds: 30
       power: 2.0
     arrow-push:
       radius: 3
-      power: 1.5
+      # For every blocks-per-second-per-step blocks per second the arrow travels, the gust pushes
+      # power-per-step. A fully drawn shot travels 60 blocks per second, so by default it pushes 1.5
+      # (as before) and a half-drawn one 0.75.
+      blocks-per-second-per-step: 60.0
+      power-per-step: 1.5
 
   # Electric Eel Sword
   electric-eel:
