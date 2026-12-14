@@ -34,6 +34,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
     private record RecentHit(UUID attacker, long atMs) {}
 
     private final Map<UUID, RecentHit> recentHits; // Victim -> the last wearer to hit them
+    private final Set<UUID> burstingPlayers = ConcurrentHashMap.newKeySet();
 
     public DeathmaulerSetHandler(CustomArmorManager manager) {
         super(manager);
@@ -132,11 +133,11 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         double max = CashClashPlayer.getMaxHealth(attacker);
         if (attacker.getHealth() > max * cfg.getDeathmaulerSoulBurstLowHealthPercent() / 100.0) return;
 
-        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST)) return;
+        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST) || burstingPlayers.contains(id)) return;
 
         if (!isFullyChargedMelee(attacker)) return;
 
-        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST, cfg.getDeathmaulerSoulBurstCooldown());
+        burstingPlayers.add(id);
         Messages.send(attacker, "armor.soul-burst");
         SoundUtils.play(attacker, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.8f);
 
@@ -153,12 +154,14 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
             public void run() {
                 if (!attacker.isOnline() || attacker.isDead()) {
                     cancel();
+                    finishBurst(attacker);
                     return;
                 }
 
                 radius += 0.5;
                 if (radius > maxRadius) {
                     cancel();
+                    finishBurst(attacker);
                     int enemies = hitPlayers.size();
                     Messages.send(attacker, enemies == 1 ? "armor.soul-burst-enemy" : "armor.soul-burst-enemies",
                             "count", String.valueOf(enemies));
@@ -184,6 +187,16 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
                 }
             }
         }, 0L, 2L);
+    }
+
+    /**
+     * The cooldown starts once the burst has finished spreading, not when it goes off.
+     */
+    private void finishBurst(Player attacker) {
+        UUID id = attacker.getUniqueId();
+        if (!burstingPlayers.remove(id)) return;
+        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST, cfg.getDeathmaulerSoulBurstCooldown());
+        Messages.debug(attacker, "ARMOR", "Soul burst finished - " + cfg.getDeathmaulerSoulBurstCooldown() + "s cooldown started");
     }
 
     @Override

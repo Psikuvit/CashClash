@@ -1,6 +1,8 @@
 package me.psikuvit.cashClash.manager.items.armor;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
@@ -115,7 +117,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         if (!hasFlamebringerSet(p) || isSilenced(p)) return;
         UUID id = p.getUniqueId();
 
-        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN)) {
+        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN) || flamebringerTrailTasks.containsKey(id)) {
             return;
         }
 
@@ -124,7 +126,6 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         flamebringerTrailEndTime.put(id, System.currentTimeMillis() + (cfg.getFlamebringerSpeedDuration() * 1000L));
         Messages.debug(p, "PARTICLES", "Flamebringer trail started (dripping lava)");
         startFlamebringerTrail(p);
-        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, cfg.getFlamebringerAbilityCooldownSeconds());
         Messages.send(p, "armor.flamebringer-lava-activated");
     }
 
@@ -174,6 +175,11 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         }
         flamebringerTrailLocations.remove(id);
         flamebringerTrailEndTime.remove(id);
+        if (task == null) return;
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
+        if (session != null && session.getState() != GameState.COMBAT) return;
+        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, cfg.getFlamebringerAbilityCooldownSeconds());
+        Messages.debug(p, "ARMOR", "Flamebringer trail ended - " + cfg.getFlamebringerAbilityCooldownSeconds() + "s cooldown started");
     }
 
     /**

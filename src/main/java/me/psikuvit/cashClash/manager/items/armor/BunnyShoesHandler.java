@@ -2,6 +2,8 @@ package me.psikuvit.cashClash.manager.items.armor;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 
+import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
 import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
@@ -35,6 +37,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
 
     private final Map<UUID, Boolean> bunnyToggleReady;
     private final Map<UUID, BukkitTask> bindingTasks;
+    private final Map<UUID, BukkitTask> speedActive = new ConcurrentHashMap<>();
 
     public BunnyShoesHandler(CustomArmorManager manager) {
         super(manager);
@@ -106,14 +109,14 @@ public class BunnyShoesHandler extends ArmorSetHandler {
             return;
         }
 
-        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.BUNNY_SHOES)) {
+        if (cooldownManager.isOnCooldown(id, CooldownManager.Keys.BUNNY_SHOES) || speedActive.containsKey(id)) {
             return;
         }
 
         int duration = cfg.getBunnyShoesDuration();
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, duration * 20, 1);
-        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.BUNNY_SHOES, cfg.getBunnyShoesCooldown());
-        bindShoesUntilCooldownEnds(p);
+        bindShoesUntilCooldownEnds(p, duration);
+        speedActive.put(id, SchedulerUtils.runTaskLater(() -> startCooldownAfterSpeed(p), duration * 20L));
 
         Messages.send(p, "armor.bunny-shoes-activated", "duration", String.valueOf(duration));
         ParticleUtils.bunnyDiamond(p.getLocation().clone().add(0, 0.08, 0));
@@ -121,10 +124,23 @@ public class BunnyShoesHandler extends ArmorSetHandler {
     }
 
     /**
-     * Curses the worn shoes with Binding for the length of the cooldown, so they can't be swapped
-     * off to dodge it.
+     * The cooldown only starts once the Speed has worn off - unless the buy phase came first,
+     * which resets cooldowns anyway.
      */
-    private void bindShoesUntilCooldownEnds(Player p) {
+    private void startCooldownAfterSpeed(Player p) {
+        UUID id = p.getUniqueId();
+        speedActive.remove(id);
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
+        if (session != null && session.getState() != GameState.COMBAT) return;
+        cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.BUNNY_SHOES, cfg.getBunnyShoesCooldown());
+        Messages.debug(p, "ARMOR", "Bunny Shoes speed ended - " + cfg.getBunnyShoesCooldown() + "s cooldown started");
+    }
+
+    /**
+     * Curses the worn shoes with Binding for the Speed and the cooldown after it, so they can't be
+     * swapped off to dodge it.
+     */
+    private void bindShoesUntilCooldownEnds(Player p, int speedSeconds) {
         setBinding(p.getInventory().getBoots(), true);
 
         UUID id = p.getUniqueId();
@@ -133,7 +149,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
         bindingTasks.put(id, SchedulerUtils.runTaskLater(() -> {
             bindingTasks.remove(id);
             unbindShoes(p);
-        }, cfg.getBunnyShoesCooldown() * 20L));
+        }, (speedSeconds + cfg.getBunnyShoesCooldown()) * 20L));
     }
 
     private void unbindShoes(Player p) {
@@ -163,6 +179,8 @@ public class BunnyShoesHandler extends ArmorSetHandler {
     @Override
     public void cleanup() {
         bunnyToggleReady.clear();
+        speedActive.values().forEach(BukkitTask::cancel);
+        speedActive.clear();
         bindingTasks.forEach((id, task) -> {
             task.cancel();
             Player player = Bukkit.getPlayer(id);
