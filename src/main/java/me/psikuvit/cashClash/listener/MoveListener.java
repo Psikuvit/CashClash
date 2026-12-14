@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
 import me.psikuvit.cashClash.shop.items.MythicItem;
+import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Location;
@@ -26,6 +27,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.BoundingBox;
@@ -52,6 +54,19 @@ public class MoveListener implements Listener {
         this.customItemManager = customItemManager;
         this.armorManager = armorManager;
         this.weaponItemManager = weaponItemManager;
+    }
+
+    /**
+     * A paused match holds everyone where they are, mid-air included - the server reads that as
+     * flying and would kick them for it.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPausedFlyingKick(PlayerKickEvent event) {
+        if (event.getCause() != PlayerKickEvent.Cause.FLYING_PLAYER) return;
+        GameSession session = gameManager.getPlayerSession(event.getPlayer());
+        if (session == null || !session.isSequenceLocked()) return;
+        event.setCancelled(true);
+        Messages.debug(event.getPlayer(), "GAME", "Flying kick cancelled - the match is paused or frozen");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

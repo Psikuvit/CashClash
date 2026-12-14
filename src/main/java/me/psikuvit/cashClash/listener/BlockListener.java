@@ -1,5 +1,6 @@
 package me.psikuvit.cashClash.listener;
 
+import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
@@ -641,7 +642,7 @@ public class BlockListener implements Listener {
         showDespawnTimer(block, formed, ticks, "light_purple");
 
         Location loc = block.getLocation().toBlockLocation();
-        SchedulerUtils.runTaskLater(() -> {
+        runUtilityLater(loc.getWorld(), () -> {
             if (!loc.isWorldLoaded()) return;
             Block current = loc.getBlock();
             if (current.getType() != formed) return;
@@ -982,7 +983,7 @@ public class BlockListener implements Listener {
         });
 
         despawnTimers.put(loc, new DespawnTimer(display, material,
-                System.currentTimeMillis() + durationTicks * 50L, colorTag));
+                utilityClock(loc.getWorld()) + durationTicks * 50L, colorTag));
         startDespawnTimerTask();
     }
 
@@ -995,11 +996,11 @@ public class BlockListener implements Listener {
         if (despawnTimerTask != null) return;
 
         despawnTimerTask = SchedulerUtils.runTaskTimer(() -> {
-            long now = System.currentTimeMillis();
+            Map<World, Long> clocks = new HashMap<>();
             despawnTimers.entrySet().removeIf(entry -> {
                 Location loc = entry.getKey();
                 DespawnTimer timer = entry.getValue();
-                long remainingMs = timer.expiresAt() - now;
+                long remainingMs = timer.expiresAt() - clocks.computeIfAbsent(loc.getWorld(), BlockListener::utilityClock);
 
                 // isWorldLoaded() rather than a null check: a session's world copy is deleted
                 // when the game ends, and touching a block in it after that would blow up.
@@ -1027,6 +1028,32 @@ public class BlockListener implements Listener {
     /**
      * Moves a countdown label's end time, e.g. when its fluid joins a group that lasts longer.
      */
+    private static GameSession sessionIn(World world) {
+        if (world == null) return null;
+        for (GameSession session : CashClashPlugin.getInstance().getGameManager().getActiveSessions()) {
+            if (world.equals(session.getGameWorld())) return session;
+        }
+        return null;
+    }
+
+    /**
+     * A placed utility's despawn: in a game's world it waits through a pause like every other
+     * match timer.
+     */
+    private static BukkitTask runUtilityLater(World world, Runnable task, long delayTicks) {
+        GameSession session = sessionIn(world);
+        return session != null ? session.runTaskLater(task, delayTicks) : SchedulerUtils.runTaskLater(task, delayTicks);
+    }
+
+    /**
+     * The clock utility countdowns go by - the match clock in a game's world, so it stops while
+     * paused (see {@link GameSession#now}).
+     */
+    private static long utilityClock(World world) {
+        GameSession session = sessionIn(world);
+        return session != null ? session.now() : System.currentTimeMillis();
+    }
+
     private static void extendDespawnTimer(Location loc, long expiresAt) {
         despawnTimers.computeIfPresent(loc.toBlockLocation(),
                 (key, timer) -> new DespawnTimer(timer.display(), timer.material(), expiresAt, timer.colorTag()));
@@ -1207,11 +1234,11 @@ public class BlockListener implements Listener {
     private PlacedFluid placeQuickFluid(Block source, Location origin, Material fluid, UUID sessionId) {
         long despawnTicks = itemsConfig.getFluidDespawnSeconds(fluid) * 20L;
         PlacedFluid placement = new PlacedFluid(origin, fluid, sessionId, planQuickFluid(source, fluid),
-                System.currentTimeMillis() + despawnTicks * 50L);
+                utilityClock(origin.getWorld()) + despawnTicks * 50L);
         fluidCells.put(origin, placement);
 
         SchedulerUtils.runTaskLater(() -> revealRing(placement, 0), itemsConfig.getFluidFlowTicks(fluid));
-        SchedulerUtils.runTaskLater(() -> despawnPlacement(placement), despawnTicks);
+        runUtilityLater(origin.getWorld(), () -> despawnPlacement(placement), despawnTicks);
         return placement;
     }
 
@@ -1443,7 +1470,7 @@ public class BlockListener implements Listener {
      */
     private void scheduleWebDespawn(Block block) {
         Location loc = block.getLocation().toBlockLocation();
-        BukkitTask task = SchedulerUtils.runTaskLater(() -> {
+        BukkitTask task = runUtilityLater(loc.getWorld(), () -> {
             if (block.getType() == Material.COBWEB) {
                 Location center = loc.clone().add(0.5, 0.5, 0.5);
                 ParticleUtils.spawn(Particle.CLOUD, center, 10, 0.25, 0.25, 0.25, 0.01);
@@ -1487,7 +1514,7 @@ public class BlockListener implements Listener {
      */
     private void scheduleLeafDecay(Block block, long lifespanTicks) {
         Location loc = block.getLocation().toBlockLocation();
-        BukkitTask task = SchedulerUtils.runTaskLater(() -> {
+        BukkitTask task = runUtilityLater(loc.getWorld(), () -> {
             if (isLeafBlock(block.getType())) {
                 Location center = loc.clone().add(0.5, 0.5, 0.5);
                 ParticleUtils.spawn(Particle.FALLING_DUST, center, 10, 0.3, block.getBlockData());
