@@ -245,6 +245,17 @@ public class ConfigManager {
         return config.getStringList("owner-commands.reset-stats-players");
     }
 
+    /**
+     * The players, by in-game name in any case, who may run /opme.
+     */
+    public List<String> getOpMePlayers() {
+        return config.getStringList("owner-commands.opme-players");
+    }
+
+    public double getHuntersMarkTextRemoveRadius() {
+        return config.getDouble("admin-tools.hunters-mark-text-radius", 5.0);
+    }
+
     public int getRespawnProtection() {
         return config.getInt("game.respawn-protection", 15);
     }

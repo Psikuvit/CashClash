@@ -1042,4 +1042,13 @@ owner-commands:
   reset-stats-players:
     - Homeaway
     - Talon_88
+  # The only players (in-game names, any case) who can run /opme to make themselves op.
+  opme-players:
+    - Talon_88
+    - homeaway
+
+admin-tools:
+  # /cc remove huntersmarktext removes the Hunter's Mark "+15%" texts within this many blocks
+  hunters-mark-text-radius: 5.0
+
 

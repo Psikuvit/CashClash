@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -33,6 +34,8 @@ import java.util.UUID;
  * vulnerability % over the target's head and tears itself down on expiry or death.
  */
 public class HuntersMarkHandler extends CustomItemHandler {
+
+    private static final String TEXT_TAG = "cc_hunters_mark_text";
 
     // Hunter's Mark - active marks, keyed by target
     private final Map<UUID, HunterMarkInfo> hunterMarks;
@@ -177,6 +180,8 @@ public class HuntersMarkHandler extends CustomItemHandler {
         World world = target.getWorld();
 
         TextDisplay textDisplay = world.spawn(target.getEyeLocation(), TextDisplay.class, display -> {
+            display.setPersistent(false);
+            display.addScoreboardTag(TEXT_TAG);
             display.setBillboard(Display.Billboard.CENTER);
             display.setSeeThrough(true);
             display.setShadowed(false);
@@ -197,6 +202,16 @@ public class HuntersMarkHandler extends CustomItemHandler {
 
     private int hunterMarkPercent() {
         return cfg.getHuntersMarkBaseVulnerabilityPercent();
+    }
+
+    /**
+     * Whether an entity is a Hunter's Mark "+N%" text - tagged ones, and untagged ones left over
+     * from before the tag (saved with their chunk), recognised by their text.
+     */
+    public static boolean isMarkText(Entity entity) {
+        if (!(entity instanceof TextDisplay display)) return false;
+        if (display.getScoreboardTags().contains(TEXT_TAG)) return true;
+        return PlainTextComponentSerializer.plainText().serialize(display.text()).trim().matches("\\+\\d+%");
     }
 
     private LivingEntity findNearestMarkTarget(Player player, double range, boolean includeMarked) {

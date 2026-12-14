@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.command.DiscordCommand;
 import me.psikuvit.cashClash.command.GuideBookCommand;
 import me.psikuvit.cashClash.command.HubCommand;
 import me.psikuvit.cashClash.command.LeaveCommand;
+import me.psikuvit.cashClash.command.OpMeCommand;
 import me.psikuvit.cashClash.command.PartyCommandHandler;
 import me.psikuvit.cashClash.command.RejoinCommand;
 import me.psikuvit.cashClash.command.StartCommand;
@@ -399,6 +400,7 @@ public final class CashClashPlugin extends JavaPlugin {
         getServer().getCommandMap().register("cashclash", new StartCommand());
         getServer().getCommandMap().register("cashclash", new DiscordCommand());
         getServer().getCommandMap().register("cashclash", new GuideBookCommand());
+        getServer().getCommandMap().register("cashclash", new OpMeCommand());
         getLogger().info("Commands registered");
     }
 }
