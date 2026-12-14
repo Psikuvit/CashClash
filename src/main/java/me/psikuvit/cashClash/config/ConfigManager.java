@@ -256,6 +256,30 @@ public class ConfigManager {
         return config.getDouble("admin-tools.hunters-mark-text-radius", 5.0);
     }
 
+    public boolean isDamageStackingEnabled() {
+        return config.getBoolean("damage-stacking.enabled", true);
+    }
+
+    public double getDamageStackingFirstHitPercent() {
+        return Math.max(0, config.getDouble("damage-stacking.first-hit-percent", 100));
+    }
+
+    public double getDamageStackingStackedHitPercent() {
+        return Math.max(0, config.getDouble("damage-stacking.stacked-hit-percent", 50));
+    }
+
+    public int getDamageStackingWindowTicks() {
+        return Math.max(1, config.getInt("damage-stacking.window-ticks", 10));
+    }
+
+    public boolean isDamageStackingDebugChat() {
+        return config.getBoolean("damage-stacking.debug-chat", false);
+    }
+
+    public int getDamageStackingTestHitDelayTicks() {
+        return Math.max(0, config.getInt("damage-stacking.test-hit-delay-ticks", 2));
+    }
+
     public int getRespawnProtection() {
         return config.getInt("game.respawn-protection", 15);
     }

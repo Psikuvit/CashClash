@@ -1060,4 +1060,20 @@ admin-tools:
   # /cc remove huntersmarktext removes the Hunter's Mark "+15%" texts within this many blocks
   hunters-mark-text-radius: 5.0
 
+# Damage stacking (players hit by players, in a game). Each attacker has their own i-frames, so
+# one attacker's hit doesn't shield the victim from another's. The first tick a player takes a
+# hit, the biggest hit that tick (after every modifier and armor; a tie goes to the lower ping,
+# then at random) deals first-hit-percent; every other hit that tick and in the rest of the
+# window deals stacked-hit-percent and no knockback (abilities keep theirs). The window isn't
+# extended by later hits. Poison, fire and other damage over time, true damage and hits an
+# invincibility already blocked are left alone.
+damage-stacking:
+  enabled: true
+  first-hit-percent: 100
+  stacked-hit-percent: 50
+  window-ticks: 10
+  # Chat lines to the victim and attackers for every hit, for testing
+  debug-chat: false
+  # /damagestacking hit delay: ticks between each player's hit
+  test-hit-delay-ticks: 2
 

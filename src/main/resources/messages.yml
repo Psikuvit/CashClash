@@ -1377,6 +1377,20 @@ messages:
     hunters-mark-text-removed: "<green>Removed {count} Hunter's Mark text(s) nearby.</green>"
     opme-done: "<green>You are now op.</green>"
 
+  damage-stacking:
+    # Debug chat (damage-stacking.debug-chat in config.yml). {n} counts the lines of one
+    # exchange; {damage}, {before} and {after} are final damage after armor
+    debug-ignored: "<gray>{n}. {victim} (victim) took {cause} damage! (ignored)</gray>"
+    debug-true-damage: "<gray>{n}. {attacker} (attacker) hit with true damage (100%, {damage}, ignored)</gray>"
+    debug-first: "<gray>{n}. {attacker} (attacker) hit 1st! ({percent}%, {damage})</gray>"
+    debug-stacked: "<gray>{n}. {attacker} (attacker) hit {place}! ({percent}%, {before} -> {after})</gray>"
+    debug-took-over: "<gray>{n}. {attacker} (attacker) hit harder this tick - {previous} drops to {percent}% (+{refund} health back)</gray>"
+    usage: "<gray>Usage: /damagestacking hit [delay]</gray>"
+    not-in-game: "<red>You need to be in a game to use this.</red>"
+    no-attackers: "<red>There's nobody else in your game to hit you.</red>"
+    test-started: "<yellow>{count} player(s) are hitting you{delay}.</yellow>"
+    test-delay: " <gray>({ticks} ticks apart, alphabetically)</gray>"
+
 # ============================================
 # HOVER GLOSSARY
 # ============================================

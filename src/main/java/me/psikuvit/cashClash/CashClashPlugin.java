@@ -3,6 +3,7 @@ package me.psikuvit.cashClash;
 import me.psikuvit.cashClash.arena.ArenaManager;
 import me.psikuvit.cashClash.chat.ChatManager;
 import me.psikuvit.cashClash.command.CommandHandler;
+import me.psikuvit.cashClash.command.DamageStackingCommand;
 import me.psikuvit.cashClash.command.DiscordCommand;
 import me.psikuvit.cashClash.command.GuideBookCommand;
 import me.psikuvit.cashClash.command.HubCommand;
@@ -20,6 +21,7 @@ import me.psikuvit.cashClash.gui.builder.GuiListener;
 import me.psikuvit.cashClash.listener.BlockListener;
 import me.psikuvit.cashClash.listener.ChatListener;
 import me.psikuvit.cashClash.listener.DamageListener;
+import me.psikuvit.cashClash.listener.DamageStackingListener;
 import me.psikuvit.cashClash.listener.GameListener;
 import me.psikuvit.cashClash.listener.HungerListener;
 import me.psikuvit.cashClash.listener.InteractListener;
@@ -361,6 +363,7 @@ public final class CashClashPlugin extends JavaPlugin {
         Listener[] listeners = {
                 new GuiListener(),
                 new BlockListener(configManager, gameManager, itemsConfig, practiceRangeManager, customItemManager),
+                new DamageStackingListener(gameManager, configManager),
                 new DamageListener(gameManager, customArmorManager, customItemManager, mythicItemManager, weaponItemManager, cooldownManager, itemsConfig, configManager),
                 new InteractListener(gameManager, customItemManager, mythicItemManager, customArmorManager, weaponItemManager),
                 new MoveListener(gameManager, customItemManager, customArmorManager, weaponItemManager),
@@ -401,6 +404,7 @@ public final class CashClashPlugin extends JavaPlugin {
         getServer().getCommandMap().register("cashclash", new DiscordCommand());
         getServer().getCommandMap().register("cashclash", new GuideBookCommand());
         getServer().getCommandMap().register("cashclash", new OpMeCommand());
+        getServer().getCommandMap().register("cashclash", new DamageStackingCommand());
         getLogger().info("Commands registered");
     }
 }
