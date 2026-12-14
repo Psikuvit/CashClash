@@ -127,6 +127,13 @@ public abstract class Gamemode {
     }
 
     /**
+     * Called by {@code /cc swap} just before a player moves to the other team, while they're
+     * still on their old one.
+     */
+    public void onPlayerSwapTeam(Player player) {
+    }
+
+    /**
      * Called when the game ends, before the victory sequence sends everyone to the lobby.
      * {@link #cleanup()} only runs after that sequence, so anything attached to a player (e.g. a
      * carried CTF flag) has to come off here.

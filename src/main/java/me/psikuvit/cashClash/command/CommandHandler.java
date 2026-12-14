@@ -26,6 +26,7 @@ import me.psikuvit.cashClash.command.subcommands.PayloadCommand;
 import me.psikuvit.cashClash.command.subcommands.PickMapCommand;
 import me.psikuvit.cashClash.command.subcommands.PlayersNotInQueueCommand;
 import me.psikuvit.cashClash.command.subcommands.RemoveCommand;
+import me.psikuvit.cashClash.command.subcommands.SwapCommand;
 import me.psikuvit.cashClash.command.subcommands.PickMythicCommand;
 import me.psikuvit.cashClash.command.subcommands.PracticeCommand;
 import me.psikuvit.cashClash.command.subcommands.RankCommand;
@@ -123,6 +124,7 @@ public class CommandHandler extends Command {
         registerSubcommand(new CoinsCommand());
         registerSubcommand(new PlayersNotInQueueCommand());
         registerSubcommand(new RemoveCommand());
+        registerSubcommand(new SwapCommand());
         registerSubcommand(new MythicsCommand());
         registerSubcommand(new CustomItemCommand());
         registerSubcommand(new BlockDisplayCommand());

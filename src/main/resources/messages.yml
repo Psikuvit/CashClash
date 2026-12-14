@@ -363,6 +363,7 @@ messages:
     # A president who disconnects mid-combat takes a death, and another if they aren't back in time
     president-left: "<{color}>Team {team_name}'s president left the game - that counts as a death.</{color}>"
     president-left-timeout: "<{color}>Team {team_name}'s president hasn't come back after {seconds}s - that's another death.</{color}>"
+    president-swapped: "<{color}>{player} is their team's president now.</{color}>"
     buy-phase-message: "<yellow>Best of 7 series - First to 2 assassinations wins each round! Every 2 kills the president's team gets a split 15k bonus!</yellow>"
     kill-bonus: "<green>+{amount} coins! (Kill bonus)</green>"
     strength-buff-name: "Strength"
@@ -676,6 +677,13 @@ messages:
     joined: "<green>You were put into the game on team {team}!</green> <gray>Buy your gear, then click the ready sign to go into the fight.</gray>"
     broadcast: "<yellow>{player} joined the game on team {team}.</yellow>"
     entered-combat: "<green>Into the fight!</green>"
+
+  swap:
+    usage: "<red>Usage: /cc swap <player> [player]</red> <gray>(two players on opposite teams trade places)</gray>"
+    not-same-game: "<red>Every player has to be in the same running game.</red>"
+    failed: "<red>Couldn't swap - the game isn't running, or a team would end up with more than 4 players.</red>"
+    success: "<green>Swapped {players} to the other team.</green>"
+    you-were-swapped: "<yellow>You were moved to team {team}!</yellow>"
 
   # ============================================
   # ADMIN COMMAND MESSAGES

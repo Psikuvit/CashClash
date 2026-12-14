@@ -339,6 +339,48 @@ public class ProtectThePresidentGamemode extends Gamemode {
         }, seconds * 20L));
     }
 
+    /**
+     * A president swapped to the other team hands the job to a random teammate, who keeps the
+     * president's deaths and buffs this round.
+     */
+    @Override
+    public void onPlayerSwapTeam(Player player) {
+        UUID uuid = player.getUniqueId();
+        int team = findPresidentTeam(uuid);
+        if (team == 0) return;
+
+        TeamColor color = TeamColor.fromTeamNumber(team);
+        cancelTask(glowingTasks.remove(color));
+        cancelTask(presidentLeftTimers.remove(uuid));
+        clearPresidentEffects(player);
+        PresidentialEffectsUtils.removeGlowEffect(player);
+
+        Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
+        Set<UUID> others = new HashSet<>(teamObj.getPlayers());
+        others.remove(uuid);
+        others.removeIf(id -> Bukkit.getPlayer(id) == null);
+        UUID chosen = randomPlayer(others);
+        if (chosen == null) {
+            Messages.debug("[PTP] Swapped president " + player.getName() + " had no teammate to take over");
+            return;
+        }
+
+        presidents.computeIfPresent(color, (k, old)
+                -> new President(chosen, team, old.deaths(), old.selectedBuff()));
+        List<PresidentialBuff> buffs = selectedBuffs.remove(uuid);
+        if (buffs != null) selectedBuffs.put(chosen, buffs);
+        lastPresidents.put(color, chosen);
+
+        Player newPresident = Bukkit.getPlayer(chosen);
+        Messages.debug("[PTP] " + player.getName() + " swapped teams - " + newPresident.getName() + " is Team " + team + "'s president now");
+        Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
+                "color", team == 1 ? "red" : "blue", "player", newPresident.getName());
+        if (session.getState() == GameState.COMBAT && !selectionPhaseActive) {
+            refreshPresidentEffects(presidents.get(color), true);
+            schedulePresidentGlow(team, newPresident);
+        }
+    }
+
     private void broadcastPresidentLeft(String messageKey, int presidentTeam) {
         String teamName = presidentTeam == 1 ? "Red" : "Blue";
         Messages.broadcast(session.getPlayers(), messageKey,

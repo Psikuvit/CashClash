@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -1128,6 +1129,57 @@ public class GameSession {
 
         scoreboardManager.setScoreboard(player);
         tabListManager.setPlayerToSession(player, this);
+        return true;
+    }
+
+    /**
+     * {@code /cc swap}: moves a player to the other team with all their gear, to that team's
+     * shopping area in the buy phase or its spawn in combat. The gamemode lets go of them first
+     * (a carried flag drops, a president hands over).
+     *
+     * Players on opposite teams trade places; players on the same team both move.
+     *
+     * @return false (and nobody moves) if one isn't on a team here or a team would go over 4
+     */
+    public boolean swapTeams(List<Player> swapped) {
+        Map<Player, Team> targets = new LinkedHashMap<>();
+        for (Player player : swapped) {
+            Team from = getPlayerTeam(player.getUniqueId());
+            if (from == null) return false;
+            targets.put(player, getOpposingTeam(from));
+        }
+        for (Team team : List.of(teamRed, teamBlue)) {
+            long in = targets.values().stream().filter(t -> t == team).count();
+            long out = targets.values().stream().filter(t -> t != team).count();
+            if (team.getSize() - out + in > 4) return false;
+        }
+
+        targets.forEach((player, to) -> {
+            if (gamemode != null) gamemode.onPlayerSwapTeam(player);
+            getOpposingTeam(to).removePlayer(player.getUniqueId());
+        });
+        targets.forEach((player, to) -> {
+            to.addPlayer(player.getUniqueId());
+            Messages.debug(player, "GAME", player.getName() + " swapped to Team " + to.getTeamNumber());
+
+            if (getState() == GameState.SHOPPING && roundManager != null) {
+                roundManager.teleportToBuyPhase(player);
+            } else if (player.getGameMode() != GameMode.SPECTATOR) {
+                Location spawn = getSpawnForPlayer(player.getUniqueId());
+                if (spawn != null) player.teleport(spawn);
+            }
+            scoreboardManager.setScoreboard(player);
+            Messages.send(player, "swap.you-were-swapped", "team", to.getColoredName());
+        });
+
+        for (UUID id : getPlayers()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) tabListManager.setPlayerToSession(p, this);
+        }
+        if (getState() == GameState.COMBAT) {
+            teamOutlineManager.clearOutlines(this);
+            teamOutlineManager.showOutlines(this);
+        }
         return true;
     }
 

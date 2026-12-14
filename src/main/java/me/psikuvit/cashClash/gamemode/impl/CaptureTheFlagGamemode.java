@@ -563,6 +563,12 @@ public class CaptureTheFlagGamemode extends Gamemode {
      * as dying with it: it waits there to be picked up or returned. Reconnecting doesn't give it
      * back.
      */
+    @Override
+    public void onPlayerSwapTeam(Player player) {
+        dropFlagIfCarriedBy(1, player);
+        dropFlagIfCarriedBy(2, player);
+    }
+
     private void dropFlagIfCarriedBy(int teamNumber, Player player) {
         if (!isCarrying(teamNumber, player.getUniqueId())) return;
 
