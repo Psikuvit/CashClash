@@ -61,6 +61,7 @@ public class TemplateWorld {
     // Each team's two spawn lines, which bound its spawn zone
     private final Map<TeamColor, SpawnLine[]> spawnLines;
     private final Map<TeamColor, Location[]> noBlockAreas;
+    private final Map<Integer, Location[]> neutralNoBlockAreas = new HashMap<>();
     private final Set<BlockVector> respawningWater;
 
     // A payload map plays Payload and nothing else
@@ -70,6 +71,7 @@ public class TemplateWorld {
 
     // Each team's numbered payload spawns, each up to PAYLOAD_SPAWN_POSITIONS player spots
     public static final int PAYLOAD_SPAWNS = 4;
+    public static final int NEUTRAL_NO_BLOCK_AREAS = 4;
     public static final int PAYLOAD_SPAWN_POSITIONS = 4;
     private final Map<TeamColor, Location[][]> payloadSpawns;
 
@@ -367,6 +369,31 @@ public class TemplateWorld {
 
     public void setNoBlockCorner(TeamColor team, int corner, Location loc) {
         noBlockAreas.computeIfAbsent(team, t -> new Location[4])[corner - 1] = loc;
+    }
+
+    /**
+     * @param spawn the spawn number the neutral area belongs to, 1 to {@link #NEUTRAL_NO_BLOCK_AREAS}
+     * @param corner 1 to 4
+     */
+    public Location getNeutralNoBlockCorner(int spawn, int corner) {
+        Location[] corners = neutralNoBlockAreas.get(spawn);
+        return corners == null ? null : LocationUtils.clone(corners[corner - 1]);
+    }
+
+    public void setNeutralNoBlockCorner(int spawn, int corner, Location loc) {
+        neutralNoBlockAreas.computeIfAbsent(spawn, s -> new Location[4])[corner - 1] = loc;
+    }
+
+    /**
+     * @return the four corners of a neutral no-block area, or null until all four are set
+     */
+    public Location[] getNeutralNoBlockArea(int spawn) {
+        Location[] corners = new Location[4];
+        for (int i = 0; i < 4; i++) {
+            corners[i] = getNeutralNoBlockCorner(spawn, i + 1);
+            if (corners[i] == null) return null;
+        }
+        return corners;
     }
 
     /**

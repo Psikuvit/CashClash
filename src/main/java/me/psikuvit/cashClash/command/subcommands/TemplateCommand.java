@@ -178,8 +178,9 @@ public class TemplateCommand extends AbstractArgCommand {
 
         if (action.equals("set") && args[2].equalsIgnoreCase("spawnareanoblock")) {
             List<String> options = switch (args.length) {
-                case 5 -> List.of("1", "2", "3", "4");
-                case 6 -> List.of("red", "blue");
+                case 5, 8 -> List.of("1", "2", "3", "4");
+                case 6 -> List.of("red", "blue", "neutral");
+                case 7 -> args[5].equalsIgnoreCase("neutral") ? List.of("spawncount") : List.of();
                 default -> List.of();
             };
             for (String t : options) if (t.startsWith(last)) out.add(t);
@@ -652,6 +653,10 @@ public class TemplateCommand extends AbstractArgCommand {
                 return;
             }
             case "spawnareanoblock" -> {
+                if (args.length >= 6 && args[5].equalsIgnoreCase("neutral")) {
+                    setNeutralNoBlockCorner(player, tpl, templateId, args);
+                    return;
+                }
                 int corner = args.length < 6 || !args[3].equalsIgnoreCase("corner") ? 0 : parseIndex(args[4], 4);
                 TeamColor team = args.length < 6 ? null : parseTeam(args[5]);
                 if (corner == 0 || team == null) {
@@ -785,6 +790,31 @@ public class TemplateCommand extends AbstractArgCommand {
      *
      * @return false (after telling them why) if the arguments don't name a line end
      */
+    /**
+     * {@code set <id> spawnareanoblock corner <1-4> neutral spawncount <n>} (or "spawn count"):
+     * a corner of a no-block area tied to a spawn number rather than a team - it's cleared
+     * whoever spawns there.
+     */
+    private void setNeutralNoBlockCorner(Player player, TemplateWorld tpl, String templateId, String[] args) {
+        List<String> rest = new ArrayList<>(List.of(args).subList(6, args.length));
+        if (rest.size() >= 2 && rest.get(0).equalsIgnoreCase("spawn") && rest.get(1).equalsIgnoreCase("count")) {
+            rest.subList(0, 2).clear();
+            rest.addFirst("spawncount");
+        }
+        int corner = args[3].equalsIgnoreCase("corner") ? parseIndex(args[4], 4) : 0;
+        int spawn = rest.size() >= 2 && rest.get(0).equalsIgnoreCase("spawncount")
+                ? parseIndex(rest.get(1), TemplateWorld.NEUTRAL_NO_BLOCK_AREAS) : 0;
+        if (corner == 0 || spawn == 0) {
+            Messages.send(player, "template.set-neutral-no-block-area-usage");
+            return;
+        }
+        tpl.setNeutralNoBlockCorner(spawn, corner, LocationUtils.copyToWorld(player.getLocation().getBlock().getLocation(), tpl.getWorld()));
+        CashClashPlugin.getInstance().getArenaManager().saveTemplate(templateId);
+        Messages.send(player, tpl.getNeutralNoBlockArea(spawn) != null ? "template.set-neutral-no-block-area-complete"
+                        : "template.set-neutral-no-block-area-success",
+                "corner", String.valueOf(corner), "spawn", String.valueOf(spawn), "template_id", templateId);
+    }
+
     private boolean setSpawnLineEnd(Player player, TemplateWorld tpl, String[] args) {
         String end = args.length < 4 ? "" : args[3].toLowerCase(Locale.ROOT);
         int line = args.length < 5 ? 0 : switch (args[4]) {

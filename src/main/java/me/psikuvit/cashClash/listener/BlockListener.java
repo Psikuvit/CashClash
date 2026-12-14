@@ -1,5 +1,6 @@
 package me.psikuvit.cashClash.listener;
 
+import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
 import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
@@ -7,6 +8,7 @@ import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
+import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.manager.items.custom.BloomingRoseHandler;
@@ -510,6 +512,15 @@ public class BlockListener implements Listener {
 
         Location[] corners = session.getArenaTemplate().getNoBlockArea(TeamColor.fromTeamNumber(team.getTeamNumber()));
         if (corners != null) clearNoBlockArea(session, corners);
+
+        int inUse = session.getGamemode() instanceof PayloadGamemode payload ? payload.getCheckpoint() : 0;
+        for (int spawn = 1; spawn <= TemplateWorld.NEUTRAL_NO_BLOCK_AREAS; spawn++) {
+            if (inUse != 0 && spawn != inUse) continue;
+            Location[] neutral = session.getArenaTemplate().getNeutralNoBlockArea(spawn);
+            if (neutral == null) continue;
+            clearNoBlockArea(session, neutral);
+            Messages.debug(player, "GAME", player.getName() + " spawned - cleared neutral no-block area " + spawn);
+        }
     }
 
     private void clearNoBlockArea(GameSession session, Location[] corners) {

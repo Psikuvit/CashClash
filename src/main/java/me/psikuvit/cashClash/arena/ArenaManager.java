@@ -185,6 +185,15 @@ public class ArenaManager {
                 }
             }
 
+            for (int spawn = 1; spawn <= TemplateWorld.NEUTRAL_NO_BLOCK_AREAS; spawn++) {
+                for (int corner = 1; corner <= 4; corner++) {
+                    String cornerPath = "no-block-areas.neutral.spawn" + spawn + ".corner" + corner;
+                    if (cfg.contains(cornerPath)) {
+                        tpl.setNeutralNoBlockCorner(spawn, corner, LocationUtils.deserializeLocation(cfg.getConfigurationSection(cornerPath)));
+                    }
+                }
+            }
+
             for (TeamColor team : TeamColor.values()) {
                 String miniShopPath = "minishop.team" + team.getTeamNumber();
                 if (cfg.contains(miniShopPath)) {
@@ -301,6 +310,13 @@ public class ArenaManager {
             Location borderCorner = tpl.getBorderCorner(corner);
             if (borderCorner != null) {
                 LocationUtils.serializeLocation(cfg, "final_stand_border.corner" + corner, borderCorner);
+            }
+        }
+
+        for (int spawn = 1; spawn <= TemplateWorld.NEUTRAL_NO_BLOCK_AREAS; spawn++) {
+            for (int corner = 1; corner <= 4; corner++) {
+                Location loc = tpl.getNeutralNoBlockCorner(spawn, corner);
+                if (loc != null) LocationUtils.serializeLocation(cfg, "no-block-areas.neutral.spawn" + spawn + ".corner" + corner, loc);
             }
         }
 

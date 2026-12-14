@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.SpawnZoneUtils;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
@@ -64,19 +65,28 @@ public class SpawnLineManager implements Shutdownable {
                 for (int line = 1; line <= 2; line++) {
                     SpawnLine spawnLine = template.getSpawnLine(team, line);
                     if (!spawnLine.isComplete()) continue;
-                    drawLine(onFloor(spawnLine.start(), world), onFloor(spawnLine.end(), world), team, density);
+                    drawLine(onFloor(spawnLine.start(), world), onFloor(spawnLine.end(), world), team.getParticleColor(), density);
                 }
             }
 
             Location[] area = template.getNoBlockArea(team);
             if (area == null || areaDensity <= 0) continue;
-            List<Location> outline = SpawnZoneUtils.outline(area);
-            for (int i = 0; i < outline.size(); i++) {
-                Location from = outline.get(i);
-                Location to = outline.get((i + 1) % outline.size());
-                drawLine(new Location(world, from.getX(), from.getY() + HEIGHT_IN_BLOCK, from.getZ()),
-                        new Location(world, to.getX(), to.getY() + HEIGHT_IN_BLOCK, to.getZ()), team, areaDensity);
-            }
+            drawArea(area, world, team.getParticleColor(), areaDensity);
+        }
+        if (areaDensity <= 0) return;
+        for (int spawn = 1; spawn <= TemplateWorld.NEUTRAL_NO_BLOCK_AREAS; spawn++) {
+            Location[] area = template.getNeutralNoBlockArea(spawn);
+            if (area != null) drawArea(area, world, Color.WHITE, areaDensity);
+        }
+    }
+
+    private static void drawArea(Location[] area, World world, Color color, double density) {
+        List<Location> outline = SpawnZoneUtils.outline(area);
+        for (int i = 0; i < outline.size(); i++) {
+            Location from = outline.get(i);
+            Location to = outline.get((i + 1) % outline.size());
+            drawLine(new Location(world, from.getX(), from.getY() + HEIGHT_IN_BLOCK, from.getZ()),
+                    new Location(world, to.getX(), to.getY() + HEIGHT_IN_BLOCK, to.getZ()), color, density);
         }
     }
 
@@ -84,13 +94,13 @@ public class SpawnLineManager implements Shutdownable {
         return new Location(world, block.getBlockX() + 0.5, block.getBlockY() + HEIGHT_IN_BLOCK, block.getBlockZ() + 0.5);
     }
 
-    private static void drawLine(Location from, Location to, TeamColor team, double density) {
+    private static void drawLine(Location from, Location to, Color color, double density) {
         double distance = from.distance(to);
         int points = Math.max(1, (int) Math.ceil(distance * POINTS_PER_BLOCK * density));
         for (int i = 0; i <= points; i++) {
             double f = i / (double) points;
             Location point = from.clone().add(to.clone().subtract(from).toVector().multiply(f));
-            ParticleUtils.spawnDust(point, team.getParticleColor(), PARTICLE_SIZE, 1);
+            ParticleUtils.spawnDust(point, color, PARTICLE_SIZE, 1);
         }
     }
 
