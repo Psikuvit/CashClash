@@ -466,6 +466,22 @@ public class ItemsConfig {
     }
 
     // Warden Gloves - Rising Fury
+    public double getWardenFuryIconHeight() {
+        return config.getDouble("mythic-items.warden-gloves.rising-fury.icon.height", 1.0);
+    }
+
+    public double getWardenFuryIconScale() {
+        return Math.max(0.05, config.getDouble("mythic-items.warden-gloves.rising-fury.icon.scale", 0.5));
+    }
+
+    public double getWardenFuryIconSideOffset() {
+        return config.getDouble("mythic-items.warden-gloves.rising-fury.icon.glove-side-offset", 0.35);
+    }
+
+    public double getWardenFuryMarkSideOffset() {
+        return config.getDouble("mythic-items.warden-gloves.rising-fury.icon.mark-side-offset", 0.35);
+    }
+
     public int getWardenRisingFuryCooldown() {
         return config.getInt("mythic-items.warden-gloves.rising-fury.cooldown-seconds", 30);
     }

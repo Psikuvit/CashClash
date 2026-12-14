@@ -68,6 +68,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
     private final Map<UUID, BukkitTask> risingFuryTimeoutTasks;
 
     private final Set<UUID> shockwaveDamageActive;
+    private final RisingFuryIcons furyIcons;
 
     public WardenGlovesHandler(MythicItemManager manager) {
         super(manager);
@@ -77,6 +78,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
         this.risingFuryHitCount = new ConcurrentHashMap<>();
         this.risingFuryTimeoutTasks = new ConcurrentHashMap<>();
         this.shockwaveDamageActive = ConcurrentHashMap.newKeySet();
+        this.furyIcons = new RisingFuryIcons(cfg);
     }
 
     /**
@@ -281,6 +283,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
         SoundUtils.play(player, Sound.ENTITY_WARDEN_ROAR, 1.0f, 1.0f);
 
         resetRisingFuryTimeout(player);
+        furyIcons.start(player);
         Messages.debug(player, "WARDEN_GLOVES: Rising Fury activated");
     }
 
@@ -362,6 +365,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
         risingFuryHitCount.remove(uuid);
         BukkitTask task = risingFuryTimeoutTasks.remove(uuid);
         if (task != null && !task.isCancelled()) task.cancel();
+        furyIcons.stop(player);
         TimerDisplayUtils.stopCountdownTimer(player);
         CashClashPlayer.removeEffect(player, PotionEffectType.SPEED);
 
@@ -428,6 +432,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
             if (task != null && !task.isCancelled()) task.cancel();
         });
         risingFuryTimeoutTasks.clear();
+        furyIcons.stopAll();
 
         wardenBothHandsActive.clear();
         wardenStashedOffhand.clear();
@@ -441,6 +446,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
         risingFuryHitCount.remove(uuid);
         BukkitTask task = risingFuryTimeoutTasks.remove(uuid);
         if (task != null && !task.isCancelled()) task.cancel();
+        furyIcons.stop(player);
         TimerDisplayUtils.stopCountdownTimer(player);
 
         // Restore whatever was stashed rather than just dropping the tracking - otherwise the

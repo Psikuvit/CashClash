@@ -156,6 +156,14 @@ public class HuntersMarkHandler extends CustomItemHandler {
     }
 
     /**
+     * The "+N%" text over a marked target, or null when they aren't marked.
+     */
+    public TextDisplay getMarkText(UUID targetUuid) {
+        HunterMarkInfo info = hunterMarks.get(targetUuid);
+        return info == null || info.textDisplay().isDead() ? null : info.textDisplay();
+    }
+
+    /**
      * Whether the target is marked right now.
      */
     public boolean isMarked(UUID targetUuid) {
