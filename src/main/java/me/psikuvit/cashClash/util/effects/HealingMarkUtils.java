@@ -54,17 +54,41 @@ public class HealingMarkUtils {
     }
 
     /**
-     * The same mark drawn with {@code particle} instead of coloured dust, its ring
-     * {@code spread} blocks from the middle.
+     * The same mark drawn with {@code count} of {@code particle} at each point instead of
+     * coloured dust, its ring {@code spread} blocks from the middle.
      */
-    public static void show(Player target, Particle particle, double spread,
+    public static void show(Player target, Particle particle, double spread, int count,
                             @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
-        show(target, spread, at -> ParticleUtils.spawn(particle, at, 1, 0, 0, 0, 0),
-                at -> ParticleUtils.spawn(particle, at, 1, 0, 0, 0, 0), pulseSound, restoredMessageKey);
+        show(target, spread, at -> ParticleUtils.spawn(particle, at, count, 0, 0, 0, 0),
+                at -> ParticleUtils.spawn(particle, at, count, 0, 0, 0, 0), pulseSound, restoredMessageKey);
+    }
+
+    /**
+     * The mark as a cloud of {@code count} dust particles {@code height} blocks over the player's
+     * feet, spread {@code spreadX}/{@code spreadY}/{@code spreadZ} each way, redrawn every 2 ticks.
+     */
+    public static void showCloud(Player target, Color color, float size, int count, double height,
+                                 double spreadX, double spreadY, double spreadZ, @Nullable String restoredMessageKey) {
+        start(target, t -> ParticleUtils.spawnDust(t.getLocation().add(0, height, 0), color, size, count, spreadX, spreadY, spreadZ),
+                null, restoredMessageKey);
     }
 
     private static void show(Player target, double ringRadius, Consumer<Location> ring, Consumer<Location> wisp,
                              @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
+        start(target, t -> {
+            Location center = t.getLocation().clone().add(0, HEAD_OFFSET, 0);
+            long time = System.currentTimeMillis();
+            for (int i = 0; i < RING_POINTS; i++) {
+                double angle = (Math.PI * 2 / RING_POINTS * i) + (time % 1000) / 1000.0 * Math.PI * 2;
+                ring.accept(center.clone().add(Math.cos(angle) * ringRadius, 0, Math.sin(angle) * ringRadius));
+            }
+            double wispSpread = ringRadius / RING_RADIUS * 0.4;
+            wisp.accept(center.clone().add((Math.random() - 0.5) * wispSpread, -0.3, (Math.random() - 0.5) * wispSpread));
+        }, pulseSound, restoredMessageKey);
+    }
+
+    private static void start(Player target, Consumer<Player> frame,
+                              @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
         if (target == null || !target.isOnline()) return;
         UUID id = target.getUniqueId();
         if (ACTIVE_MARKS.containsKey(id)) return;
@@ -84,22 +108,12 @@ public class HealingMarkUtils {
                     return;
                 }
 
-                Location center = target.getLocation().clone().add(0, HEAD_OFFSET, 0);
-                long time = System.currentTimeMillis();
-                for (int i = 0; i < RING_POINTS; i++) {
-                    double angle = (Math.PI * 2 / RING_POINTS * i) + (time % 1000) / 1000.0 * Math.PI * 2;
-                    double x = Math.cos(angle) * ringRadius;
-                    double z = Math.sin(angle) * ringRadius;
-                    ring.accept(center.clone().add(x, 0, z));
-                }
+                frame.accept(target);
 
                 if (pulseSound != null && ++soundTick >= SOUND_INTERVAL_TICKS) {
                     soundTick = 0;
                     SoundUtils.playAt(target.getLocation(), pulseSound, 0.8f, 0.6f);
                 }
-
-                double wispSpread = ringRadius / RING_RADIUS * 0.4;
-                wisp.accept(center.clone().add((Math.random() - 0.5) * wispSpread, -0.3, (Math.random() - 0.5) * wispSpread));
             }
         }, 0L, 2L);
 

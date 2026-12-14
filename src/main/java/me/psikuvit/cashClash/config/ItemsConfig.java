@@ -369,6 +369,10 @@ public class ItemsConfig {
         return config.getLong("mythic-items.hud.full-count-display-ms", 1500);
     }
 
+    public int getBloodwrenchHealingMarkParticleCount() {
+        return Math.max(0, config.getInt("mythic-items.bloodwrench.heal-negation-particle-count", 40));
+    }
+
     public int getBloodwrenchBubbleOnHit() {
         return config.getInt("mythic-items.bloodwrench.bubble-on-hit", 3);
     }
@@ -1018,6 +1022,10 @@ public class ItemsConfig {
 
     public double getSoulKatanaHealingMarkSpread() {
         return Math.max(0, config.getDouble("weapons.soul-katana.healing-mark-spread", 0.35));
+    }
+
+    public int getSoulKatanaHealingMarkParticleCount() {
+        return Math.max(0, config.getInt("weapons.soul-katana.healing-mark-particle-count", 1));
     }
 
     public int getSoulKatanaHealingReductionDurationSeconds() {
