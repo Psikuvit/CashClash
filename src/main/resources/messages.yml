@@ -1122,6 +1122,7 @@ messages:
     respawn-title-colour-own: "red"
     respawn-title-colour-neutral: "yellow"
     respawn-title-colour-enemy: "green"
+    respawn-title-colour-payload: "yellow"
     round-ended-no-respawn: "<red>The round ended. You cannot respawn.</red>"
     no-respawn-final-stand: "<red>Nobody respawns during Final Stand - you're out for this round!</red>"
     respawned: "<green>You have respawned.</green>"

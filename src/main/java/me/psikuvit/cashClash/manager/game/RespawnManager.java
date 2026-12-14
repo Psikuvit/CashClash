@@ -71,8 +71,9 @@ public class RespawnManager implements Shutdownable {
      */
     public int recordDeath(Player player, GameSession session, Location deathLocation) {
         boolean payload = session.getGamemode() instanceof PayloadGamemode;
-        if (payload && !configManager.isPayloadRespawnIncreasing()) return configManager.getPayloadRespawnSeconds();
         UUID uuid = player.getUniqueId();
+        if (payload) deathZones.put(uuid, DeathZone.PAYLOAD);
+        if (payload && !configManager.isPayloadRespawnIncreasing()) return configManager.getPayloadRespawnSeconds();
         RoundPenalty earlier = roundPenalties.get(uuid);
         boolean sameRound = earlier != null && earlier.sessionId().equals(session.getSessionId())
                 && earlier.round() == session.getCurrentRound();
@@ -84,7 +85,7 @@ public class RespawnManager implements Shutdownable {
         DeathZone zone = deathZone(player, session, deathLocation);
         deathZones.put(uuid, zone);
         int added = (sameRound ? earlier.seconds() : 0) + switch (zone) {
-            case NONE -> 0;
+            case NONE, PAYLOAD -> 0;
             case OWN -> configManager.getRespawnDelayOwnZone();
             case NEUTRAL -> configManager.getRespawnDelayNeutralZone();
             case ENEMY -> configManager.getRespawnDelayEnemyZone();
@@ -100,6 +101,7 @@ public class RespawnManager implements Shutdownable {
     /** Where a death happened, for its respawn seconds and the colour of its countdown title. */
     private enum DeathZone {
         NONE("neutral"),
+        PAYLOAD("payload"),
         OWN("own"),
         NEUTRAL("neutral"),
         ENEMY("enemy");
