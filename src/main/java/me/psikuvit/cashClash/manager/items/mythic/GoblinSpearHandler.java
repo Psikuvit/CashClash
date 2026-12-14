@@ -3,7 +3,10 @@ package me.psikuvit.cashClash.manager.items.mythic;
 import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.manager.items.armor.DragonSetHandler;
+import me.psikuvit.cashClash.manager.items.armor.TectonicCapHandler;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
+import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.ChanceBag;
 import me.psikuvit.cashClash.util.CooldownManager;
@@ -209,6 +212,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 Location dragLoc = player.getLocation().add(0, 0.5, 0);
                 for (LivingEntity caught : caughtPlayers) {
                     if (AbilityTargets.isPresent(caught)) {
+                        interruptCaught(caught);
                         caught.teleport(dragLoc);
                     }
                 }
@@ -312,6 +316,18 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
         Messages.send(player, "mythic.charge-stopped-early");
         SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, 1.0f, 1.0f);
+    }
+
+    /**
+     * A player caught and dragged by a Goblin Spear charge or Carl's axe throw: their Tectonic
+     * Cap slam and Dragon Outrage don't go off, and a Phantom Slice dash stops. Run every tick
+     * they're dragged, since the slam's interrupt only lasts while something keeps moving them.
+     */
+    public void interruptCaught(LivingEntity target) {
+        CashClashPlugin plugin = CashClashPlugin.getInstance();
+        plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).interruptSlam(target);
+        plugin.getCustomArmorManager().getHandler(DragonSetHandler.class).cancelOutrage(target);
+        plugin.getWeaponItemManager().getHandler(SoulKatanaHandler.class).interruptDash(target);
     }
 
     /**

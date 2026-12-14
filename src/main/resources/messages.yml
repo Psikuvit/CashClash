@@ -1325,6 +1325,8 @@ messages:
     orb-destroyed: "<dark_yellow>The orb shatters!</dark_yellow>"
     orb-pulled: "<gold>You have been pulled!</gold>"
     soul-katana-slice: "<light_purple><bold>PHANTOM SLICE!</bold></light_purple>"
+    soul-katana-dash-stopped: "<red>Your Phantom Slice was stopped!</red>"
+    soul-katana-inventory-locked: "<red>You can't use your inventory mid Phantom Slice!</red>"
     soul-katana-healing-reduced: "<blue>Your healing has been reduced by {percent}%!</blue>"
     soul-katana-healing-restored: "<aqua>Your healing has returned to normal.</aqua>"
 

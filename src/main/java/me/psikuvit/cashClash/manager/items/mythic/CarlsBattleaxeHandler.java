@@ -113,7 +113,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
 
             @Override
             public void run() {
-                if (ticks >= duration || !attacker.isOnline() || attacker.isDead()) {
+                if (ticks >= duration || !attacker.isOnline() || attacker.isDead() || !spinningPlayers.contains(uuid)) {
                     cleanup();
                     return;
                 }
@@ -241,6 +241,16 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
     }
 
     /**
+     * Ends a running spin early (the axe moved to the off hand); the spin's own task cleans up
+     * on its next tick.
+     */
+    public void stopSpin(Player player) {
+        if (spinningPlayers.remove(player.getUniqueId())) {
+            Messages.debug(player, "CARLS_BATTLEAXE: Spin cancelled - axe moved to the off hand");
+        }
+    }
+
+    /**
      * Carl's Battleaxe Throw, Demolition (right-click). The axe leaves the player's hand and flies
      * out up to {@code distance} blocks (or until it hits a wall), catching enemies along the
      * way; it then reverses and drags any caught players back, releasing + damaging them once
@@ -337,7 +347,9 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                 // than standing on top of it
                 Location dragLoc = carrier.getLocation();
                 for (LivingEntity c : caught) {
-                    if (AbilityTargets.isPresent(c)) c.teleport(dragLoc);
+                    if (!AbilityTargets.isPresent(c)) continue;
+                    manager.getHandler(GoblinSpearHandler.class).interruptCaught(c);
+                    c.teleport(dragLoc);
                 }
 
                 ParticleUtils.spawnDust(carrier.getLocation(), Color.fromRGB(150, 150, 160), 1.0f, 4, 0.15);

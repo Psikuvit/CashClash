@@ -220,7 +220,8 @@ public class InteractListener implements Listener {
     private boolean inventoryLocked(Player player) {
         UUID uuid = player.getUniqueId();
         return customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(uuid)
-                || mythicManager.getHandler(CarlsBattleaxeHandler.class).isSpinning(uuid);
+                || mythicManager.getHandler(CarlsBattleaxeHandler.class).isSpinning(uuid)
+                || weaponItemManager.getHandler(SoulKatanaHandler.class).isDashing(uuid);
     }
 
     /**
@@ -242,8 +243,11 @@ public class InteractListener implements Listener {
         if (!(event.getPlayer() instanceof Player player) || !inventoryLocked(player)) return;
 
         event.setCancelled(true);
-        boolean overdrive = customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(player.getUniqueId());
-        Messages.send(player, overdrive ? "customitem.overdrive-inventory-locked" : "mythic.carls-battleaxe-inventory-locked");
+        UUID uuid = player.getUniqueId();
+        String key = customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(uuid) ? "customitem.overdrive-inventory-locked"
+                : weaponItemManager.getHandler(SoulKatanaHandler.class).isDashing(uuid) ? "customitem.soul-katana-inventory-locked"
+                : "mythic.carls-battleaxe-inventory-locked";
+        Messages.send(player, key);
     }
 
     /**
@@ -353,6 +357,23 @@ public class InteractListener implements Listener {
         Player player = event.getPlayer();
         if (mythicManager.getHandler(WardenGlovesHandler.class).isBothHandsActive(player.getUniqueId())) {
             event.setCancelled(true);
+        }
+    }
+
+    /**
+     * Moving the Soul Katana to the off hand mid Phantom Slice, or Carl's Battleaxe mid spin,
+     * ends the ability - the swap itself goes through.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onAbilityWeaponToOffhand(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        ItemStack toOffhand = event.getOffHandItem();
+        if (PDCDetection.getWeapon(toOffhand) == WeaponItem.SOUL_KATANA) {
+            SoulKatanaHandler soulKatana = weaponItemManager.getHandler(SoulKatanaHandler.class);
+            if (soulKatana.isDashing(player.getUniqueId())) soulKatana.interruptDash(player);
+        }
+        if (PDCDetection.getMythic(toOffhand) == MythicItem.CARLS_BATTLEAXE) {
+            mythicManager.getHandler(CarlsBattleaxeHandler.class).stopSpin(player);
         }
     }
 

@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
 import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
+import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.util.CooldownManager;
@@ -281,6 +282,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         GoblinSpearHandler goblinSpear = CashClashPlugin.getInstance().getMythicItemManager().getHandler(GoblinSpearHandler.class);
         TectonicCapHandler tectonicCap = manager.getHandler(TectonicCapHandler.class);
         DragonSetHandler dragon = manager.getHandler(DragonSetHandler.class);
+        SoulKatanaHandler soulKatana = CashClashPlugin.getInstance().getWeaponItemManager().getHandler(SoulKatanaHandler.class);
         BukkitTask pullTask = SchedulerUtils.runTaskTimer(() -> {
             if (!player.isOnline()) return;
 
@@ -290,6 +292,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
                 goblinSpear.stopChargeEarly(target);
                 tectonicCap.interruptSlam(target);
                 dragon.cancelOutrage(target);
+                soulKatana.interruptDash(target);
                 Vector direction = center.toVector().subtract(target.getLocation().toVector()).normalize();
                 target.setVelocity(direction.multiply(pullStrength));
             }

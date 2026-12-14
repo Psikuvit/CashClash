@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.manager.items.armor.DragonSetHandler;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
+import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.shop.items.CustomItem;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.items.CustomModelDataMapper;
@@ -197,6 +198,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
         boolean inGame = isGameWorld(center.getWorld());
         GoblinSpearHandler goblinSpear = CashClashPlugin.getInstance().getMythicItemManager().getHandler(GoblinSpearHandler.class);
         DragonSetHandler dragon = CashClashPlugin.getInstance().getCustomArmorManager().getHandler(DragonSetHandler.class);
+        SoulKatanaHandler soulKatana = CashClashPlugin.getInstance().getWeaponItemManager().getHandler(SoulKatanaHandler.class);
         List<LivingEntity> pulled = new ArrayList<>();
         for (Entity entity : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
             if (!(entity instanceof LivingEntity target) || target.equals(owner)) continue;
@@ -209,6 +211,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
             if (target instanceof Player pulledPlayer) Messages.send(pulledPlayer, "customitem.orb-pulled");
             goblinSpear.stopChargeEarly(target);
             dragon.cancelOutrage(target);
+            soulKatana.interruptDash(target);
             pulled.add(target);
         }
 

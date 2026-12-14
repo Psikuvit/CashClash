@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
@@ -159,6 +160,10 @@ public class SoulKatanaHandler extends WeaponItemHandler {
                     soulKatanaLastLocations.remove(id);
                     return;
                 }
+                if (isStuck(player)) {
+                    interruptDash(player);
+                    return;
+                }
                 Location last = soulKatanaLastLocations.get(id);
                 Location current = player.getLocation().clone();
                 if (last != null) {
@@ -197,6 +202,29 @@ public class SoulKatanaHandler extends WeaponItemHandler {
         BukkitTask task = soulKatanaTrailTasks.remove(id);
         if (task != null) task.cancel();
         soulKatanaLastLocations.remove(id);
+    }
+
+    public boolean isDashing(UUID id) {
+        return soulKatanaDashing.containsKey(id);
+    }
+
+    /**
+     * Stops a Phantom Slice dash dead, without its strike: water, lava or a web, an Orb of
+     * Gravitation or Flamebringer pull, Carl's axe throw or a Goblin Spear charge caught them.
+     */
+    public void interruptDash(LivingEntity entity) {
+        if (!(entity instanceof Player player) || !isDashing(player.getUniqueId())) return;
+        endSoulKatanaDash(player);
+        player.setVelocity(new Vector(0, Math.min(0, player.getVelocity().getY()), 0));
+        Messages.send(player, "customitem.soul-katana-dash-stopped");
+        SoundUtils.play(player, Sound.ENTITY_PHANTOM_HURT, 1.0f, 0.8f);
+        Messages.debug(player, "WEAPON", "Soul Katana dash interrupted");
+    }
+
+    private static boolean isStuck(Player player) {
+        if (player.isInWater() || player.isInLava()) return true;
+        return player.getLocation().getBlock().getType() == Material.COBWEB
+                || player.getEyeLocation().getBlock().getType() == Material.COBWEB;
     }
 
     /**
