@@ -122,8 +122,22 @@ public class KillConfirmGamemode extends Gamemode {
             Messages.debug("[KC] Sudden death cycle started - score counters reset");
         }
 
+        cancelTask(zoneTickTask);
         zoneTickTask = SchedulerUtils.runTaskTimer(this::tickCaptureZones, 0, 5);
         scheduleNeutralTag(session.now());
+    }
+
+    /**
+     * Tags and the money tag cycle stop as the game ends - the victory sequence runs before
+     * {@link #cleanup}, and a tag could still spawn or be scored through it.
+     */
+    @Override
+    public void onGameEnd() {
+        cancelTask(zoneTickTask);
+        zoneTickTask = null;
+        clearAllZones();
+        clearNeutralTag();
+        Messages.debug("GAME", "[KC] Game ended - tags and the money tag cycle stopped");
     }
 
     @Override
@@ -420,7 +434,7 @@ public class KillConfirmGamemode extends Gamemode {
      * round is ending.
      */
     private void tickNeutralTag(long now) {
-        if (session.isRoundEnding()) return;
+        if (session.isRoundEnding() || session.getState() != GameState.COMBAT) return;
         ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
 
         if (nextNeutralWarningAt > 0 && now >= nextNeutralWarningAt) {
