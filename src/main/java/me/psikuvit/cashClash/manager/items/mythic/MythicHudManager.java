@@ -72,6 +72,7 @@ public class MythicHudManager implements Shutdownable {
         Set<UUID> online = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             online.add(player.getUniqueId());
+            for (ArmorSetHandler handler : armorManager.getHandlers()) handler.tickHud(player);
             update(gameManager.getPlayerSession(player), player);
         }
         shownLine.keySet().retainAll(online);

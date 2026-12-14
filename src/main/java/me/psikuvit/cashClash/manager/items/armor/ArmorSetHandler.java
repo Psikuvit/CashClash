@@ -115,6 +115,12 @@ public abstract class ArmorSetHandler {
     }
 
     /**
+     * Run for every online player on each HUD update, for armor with reminders of its own.
+     */
+    public void tickHud(Player player) {
+    }
+
+    /**
      * Adds a piece's cooldown to the HUD if it's on cooldown.
      */
     protected void addCooldownSegment(List<HudSegment> segments, UUID uuid, String cooldownKey, String pieceKey) {

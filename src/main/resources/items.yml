@@ -373,6 +373,17 @@ custom-armor:
     assist-kill-credit: 0.5
     # Cooldown after the lava speed boost's fire trail ends (no limit on uses per round)
     ability-cooldown-seconds: 15
+    # Reminders while an ability sits ready. Dying resets them; they start again on the respawn.
+    indicators:
+      interval-seconds: 10
+      # A charged pull replays its ready sound this loud and fades "Pull" orange and back
+      pull-sound-volume: 0.8
+      pull-fade-seconds: 1.0
+      # Furnace blood (the lava speed boost) ready: blaze ambient sound, lava buckets in the hotbar glint
+      furnace-sound-volume: 1.0
+      furnace-glint-seconds: 1.0
+      # A pull reminder this close to a furnace blood one waits until this long after it
+      overlap-offset-seconds: 2.0
 
   # Bullseye Pants
   bullseye-pants:

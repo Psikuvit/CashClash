@@ -1301,6 +1301,30 @@ public class ItemsConfig {
         return config.getInt("custom-armor.flamebringer.ability-cooldown-seconds", 15);
     }
 
+    public long getFlamebringerIndicatorIntervalMs() {
+        return Math.round(Math.max(1.0, config.getDouble("custom-armor.flamebringer.indicators.interval-seconds", 10.0)) * 1000);
+    }
+
+    public float getFlamebringerPullIndicatorVolume() {
+        return (float) Math.max(0.0, config.getDouble("custom-armor.flamebringer.indicators.pull-sound-volume", 0.8));
+    }
+
+    public long getFlamebringerPullFadeMs() {
+        return Math.round(Math.max(0.0, config.getDouble("custom-armor.flamebringer.indicators.pull-fade-seconds", 1.0)) * 1000);
+    }
+
+    public float getFlamebringerFurnaceIndicatorVolume() {
+        return (float) Math.max(0.0, config.getDouble("custom-armor.flamebringer.indicators.furnace-sound-volume", 1.0));
+    }
+
+    public long getFlamebringerFurnaceGlintTicks() {
+        return Math.round(Math.max(0.0, config.getDouble("custom-armor.flamebringer.indicators.furnace-glint-seconds", 1.0)) * 20);
+    }
+
+    public long getFlamebringerIndicatorOverlapMs() {
+        return Math.round(Math.max(0.0, config.getDouble("custom-armor.flamebringer.indicators.overlap-offset-seconds", 2.0)) * 1000);
+    }
+
     // ==================== PERMANENT ENCHANTS ====================
 
     /**

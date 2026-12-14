@@ -16,13 +16,16 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -47,6 +50,10 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
     private final Map<UUID, BukkitTask> flamebringerTrailTasks; // Player -> fire trail task
     private final Map<UUID, Long> flamebringerTrailEndTime; // Player -> time when fire trail should end
     private final Map<UUID, List<Location>> flamebringerTrailLocations; // Player -> recent positions for trail
+    private static final Color PULL_FADE_COLOR = Color.fromRGB(255, 140, 0);
+    private final Map<UUID, Long> pullIndicatorAt = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> furnaceIndicatorAt = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> pullFadeStart = new ConcurrentHashMap<>();
 
     public FlamebringerSetHandler(CustomArmorManager manager) {
         super(manager);
@@ -72,10 +79,102 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         if (!hasFlamebringerSet(player)) return List.of();
         List<HudSegment> segments = new ArrayList<>();
         addCooldownSegment(segments, player.getUniqueId(), CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, "flamebringer");
-        segments.add(new HudSegment(hudText("flamebringer-pull",
+        String pull = hudText("flamebringer-pull",
                 "kills", formatCredit(flamebringerKills.getOrDefault(player.getUniqueId(), 0.0)),
-                "max", String.valueOf(cfg.getFlamebringerKillsForPull())), false));
+                "max", String.valueOf(cfg.getFlamebringerKillsForPull()));
+        segments.add(new HudSegment(fadePull(player.getUniqueId(), pull), false));
         return segments;
+    }
+
+    /**
+     * The pull's HUD text, faded from white to orange and back over the reminder's fade time.
+     */
+    private String fadePull(UUID id, String text) {
+        Long start = pullFadeStart.get(id);
+        if (start == null) return text;
+        long duration = cfg.getFlamebringerPullFadeMs();
+        long elapsed = System.currentTimeMillis() - start;
+        if (elapsed >= duration) {
+            pullFadeStart.remove(id);
+            return text;
+        }
+        double mix = 1 - Math.abs(2.0 * elapsed / duration - 1);
+        int g = (int) Math.round(255 + (PULL_FADE_COLOR.getGreen() - 255) * mix);
+        int b = (int) Math.round(255 + (PULL_FADE_COLOR.getBlue() - 255) * mix);
+        int r = (int) Math.round(255 + (PULL_FADE_COLOR.getRed() - 255) * mix);
+        String hex = String.format("#%02x%02x%02x", r, g, b);
+        return "<color:" + hex + ">" + text + "</color>";
+    }
+
+    /**
+     * Reminders while a charged pull or furnace blood sits unused: every {@code interval-seconds}
+     * from when it became ready (or the respawn), a pull replays its ready sound a little quieter
+     * and fades its HUD text orange; furnace blood plays a blaze sound and lights up hotbar lava
+     * buckets. A pull reminder that would land on a furnace one waits {@code overlap-offset-seconds}.
+     */
+    @Override
+    public void tickHud(Player player) {
+        UUID id = player.getUniqueId();
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
+        boolean active = hasFlamebringerSet(player) && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
+                && (session == null || (session.getState() == GameState.COMBAT && !session.isPaused()));
+        long now = System.currentTimeMillis();
+        long interval = cfg.getFlamebringerIndicatorIntervalMs();
+
+        if (active && isFurnaceBloodReady(player)) {
+            long cue = furnaceIndicatorAt.computeIfAbsent(id, k -> now + interval);
+            if (now >= cue) {
+                furnaceIndicatorAt.put(id, cue + interval > now ? cue + interval : now + interval);
+                playFurnaceIndicator(player);
+            }
+        } else {
+            furnaceIndicatorAt.remove(id);
+        }
+
+        if (active && flamebringerKills.getOrDefault(id, 0.0) >= cfg.getFlamebringerKillsForPull()) {
+            long cue = pullIndicatorAt.computeIfAbsent(id, k -> now + interval);
+            Long furnace = furnaceIndicatorAt.get(id);
+            long overlap = cfg.getFlamebringerIndicatorOverlapMs();
+            if (furnace != null && Math.abs(cue - furnace) < overlap) {
+                cue = furnace + overlap;
+                pullIndicatorAt.put(id, cue);
+            }
+            if (now >= cue) {
+                pullIndicatorAt.put(id, cue + interval > now ? cue + interval : now + interval);
+                SoundUtils.play(player, Sound.ITEM_FIRECHARGE_USE, cfg.getFlamebringerPullIndicatorVolume(), 0.6f);
+                pullFadeStart.put(id, now);
+                Messages.debug(player, "ARMOR", "Flamebringer pull reminder");
+            }
+        } else {
+            pullIndicatorAt.remove(id);
+        }
+    }
+
+    private boolean isFurnaceBloodReady(Player player) {
+        UUID id = player.getUniqueId();
+        return !cooldownManager.isOnCooldown(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN)
+                && !flamebringerTrailTasks.containsKey(id) && !isSilenced(player);
+    }
+
+    private void playFurnaceIndicator(Player player) {
+        SoundUtils.play(player, Sound.ENTITY_BLAZE_AMBIENT, cfg.getFlamebringerFurnaceIndicatorVolume(), 1.0f);
+        boolean lit = false;
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack item = player.getInventory().getItem(slot);
+            if (item == null || item.getType() != Material.LAVA_BUCKET || item.getItemMeta().hasEnchantmentGlintOverride()) continue;
+            item.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
+            lit = true;
+        }
+        Messages.debug(player, "ARMOR", "Furnace blood reminder" + (lit ? " (lava bucket glint)" : ""));
+        if (!lit) return;
+        SchedulerUtils.runTaskLater(() -> {
+            for (ItemStack item : player.getInventory().getContents()) {
+                if (item == null || item.getType() != Material.LAVA_BUCKET) continue;
+                if (item.getItemMeta().getEnchantmentGlintOverride()) {
+                    item.editMeta(meta -> meta.setEnchantmentGlintOverride(null));
+                }
+            }
+        }, cfg.getFlamebringerFurnaceGlintTicks());
     }
 
     /**
@@ -320,6 +419,9 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         flamebringerTrailTasks.clear();
         flamebringerTrailEndTime.clear();
         flamebringerTrailLocations.clear();
+        pullIndicatorAt.clear();
+        furnaceIndicatorAt.clear();
+        pullFadeStart.clear();
     }
 
     @Override
