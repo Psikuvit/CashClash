@@ -19,6 +19,7 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientTeleportConfirm;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBundle;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityVelocity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerExplosion;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerPositionAndLook;
 import org.bukkit.Bukkit;
@@ -48,6 +49,9 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     private static final int SHIFT_TIMEOUT_TICKS = 40;
     // Far enough off for the packet's particle and sound to never be noticed
     private static final double EFFECT_HEIGHT = 10_000;
+    // How far the held speed drifts before its packet goes out: a tick or so of drag and gravity
+    private static final double HELD_DRIFT = 0.05;
+    private static final double HELD_FALL_DRIFT = 0.2;
     private static final RelativeFlag EVERYTHING = RelativeFlag.X.or(RelativeFlag.Y).or(RelativeFlag.Z)
             .or(RelativeFlag.YAW).or(RelativeFlag.PITCH)
             .or(RelativeFlag.DELTA_X).or(RelativeFlag.DELTA_Y).or(RelativeFlag.DELTA_Z);
@@ -63,8 +67,11 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
         }
     }
 
+    private record HeldVelocity(Vector velocity, int entityId, int tick) {}
+
     private final Map<UUID, Map<Integer, Shift>> shifts;
     private final Map<UUID, Integer> worldsLoaded;
+    private final Map<UUID, HeldVelocity> heldVelocities;
     private final AtomicInteger nextShiftId;
     private final AtomicInteger nextWorld;
     private final PacketListenerCommon packetListener;
@@ -75,6 +82,7 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     public ClientMotionManager() {
         this.shifts = new ConcurrentHashMap<>();
         this.worldsLoaded = new ConcurrentHashMap<>();
+        this.heldVelocities = new ConcurrentHashMap<>();
         this.nextShiftId = new AtomicInteger(LAST_SHIFT_ID);
         this.nextWorld = new AtomicInteger();
         this.packetListener = PacketEvents.getAPI().getEventManager().registerListener(this, PacketListenerPriority.LOWEST);
@@ -85,6 +93,7 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
         PacketEvents.getAPI().getEventManager().unregisterListener(packetListener);
         shifts.clear();
         worldsLoaded.clear();
+        heldVelocities.clear();
     }
 
     /**
@@ -137,6 +146,19 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     }
 
     /**
+     * Lets a player's client carry on with the speed it has through damage that isn't meant to move
+     * them. Any damage makes the server send the victim its own idea of their speed, and that stays
+     * near nothing for a player, so it stops a knockback still carrying them. Cancelling the
+     * velocity event only delays that, so the packet itself is dropped - this tick's, and only
+     * while nothing else has changed the speed.
+     *
+     * @param velocity the speed the server had for them before the damage
+     */
+    public void holdVelocity(Player player, Vector velocity) {
+        heldVelocities.put(player.getUniqueId(), new HeldVelocity(velocity.clone(), player.getEntityId(), Bukkit.getCurrentTick()));
+    }
+
+    /**
      * Which world the player's client has loaded, as a number that changes every time it loads one
      * (joining, switching worlds, respawning) - the client forgets every client-only entity then.
      */
@@ -167,10 +189,22 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     }
 
     /**
-     * Runs on the netty threads - no Bukkit calls here.
+     * Runs on the netty threads - no Bukkit calls here but the current tick.
      */
     @Override
     public void onPacketSend(PacketSendEvent event) {
+        if (event.getPacketType() == PacketType.Play.Server.ENTITY_VELOCITY) {
+            HeldVelocity held = event.getUser().getUUID() == null ? null : heldVelocities.get(event.getUser().getUUID());
+            if (held == null || Bukkit.getCurrentTick() - held.tick() > 1) return;
+            WrapperPlayServerEntityVelocity packet = new WrapperPlayServerEntityVelocity(event);
+            Vector3d sent = packet.getVelocity();
+            double fell = held.velocity().getY() - sent.getY();
+            if (packet.getEntityId() == held.entityId() && Math.abs(sent.getX() - held.velocity().getX()) < HELD_DRIFT
+                    && Math.abs(sent.getZ() - held.velocity().getZ()) < HELD_DRIFT && fell > -HELD_DRIFT && fell < HELD_FALL_DRIFT) {
+                event.setCancelled(true);
+            }
+            return;
+        }
         if (event.getPacketType() != PacketType.Play.Server.RESPAWN && event.getPacketType() != PacketType.Play.Server.JOIN_GAME) return;
         UUID uuid = event.getUser().getUUID();
         if (uuid != null) worldsLoaded.put(uuid, nextWorld.incrementAndGet());
@@ -195,5 +229,6 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     public void onQuit(PlayerQuitEvent event) {
         shifts.remove(event.getPlayer().getUniqueId());
         worldsLoaded.remove(event.getPlayer().getUniqueId());
+        heldVelocities.remove(event.getPlayer().getUniqueId());
     }
 }

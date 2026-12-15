@@ -3,10 +3,17 @@ package me.psikuvit.cashClash.listener;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.manager.game.GameManager;
+import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
+import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
+import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
+import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
+import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.effects.SoundUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.damage.DamageType;
+import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -16,23 +23,37 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityKnockbackByEntityEvent;
-import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.util.Vector;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Damage stacking between players in a game (config.yml {@code damage-stacking}): every
  * attacker has their own i-frames, and hits landing close together share out their damage - the
- * biggest hit of the first tick in full, every other hit in the window at a reduced rate and
- * without knockback.
+ * biggest hit of the first tick in full, every other hit in the window at a reduced rate. True
+ * damage always lands in full, and takes the first spot when nothing else has.
+ * <p>
+ * Vanilla's i-frames are switched off for players in a game while this is on: inside them the
+ * server drops a hit before any event, or only deals what it has over the last one, so ability
+ * damage, true damage and poison never got here with their real figures. This keeps them itself,
+ * one set per attacker and one for everything no player dealt.
  */
 public class DamageStackingListener implements Listener {
 
     private static final int DEBUG_EXCHANGE_GAP_TICKS = 40;
+    private static final int VANILLA_NO_DAMAGE_TICKS = 20;
+    private static final int I_FRAME_TICKS = VANILLA_NO_DAMAGE_TICKS / 2;
+    private static final Set<EntityDamageEvent.DamageCause> UNTOUCHED = EnumSet.of(EntityDamageEvent.DamageCause.VOID,
+            EntityDamageEvent.DamageCause.KILL, EntityDamageEvent.DamageCause.SUICIDE, EntityDamageEvent.DamageCause.WORLD_BORDER);
 
     private static final class Window {
         final int startTick;
@@ -40,6 +61,7 @@ public class DamageStackingListener implements Listener {
         String topName;
         double topDamage;
         int topPing;
+        boolean trueDamage;
         int hits;
 
         Window(int startTick) {
@@ -49,22 +71,50 @@ public class DamageStackingListener implements Listener {
 
     private record Swing(UUID attacker, int tick) {}
 
+    private record OwnHit(double damage, int tick) {}
+
+    /**
+     * @param attacker the player behind it, or null for poison, fire, a fall...
+     * @param source   whose i-frames it belongs to
+     * @param damage   before any modifier, what vanilla's i-frames go by
+     * @param share    how much of it is left inside the source's own i-frames
+     * @param attack   a sword swing, sweep or shot, as opposed to an ability's damage
+     * @param velocity the victim's, before it landed
+     */
+    private record Hit(Player attacker, Object source, double damage, double share, boolean attack, boolean trueDamage,
+                       boolean zoneTick, Vector velocity) {}
+
     private final GameManager gameManager;
     private final ConfigManager configManager;
+    private final MythicItemManager mythicManager;
+    private final WeaponItemManager weaponItemManager;
+    private final ClientMotionManager clientMotionManager;
     private final Map<UUID, Window> windows = new HashMap<>();
-    private final Map<UUID, Map<UUID, Integer>> lastHitTicks = new HashMap<>();
-    private final Map<UUID, UUID> lastAttacker = new HashMap<>();
+    private final Map<UUID, Map<Object, OwnHit>> ownHits = new HashMap<>();
+    private final Map<EntityDamageEvent, Hit> landing = new IdentityHashMap<>();
     private final Map<UUID, Swing> swings = new HashMap<>();
     private final Map<UUID, Integer> noKnockbackTick = new HashMap<>();
     private final Map<UUID, int[]> debugLines = new HashMap<>();
 
-    public DamageStackingListener(GameManager gameManager, ConfigManager configManager) {
+    public DamageStackingListener(GameManager gameManager, ConfigManager configManager, MythicItemManager mythicManager,
+                                  WeaponItemManager weaponItemManager, ClientMotionManager clientMotionManager) {
         this.gameManager = gameManager;
         this.configManager = configManager;
+        this.mythicManager = mythicManager;
+        this.weaponItemManager = weaponItemManager;
+        this.clientMotionManager = clientMotionManager;
+        SchedulerUtils.runTaskTimer(() -> Bukkit.getOnlinePlayers().forEach(this::switchVanillaIFrames), 1L, 1L);
     }
 
     private boolean applies(Player victim) {
         return configManager.isDamageStackingEnabled() && gameManager.getPlayerSession(victim) != null;
+    }
+
+    private void switchVanillaIFrames(Player player) {
+        boolean off = applies(player);
+        int wanted = off ? 0 : VANILLA_NO_DAMAGE_TICKS;
+        if (player.getMaximumNoDamageTicks() != wanted) player.setMaximumNoDamageTicks(wanted);
+        if (off && player.getNoDamageTicks() > 0) player.setNoDamageTicks(0);
     }
 
     private static Player attackerOf(Entity damager) {
@@ -77,43 +127,87 @@ public class DamageStackingListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSwing(PrePlayerAttackEntityEvent event) {
-        if (!(event.getAttacked() instanceof Player victim) || !event.willAttack()) return;
-        letThrough(victim, event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onProjectileHit(ProjectileHitEvent event) {
-        if (!(event.getHitEntity() instanceof Player victim) || !(event.getEntity().getShooter() instanceof Player shooter)) return;
-        letThrough(victim, shooter);
+        if (!event.willAttack()) return;
+        swings.put(event.getAttacked().getUniqueId(), new Swing(event.getPlayer().getUniqueId(), Bukkit.getCurrentTick()));
     }
 
     /**
-     * Vanilla's i-frames belong to whoever hit last. A different attacker whose own i-frames on
-     * the victim are over gets through them; the same attacker (or one still in their own) is
-     * left to vanilla.
+     * LOWEST, so a hit its attacker's own i-frames stop never sets off anything else: inside them
+     * only what a hit has over the last one counts, as in vanilla. True damage gets through, and
+     * a taunting Alchemist has none against the hits redirected to them.
      */
-    private void letThrough(Player victim, Player attacker) {
-        if (attacker.equals(victim) || !applies(victim)) return;
-        int tick = Bukkit.getCurrentTick();
-        swings.put(victim.getUniqueId(), new Swing(attacker.getUniqueId(), tick));
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onHitStart(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player victim) || UNTOUCHED.contains(event.getCause())
+                || gameManager.getPlayerSession(victim) == null) return;
+        UUID victimId = victim.getUniqueId();
+        Entity damager = event instanceof EntityDamageByEntityEvent byEntity ? byEntity.getDamager() : null;
+        Player attacker = attackerOf(damager);
+        if (victim.equals(attacker)) attacker = null;
 
-        int iFrames = victim.getMaximumNoDamageTicks() / 2;
-        if (victim.getNoDamageTicks() <= iFrames) return;
-        if (attacker.getUniqueId().equals(lastAttacker.get(victim.getUniqueId()))) return;
-        Integer own = lastHitTicks.getOrDefault(victim.getUniqueId(), Map.of()).get(attacker.getUniqueId());
-        if (own != null && tick - own < iFrames) return;
+        boolean trueDamage = attacker != null && (mythicManager.isTakingTrueDamage(victimId)
+                || weaponItemManager.getHandler(SoulKatanaHandler.class).isPhantomSliceDamage(attacker.getUniqueId()));
+        Object source = attacker != null ? attacker.getUniqueId()
+                : damager != null ? damager.getUniqueId()
+                : event.getCause() == EntityDamageEvent.DamageCause.CUSTOM ? event.getCause() : "environment";
 
-        victim.setNoDamageTicks(0);
-        Messages.debug(victim, Messages.DebugCategory.COMBAT, "Damage stacking: " + attacker.getName() + " got through another attacker's i-frames");
+        double share = 1;
+        if (configManager.isDamageStackingEnabled() && !trueDamage
+                && !mythicManager.getHandler(AlchemistWandHandler.class).isRedirecting(victimId)) {
+            OwnHit own = ownHits.getOrDefault(victimId, Map.of()).get(source);
+            if (own != null && Bukkit.getCurrentTick() - own.tick() < I_FRAME_TICKS) {
+                if (event.getDamage() <= own.damage()) {
+                    Messages.debug(victim, Messages.DebugCategory.COMBAT, "Hit by " + (attacker != null ? attacker.getName() : source)
+                            + " (" + event.getCause() + ", " + format(event.getDamage()) + ") ignored - inside their own i-frames from a "
+                            + format(own.damage()) + " hit");
+                    takeSwing(victimId, attacker);
+                    event.setCancelled(true);
+                    return;
+                }
+                share = (event.getDamage() - own.damage()) / event.getDamage();
+            }
+        }
+        boolean attack = attacker != null && (takeSwing(victimId, attacker) || damager instanceof Projectile
+                || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK);
+        landing.put(event, new Hit(attacker, source, event.getDamage(), share, attack, trueDamage,
+                mythicManager.isTakingTrueDamageTick(victimId), victim.getVelocity()));
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHitLanded(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player victim)) return;
-        Player attacker = attackerOf(event.getDamager());
-        if (attacker == null || attacker.equals(victim)) return;
-        lastAttacker.put(victim.getUniqueId(), attacker.getUniqueId());
-        lastHitTicks.computeIfAbsent(victim.getUniqueId(), k -> new HashMap<>()).put(attacker.getUniqueId(), Bukkit.getCurrentTick());
+    /**
+     * Whether a hit is the one an attacker's swing just made. A swing makes one, so an ability
+     * going off in the same tick isn't mistaken for it.
+     */
+    private boolean takeSwing(UUID victimId, Player attacker) {
+        Swing swing = swings.get(victimId);
+        if (swing == null || attacker == null || swing.tick() != Bukkit.getCurrentTick()
+                || !swing.attacker().equals(attacker.getUniqueId())) return false;
+        swings.remove(victimId);
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onHitLanded(EntityDamageEvent event) {
+        Hit hit = landing.remove(event);
+        if (hit == null || !(event.getEntity() instanceof Player victim)) return;
+        Messages.debug(victim, Messages.DebugCategory.COMBAT, (hit.attacker() != null ? "Hit by " + hit.attacker().getName() : "Damaged")
+                + " (" + event.getCause() + (hit.trueDamage() ? ", true damage" : "") + "): started at " + format(hit.damage())
+                + (event.isCancelled() ? ", cancelled" : ", dealt " + format(dealt(event)) + " at " + format(victim.getHealth()) + " health"));
+        if (event.isCancelled()) return;
+        UUID victimId = victim.getUniqueId();
+
+        if (!hit.zoneTick()) {
+            int tick = Bukkit.getCurrentTick();
+            Map<Object, OwnHit> own = ownHits.computeIfAbsent(victimId, k -> new HashMap<>());
+            own.values().removeIf(old -> tick - old.tick() >= I_FRAME_TICKS);
+            // Vanilla doesn't start the i-frames over for a hit that came through them
+            own.merge(hit.source(), new OwnHit(hit.damage(), tick),
+                    (old, now) -> new OwnHit(Math.max(old.damage(), now.damage()), old.tick()));
+        }
+
+        if (hit.attacker() != null && !hit.attack() && !hit.zoneTick() && dealt(event) > 0
+                && event.getCause() != EntityDamageEvent.DamageCause.THORNS) {
+            SoundUtils.playAt(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.0f);
+        }
     }
 
     // ==================== STACKING ====================
@@ -124,56 +218,86 @@ public class DamageStackingListener implements Listener {
      * lethal checks (the totems) see the stacked damage.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onStackedHit(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player victim) || !applies(victim)) return;
-        Player attacker = attackerOf(event.getDamager());
-        if (attacker == null || attacker.equals(victim)) return;
+    public void onStackedHit(EntityDamageEvent event) {
+        Hit hit = landing.get(event);
+        if (hit == null || !(event.getEntity() instanceof Player victim) || !configManager.isDamageStackingEnabled()) return;
         UUID victimId = victim.getUniqueId();
+        Player attacker = hit.attacker();
         noKnockbackTick.remove(victimId);
+        if (attacker == null) clientMotionManager.holdVelocity(victim, hit.velocity());
 
-        double before = event.getFinalDamage();
-        if (event.getDamageSource().getDamageType() == DamageType.INDIRECT_MAGIC) {
-            debug(victim, attacker, "damage-stacking.debug-true-damage", "attacker", attacker.getName(), "damage", format(before));
-            return;
-        }
+        if (hit.share() < 1) scaleDealt(event, hit.share());
+        double before = dealt(event);
         if (event.getCause() == EntityDamageEvent.DamageCause.THORNS || before <= 0) return;
 
         int tick = Bukkit.getCurrentTick();
         Window window = windows.get(victimId);
-        if (window == null || tick - window.startTick >= configManager.getDamageStackingWindowTicks()) {
-            window = new Window(tick);
-            windows.put(victimId, window);
-        }
-        window.hits++;
-
+        boolean open = window != null && tick - window.startTick < configManager.getDamageStackingWindowTicks();
         double firstPercent = configManager.getDamageStackingFirstHitPercent();
         double stackedPercent = configManager.getDamageStackingStackedHitPercent();
 
-        if (window.topAttacker == null) {
-            takeTop(window, attacker, before);
-            scaleFinalDamage(event, firstPercent / 100.0);
-            debug(victim, attacker, "damage-stacking.debug-first", "attacker", attacker.getName(),
-                    "percent", format(firstPercent), "damage", format(event.getFinalDamage()));
+        if (attacker == null) {
+            String cause = event.getCause().name().toLowerCase().replace('_', ' ');
+            if (!open) {
+                debug(victim, null, "damage-stacking.debug-ignored", "victim", victim.getName(), "cause", cause);
+                return;
+            }
+            scaleDealt(event, stackedPercent / 100.0);
+            debug(victim, null, "damage-stacking.debug-over-time", "victim", victim.getName(), "cause", cause,
+                    "percent", format(stackedPercent), "before", format(before), "after", format(dealt(event)));
             return;
         }
 
-        if (tick == window.startTick && beatsTop(window, attacker, before)) {
+        if (hit.trueDamage()) {
+            if (!open && !hit.zoneTick()) {
+                window = openWindow(victimId, tick);
+                takeTop(window, attacker, before);
+                window.trueDamage = true;
+                window.hits++;
+            }
+            debug(victim, attacker, "damage-stacking.debug-true-hit", "attacker", attacker.getName(), "damage", format(before));
+            return;
+        }
+        if (!open) window = openWindow(victimId, tick);
+        window.hits++;
+
+        if (window.topAttacker == null) {
+            takeTop(window, attacker, before);
+            scaleDealt(event, firstPercent / 100.0);
+            debugFirst(victim, attacker, firstPercent, event);
+            return;
+        }
+
+        if (hit.share() < 1 && !window.trueDamage && attacker.getUniqueId().equals(window.topAttacker)) {
+            if (hit.attack()) keepKnockback(victim, hit);
+            if (tick == window.startTick) window.topDamage += before;
+            scaleDealt(event, firstPercent / 100.0);
+            debugFirst(victim, attacker, firstPercent, event);
+            return;
+        }
+
+        if (tick == window.startTick && !window.trueDamage && beatsTop(window, attacker, before)) {
             double refund = window.topDamage * (firstPercent - stackedPercent) / 100.0;
             if (refund > 0) CashClashPlayer.setHealth(victim, victim.getHealth() + refund);
             debug(victim, attacker, "damage-stacking.debug-took-over", "attacker", attacker.getName(),
                     "previous", window.topName, "percent", format(stackedPercent), "refund", format(refund));
             takeTop(window, attacker, before);
-            scaleFinalDamage(event, firstPercent / 100.0);
-            debug(victim, attacker, "damage-stacking.debug-first", "attacker", attacker.getName(),
-                    "percent", format(firstPercent), "damage", format(event.getFinalDamage()));
+            scaleDealt(event, firstPercent / 100.0);
+            debugFirst(victim, attacker, firstPercent, event);
             return;
         }
 
-        scaleFinalDamage(event, stackedPercent / 100.0);
-        if (isRealAttack(event, victimId, attacker, tick)) noKnockbackTick.put(victimId, tick);
+        scaleDealt(event, stackedPercent / 100.0);
+        if (hit.attack()) keepKnockback(victim, hit);
         debug(victim, attacker, "damage-stacking.debug-stacked", "attacker", attacker.getName(),
                 "place", ordinal(window.hits), "percent", format(stackedPercent),
-                "before", format(before), "after", format(event.getFinalDamage()));
+                "before", format(before), "after", format(dealt(event)));
+    }
+
+    private Window openWindow(UUID victimId, int tick) {
+        Window window = new Window(tick);
+        windows.put(victimId, window);
+        return window;
     }
 
     private static void takeTop(Window window, Player attacker, double damage) {
@@ -195,52 +319,47 @@ public class DamageStackingListener implements Listener {
     }
 
     /**
-     * A sword swing, sweep or shot - not an ability's damage, which keeps its knockback.
+     * What a hit takes off a player, golden hearts included.
      */
-    private boolean isRealAttack(EntityDamageByEntityEvent event, UUID victimId, Player attacker, int tick) {
-        if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) return true;
-        Swing swing = swings.get(victimId);
-        return swing != null && swing.tick() == tick && swing.attacker().equals(attacker.getUniqueId());
+    private static double dealt(EntityDamageEvent event) {
+        return event.getFinalDamage() - (event.isApplicable(EntityDamageEvent.DamageModifier.ABSORPTION)
+                ? event.getDamage(EntityDamageEvent.DamageModifier.ABSORPTION) : 0);
     }
 
     /**
-     * Scales the hit's final damage, armor and all, by {@code factor}. Armor doesn't reduce in
+     * Scales what a hit deals, after armor and all, by {@code factor}. Armor doesn't reduce in
      * proportion to the damage, so the raw damage is nudged until the final figure lands.
      */
-    private static void scaleFinalDamage(EntityDamageByEntityEvent event, double factor) {
+    private static void scaleDealt(EntityDamageEvent event, double factor) {
         if (Math.abs(factor - 1.0) < 1e-6) return;
-        double target = event.getFinalDamage() * factor;
-        for (int i = 0; i < 4 && event.getFinalDamage() > 0; i++) {
-            double ratio = target / event.getFinalDamage();
-            if (Math.abs(ratio - 1.0) < 1e-3) return;
-            event.setDamage(event.getDamage() * ratio);
+        double target = dealt(event) * factor;
+        for (int i = 0; i < 20 && dealt(event) > 0 && Math.abs(dealt(event) - target) > 1e-4; i++) {
+            event.setDamage(event.getDamage() * target / dealt(event));
         }
+    }
+
+    // ==================== KNOCKBACK ====================
+
+    /**
+     * The victim keeps whatever speed they have: a hit's own knockback (there can be two, the hit's
+     * and a sprint's) is refused and the server's idea of their speed isn't sent.
+     */
+    private void keepKnockback(Player victim, Hit hit) {
+        noKnockbackTick.put(victim.getUniqueId(), Bukkit.getCurrentTick());
+        clientMotionManager.holdVelocity(victim, hit.velocity());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onStackedKnockback(EntityKnockbackByEntityEvent event) {
-        Integer tick = noKnockbackTick.remove(event.getEntity().getUniqueId());
+        Integer tick = noKnockbackTick.get(event.getEntity().getUniqueId());
         if (tick != null && tick == Bukkit.getCurrentTick()) event.setCancelled(true);
-    }
-
-    /**
-     * Damage over time and everything else no player dealt directly is left alone - only
-     * reported in the debug chat.
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onIgnoredDamage(EntityDamageEvent event) {
-        if (event instanceof EntityDamageByEntityEvent || !(event.getEntity() instanceof Player victim)) return;
-        if (!configManager.isDamageStackingDebugChat() || !applies(victim)) return;
-        debug(victim, null, "damage-stacking.debug-ignored", "victim", victim.getName(),
-                "cause", event.getCause().name().toLowerCase().replace('_', ' '));
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         windows.remove(id);
-        lastHitTicks.remove(id);
-        lastAttacker.remove(id);
+        ownHits.remove(id);
         swings.remove(id);
         noKnockbackTick.remove(id);
         debugLines.remove(id);
@@ -248,7 +367,14 @@ public class DamageStackingListener implements Listener {
 
     // ==================== DEBUG CHAT ====================
 
+    private void debugFirst(Player victim, Player attacker, double percent, EntityDamageEvent event) {
+        debug(victim, attacker, "damage-stacking.debug-first", "attacker", attacker.getName(),
+                "percent", format(percent), "damage", format(dealt(event)));
+    }
+
     private void debug(Player victim, Player attacker, String key, String... placeholders) {
+        Messages.debug(victim, Messages.DebugCategory.COMBAT, "Stacking: " + key.substring(key.indexOf("debug-") + 6)
+                + " - " + String.join(" ", placeholders));
         if (!configManager.isDamageStackingDebugChat()) return;
         int tick = Bukkit.getCurrentTick();
         int[] line = debugLines.computeIfAbsent(victim.getUniqueId(), k -> new int[]{0, tick});
@@ -265,7 +391,7 @@ public class DamageStackingListener implements Listener {
     }
 
     private static String format(double value) {
-        return value == Math.floor(value) ? String.valueOf((long) value) : String.format("%.2f", value);
+        return BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     private static String ordinal(int place) {

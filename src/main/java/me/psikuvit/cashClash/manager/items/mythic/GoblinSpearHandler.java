@@ -257,11 +257,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
             int poisonLevel = cfg.getGoblinChargePoisonLevel();
 
             player.setNoDamageTicks(0);
-            player.setMaximumNoDamageTicks(0);
             player.damage(damage);
-            SchedulerUtils.runTaskLater(() -> {
-                if (player.isOnline()) player.setMaximumNoDamageTicks(20);
-            }, 1L);
+            player.setNoDamageTicks(0);
 
             Location impact = player.getLocation().add(0, 1, 0);
             ParticleUtils.radialLineBurst(impact, chargeDirection, Color.fromRGB(0, 200, 0), 2.5, 6);
@@ -274,14 +271,9 @@ public class GoblinSpearHandler extends MythicItemHandler {
                     if (!AbilityTargets.isPresent(caught)) continue;
 
                     caught.setNoDamageTicks(0);
-                    caught.setMaximumNoDamageTicks(0); // Ensure they can be damaged immediately
                     caught.damage(enemyDamage, player);
+                    caught.setNoDamageTicks(0);
                     AbilityTargets.applyEffect(caught, PotionEffectType.POISON, poisonDuration, poisonLevel, false, true);
-
-                    // Reset to default after damage is applied (vanilla is 20)
-                    SchedulerUtils.runTaskLater(() -> {
-                        if (AbilityTargets.isPresent(caught)) caught.setMaximumNoDamageTicks(20);
-                    }, 1L);
 
                     // Visual effects
                     ParticleUtils.damageIndicator(caught.getLocation().add(0, 1, 0), 20, 0.5);

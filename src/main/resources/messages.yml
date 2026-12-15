@@ -1409,7 +1409,8 @@ messages:
     # Debug chat (damage-stacking.debug-chat in config.yml). {n} counts the lines of one
     # exchange; {damage}, {before} and {after} are final damage after armor
     debug-ignored: "<gray>{n}. {victim} (victim) took {cause} damage! (ignored)</gray>"
-    debug-true-damage: "<gray>{n}. {attacker} (attacker) hit with true damage (100%, {damage}, ignored)</gray>"
+    debug-over-time: "<gray>{n}. {victim} (victim) took {cause} damage! ({percent}%, {before} -> {after})</gray>"
+    debug-true-hit: "<gray>{n}. {attacker} (attacker) hit with true damage! (100%, {damage})</gray>"
     debug-first: "<gray>{n}. {attacker} (attacker) hit 1st! ({percent}%, {damage})</gray>"
     debug-stacked: "<gray>{n}. {attacker} (attacker) hit {place}! ({percent}%, {before} -> {after})</gray>"
     debug-took-over: "<gray>{n}. {attacker} (attacker) hit harder this tick - {previous} drops to {percent}% (+{refund} health back)</gray>"

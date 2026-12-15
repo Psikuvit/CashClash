@@ -668,12 +668,7 @@ public class DamageListener implements Listener {
              event.getCause() == EntityDamageEvent.DamageCause.LAVA) &&
             armorManager.getHandler(FlamebringerSetHandler.class).hasFlamebringerNoFireKb(player)) {
 
-            // Schedule to reset velocity after knockback is applied
-            SchedulerUtils.runTask(() -> {
-                if (player.isOnline()) {
-                    player.setVelocity(player.getVelocity().multiply(0));
-                }
-            });
+            CashClashPlugin.getInstance().getClientMotionManager().holdVelocity(player, player.getVelocity());
         }
     }
 

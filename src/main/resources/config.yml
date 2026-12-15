@@ -1111,8 +1111,9 @@ admin-tools:
 # hit, the biggest hit that tick (after every modifier and armor; a tie goes to the lower ping,
 # then at random) deals first-hit-percent; every other hit that tick and in the rest of the
 # window deals stacked-hit-percent and no knockback (abilities keep theirs). The window isn't
-# extended by later hits. Poison, fire and other damage over time, true damage and hits an
-# invincibility already blocked are left alone.
+# extended by later hits. True damage (a Soul Katana dash, an Electric Eel...) always deals 100%,
+# and opens a window of its own, so normal hits after it are reduced. Poison, fire and anything
+# else no player dealt never open a window, but deal stacked-hit-percent inside one.
 damage-stacking:
   enabled: true
   first-hit-percent: 100

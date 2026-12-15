@@ -380,13 +380,10 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                     for (LivingEntity c : caught) {
                         if (!AbilityTargets.isPresent(c)) continue;
                         c.setNoDamageTicks(0);
-                        c.setMaximumNoDamageTicks(0);
                         Vector preDamageVelocity = c.getVelocity();
                         c.damage(damage, player);
+                        c.setNoDamageTicks(0);
                         c.setVelocity(preDamageVelocity);
-                        SchedulerUtils.runTaskLater(() -> {
-                            if (AbilityTargets.isPresent(c)) c.setMaximumNoDamageTicks(20);
-                        }, 1L);
                         ParticleUtils.damageIndicator(c.getLocation().add(0, 1, 0), 20, 0.5);
                         AbilityTargets.playSound(c, Sound.ENTITY_PLAYER_HURT, 1.0f, 0.8f);
                     }

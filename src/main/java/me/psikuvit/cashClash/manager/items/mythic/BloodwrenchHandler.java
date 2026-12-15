@@ -167,7 +167,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
                 for (LivingEntity target : AbilityTargets.enemiesNear(shooter, hitLocation, sphereRadius, sphereRadius, sphereRadius)) {
                     if (target instanceof Player victim) applyHealNegation(victim, healNegationDuration);
                     if (damageTick && damagePerSecond > 0) {
-                        manager.dealTrueDamage(target, damagePerSecond, shooter);
+                        manager.dealTrueDamageTick(target, damagePerSecond, shooter);
                     }
                 }
             }
@@ -220,7 +220,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
                 for (LivingEntity target : AbilityTargets.enemiesNear(shooter, hitLocation, radius, radius + 2, radius)) {
                     AbilityTargets.applyEffect(target, PotionEffectType.LEVITATION, 30, cfg.getBloodwrenchVortexLevitationLevel() - 1);
                     Vector preDamageVelocity = target.getVelocity();
-                    manager.dealTrueDamage(target, damagePerTick, shooter);
+                    manager.dealTrueDamageTick(target, damagePerTick, shooter);
                     target.setVelocity(preDamageVelocity);
                     totalDamageDealt += damagePerTick;
                     Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Vortex affecting " + target.getName() + " for " + damagePerTick + " damage");

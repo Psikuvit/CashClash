@@ -66,6 +66,7 @@ public class MythicItemManager {
 
     // Entities a dealTrueDamage hit is landing on right now
     private final Set<UUID> trueDamageTargets;
+    private boolean trueDamageTick;
 
     // Handler registry - one handler per mythic item
     private final Map<MythicItem, MythicItemHandler> handlers;
@@ -182,8 +183,25 @@ public class MythicItemManager {
         }
     }
 
+    /**
+     * {@link #dealTrueDamage} for a zone that keeps ticking: like poison, it never starts a damage
+     * stacking window of its own (see {@link #isTakingTrueDamageTick}).
+     */
+    void dealTrueDamageTick(LivingEntity target, double amount, Player source) {
+        trueDamageTick = true;
+        try {
+            dealTrueDamage(target, amount, source);
+        } finally {
+            trueDamageTick = false;
+        }
+    }
+
     public boolean isTakingTrueDamage(UUID uuid) {
         return trueDamageTargets.contains(uuid);
+    }
+
+    public boolean isTakingTrueDamageTick(UUID uuid) {
+        return trueDamageTick && isTakingTrueDamage(uuid);
     }
 
     /**

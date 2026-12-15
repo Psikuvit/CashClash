@@ -363,7 +363,7 @@ public final class CashClashPlugin extends JavaPlugin {
         Listener[] listeners = {
                 new GuiListener(),
                 new BlockListener(configManager, gameManager, itemsConfig, practiceRangeManager, customItemManager),
-                new DamageStackingListener(gameManager, configManager),
+                new DamageStackingListener(gameManager, configManager, mythicItemManager, weaponItemManager, clientMotionManager),
                 new DamageListener(gameManager, customArmorManager, customItemManager, mythicItemManager, weaponItemManager, cooldownManager, itemsConfig, configManager),
                 new InteractListener(gameManager, customItemManager, mythicItemManager, customArmorManager, weaponItemManager),
                 new MoveListener(gameManager, customItemManager, customArmorManager, weaponItemManager),
