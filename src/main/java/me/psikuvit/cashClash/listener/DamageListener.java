@@ -187,7 +187,10 @@ public class DamageListener implements Listener {
             handleArmorDefenseEffects(event, player);
             trackDamageForBonuses(event, player);
 
-            if (mythicManager.getHandler(AlchemistWandHandler.class).handleAlchemistBlinkProtection(player)) {
+            boolean byAlly = event instanceof EntityDamageByEntityEvent byEntity && resolveAttacker(byEntity) instanceof Player attacker
+                    && AbilityTargets.isAlly(attacker, player);
+            if (!byAlly && mythicManager.getHandler(AlchemistWandHandler.class).handleAlchemistBlinkProtection(player)) {
+                playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
             }
 
@@ -311,7 +314,7 @@ public class DamageListener implements Listener {
                 return false;
             }
 
-            if (handleInvincibleVictim(event, attacker, victim)) {
+            if (isInvincible(attacker, victim)) {
                 return true;
             }
         }
@@ -675,39 +678,18 @@ public class DamageListener implements Listener {
     // ==================== PROTECTION HANDLERS ====================
 
     /**
-     * Stops a hit on a victim who is currently untouchable (Totem of Haunting, Overdrive Potion,
-     * Dragon Rush) and gives the attacker an audible "that did nothing" cue. The main
-     * {@link #onEntityDamage} handler already stops these, but it has no attacker to play a
-     * sound to, so the swing otherwise reads as a silent whiff. The Totem of Haunting's hit is
-     * zeroed rather than cancelled, so it still knocks the victim back.
-     *
-     * @return true if the hit was stopped
+     * Whether an enemy's hit is on a victim who is currently untouchable (Totem of Haunting,
+     * Overdrive Potion, Dragon Rush), so none of its effects go off. {@link #onEntityDamage}
+     * stops the hit itself and plays the cue: both handlers see every hit, in no set order, so
+     * doing either here as well plays it twice or not at all.
      */
-    private boolean handleInvincibleVictim(EntityDamageByEntityEvent event, Player attacker, Player victim) {
+    private boolean isInvincible(Player attacker, Player victim) {
         // A zeroed hit still knocks back, so teammates are left to the team damage check
         if (AbilityTargets.isAlly(attacker, victim)) return false;
         UUID victimId = victim.getUniqueId();
-
-        // Blink Swap is hit-based, so it only gets the cue here - cancelling would rob
-        // handleAlchemistBlinkProtection of the hit it needs to spend off the window.
-        if (mythicManager.getHandler(AlchemistWandHandler.class).isBlinkProtected(victimId)) {
-            playInvincibleHitFeedback(attacker, victim);
-            return false;
-        }
-
-        boolean totem = customItemManager.getHandler(TotemOfHauntingHandler.class).isTotemInvincible(victimId);
-        boolean dragonRush = armorManager.getHandler(DragonSetHandler.class).isDragonRushInvincible(victimId);
-        if (!totem && !dragonRush && !customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(victimId)) {
-            return false;
-        }
-
-        if (totem || dragonRush) {
-            event.setDamage(0);
-        } else {
-            event.setCancelled(true);
-        }
-        playInvincibleHitFeedback(attacker, victim);
-        return true;
+        return customItemManager.getHandler(TotemOfHauntingHandler.class).isTotemInvincible(victimId)
+                || armorManager.getHandler(DragonSetHandler.class).isDragonRushInvincible(victimId)
+                || customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(victimId);
     }
 
     /**
@@ -720,14 +702,8 @@ public class DamageListener implements Listener {
     }
 
     /**
-     * Same cue as {@link #playInvincibleHitFeedback}, called from {@link #onEntityDamage}'s own
-     * Totem/Overdrive/Dragon-Rush cancellation. {@code EntityDamageByEntityEvent} doesn't declare
-     * its own handler list (it shares {@code EntityDamageEvent}'s), so this HIGH-priority handler
-     * and {@link #onEntityDamageByEntity}'s {@link #handleInvincibleVictim} - which cancels and
-     * cues the same three states - race at the same priority with no defined order. Playing the
-     * cue here too, rather than relying on whichever one happens to run first, means the cue is
-     * never silently dropped regardless of which one wins; the other bails out immediately on its
-     * own {@code event.isCancelled()} check, so this never double-plays.
+     * Same cue as {@link #playInvincibleHitFeedback}, for a hit {@link #onEntityDamage} stops -
+     * nothing to play for damage no player dealt.
      */
     private void playInvincibleHitFeedbackIfEntity(EntityDamageEvent event) {
         if (event instanceof EntityDamageByEntityEvent byEntity) {
