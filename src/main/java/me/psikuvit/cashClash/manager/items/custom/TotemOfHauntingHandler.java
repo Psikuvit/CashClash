@@ -56,6 +56,8 @@ public class TotemOfHauntingHandler extends CustomItemHandler {
 
         totemInvincible.add(uuid);
         int invincibilitySeconds = cfg.getTotemInvincibilitySeconds();
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Totem of Haunting saved them - back at " + cfg.getTotemRevivalHealth()
+                + " health, invincible for " + invincibilitySeconds + "s");
         SchedulerUtils.runTaskLater(() -> totemInvincible.remove(uuid), invincibilitySeconds * 20L);
 
         Messages.send(player, "customitem.totem-haunting-triggered");

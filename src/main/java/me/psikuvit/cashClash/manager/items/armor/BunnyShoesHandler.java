@@ -114,6 +114,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
         }
 
         int duration = cfg.getBunnyShoesDuration();
+        Messages.debug(p, Messages.DebugCategory.ARMOR, "Bunny Shoes used - " + duration + "s of Speed");
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, duration * 20, 1);
         bindShoesUntilCooldownEnds(p, duration);
         speedActive.put(id, SchedulerUtils.runTaskLater(() -> startCooldownAfterSpeed(p), duration * 20L));

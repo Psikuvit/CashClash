@@ -319,6 +319,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
 
         double after = Math.min(needed, before + credit);
         flamebringerKills.put(id, after);
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Flamebringer pull charge " + before + " -> " + after + " of " + needed);
         if (after >= needed) {
             Messages.send(player, "armor.flamebringer-pull-ready");
             SoundUtils.play(player, Sound.ITEM_FIRECHARGE_USE, 1.0f, 0.6f);
@@ -366,6 +367,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
      * duration.
      */
     private void startGravitationalPull(Player player) {
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Flamebringer pull used");
         Messages.send(player, "armor.flamebringer-pull-activated");
         SoundUtils.play(player, Sound.ENTITY_BLAZE_SHOOT, 1.0f, 0.8f);
 

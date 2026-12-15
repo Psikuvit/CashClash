@@ -57,6 +57,7 @@ public class RewardManager {
         if (ccp == null) return 0;
 
         long finalAmount = applyMultiplier(type, amount);
+        Messages.debug(ccp.getPlayer(), Messages.DebugCategory.ECONOMY, "Reward " + type + ": " + finalAmount);
         ccp.addCoins(finalAmount);
 
         if (type.getMessageKey() == null) return finalAmount;

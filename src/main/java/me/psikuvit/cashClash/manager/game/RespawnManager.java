@@ -137,6 +137,7 @@ public class RespawnManager implements Shutdownable {
         UUID uuid = player.getUniqueId();
         cancel(uuid);
         deadlines.put(uuid, session.now() + seconds * 1000L);
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Respawn timer started: " + seconds + "s");
 
         Messages.send(player, "listener.respawn-delay", "seconds", String.valueOf(seconds));
         track(countdownTasks, uuid, startCountdown(player, seconds));
@@ -161,7 +162,10 @@ public class RespawnManager implements Shutdownable {
     public void cancel(UUID uuid) {
         deadlines.remove(uuid);
         BukkitTask respawn = respawnTasks.remove(uuid);
-        if (respawn != null) respawn.cancel();
+        if (respawn != null) {
+            respawn.cancel();
+            Messages.debug(Bukkit.getPlayer(uuid), Messages.DebugCategory.PLAYER, "Respawn timer stopped");
+        }
         BukkitTask countdown = countdownTasks.remove(uuid);
         if (countdown != null) countdown.cancel();
     }
@@ -182,6 +186,9 @@ public class RespawnManager implements Shutdownable {
         Location spot = data.leftAt();
         boolean waiting = data.respawnAt() > 0;
         boolean leftAlive = !waiting && data.lives() > 0;
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Back in the round they left - " + (waiting
+                ? "was waiting to respawn, " + (data.respawnAt() - session.now()) + "ms left"
+                : leftAlive ? "left alive, counts as a death" : "was out of lives"));
         if (leftAlive) ccp.handleDeath();
 
         Gamemode gamemode = session.getGamemode();

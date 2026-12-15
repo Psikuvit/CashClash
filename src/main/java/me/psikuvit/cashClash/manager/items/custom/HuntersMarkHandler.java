@@ -89,6 +89,7 @@ public class HuntersMarkHandler extends CustomItemHandler {
 
         LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), false);
         lastUses.put(player.getUniqueId(), new LastUse(now, target != null));
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Hunter's Mark from " + hand + ": " + (target != null ? "marked " + target.getName() : "no enemy in range"));
         if (target == null) {
             if (sayIfNoTarget) {
                 boolean onlyMarked = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), true) != null;

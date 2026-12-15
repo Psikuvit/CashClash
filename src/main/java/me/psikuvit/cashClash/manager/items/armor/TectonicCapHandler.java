@@ -157,6 +157,9 @@ public class TectonicCapHandler extends ArmorSetHandler {
         double damage = cfg.getTectonicCapDamage()
                 * (1.0 + fallDistance / cfg.getTectonicCapDamageScaleBlocks() * cfg.getTectonicCapDamageScalePercent() / 100.0);
 
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Tectonic Cap slam after a " + fallDistance + " block fall - " + damage
+                + " damage within " + radius + ", charge " + (charge1Ready ? 1 : 2) + " used");
+
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             int ticks = 0;
             @Override

@@ -120,6 +120,7 @@ public class PlayerConnectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Changed world: " + event.getFrom().getName() + " -> " + player.getWorld().getName());
         worldVisibilityManager.refreshVisibility(player);
         if (gameManager.getPlayerSession(player) == null) {
             tabListManager.setPlayerToLobby(player);

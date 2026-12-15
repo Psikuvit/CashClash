@@ -1,5 +1,6 @@
 package me.psikuvit.cashClash.manager.items.custom;
 
+import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
@@ -54,6 +55,8 @@ public class GrenadeHandler extends CustomItemHandler {
 
             Location loc = thrownItem.getLocation();
             thrownItem.remove();
+            Messages.debug(player, Messages.DebugCategory.ITEMS, (isSmoke ? "Smoke grenade" : "Grenade") + " went off at "
+                    + loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ());
 
             if (isSmoke) {
                 explodeSmokeGrenade(loc, inGame);

@@ -272,6 +272,8 @@ public class GameListener implements Listener {
 
         UUID hitterId = session.getAssistTracker().getLastAttacker(leaver.getUniqueId(), window * 1000L);
         Player hitter = hitterId != null ? Bukkit.getPlayer(hitterId) : null;
+        Messages.debug(leaver, Messages.DebugCategory.PLAYER, "Left mid-combat - "
+                + (hitter != null ? "last hit by " + hitter.getName() : "nobody online hit them") + " within " + window + "s");
         if (hitter == null || gameManager.getPlayerSession(hitter) != session || !AbilityTargets.isEnemy(hitter, leaver)) return;
 
         handleKillerRewards(session, leaver, hitter);

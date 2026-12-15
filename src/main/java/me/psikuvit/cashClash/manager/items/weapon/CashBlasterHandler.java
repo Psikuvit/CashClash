@@ -83,6 +83,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
 
         boolean enabled = !cashBlasterSupercharged.getOrDefault(uuid, false);
         cashBlasterSupercharged.put(uuid, enabled);
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Cash Blaster supercharge " + (enabled ? "on" : "off"));
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.CASH_BLASTER_TOGGLE, 1);
         syncVortexCooldownOverlay(player);
 
@@ -132,6 +133,11 @@ public class CashBlasterHandler extends WeaponItemHandler {
         }
 
         event.setCancelled(true);
+        if (Messages.isDebugEnabled(Messages.DebugCategory.ITEMS)) {
+            Messages.debug(player, Messages.DebugCategory.ITEMS, "Profit Vortex shot at " + event.getForce() + " draw with "
+                    + getProfitVortexArrowCount(player) + " arrows, cooldown "
+                    + cooldownManager.getRemainingCooldownMs(player.getUniqueId(), CooldownManager.Keys.CASH_BLASTER_VORTEX) + "ms");
+        }
         if (event.getForce() < cfg.getFullyChargedThreshold()) {
             Messages.send(player, "customitem.cash-blaster-vortex-full-charge");
             SoundUtils.play(player, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
@@ -193,6 +199,8 @@ public class CashBlasterHandler extends WeaponItemHandler {
         SoundUtils.playAt(vortexLocation, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.5f, 1.5f);
 
         profitVortexOwners.put(vortexLocation, shooter.getUniqueId());
+        Messages.debug(shooter, Messages.DebugCategory.ITEMS, "Profit Vortex opened at " + vortexLocation.getBlockX() + " "
+                + vortexLocation.getBlockY() + " " + vortexLocation.getBlockZ());
 
         int glowSeconds = arrow.getPersistentDataContainer().getOrDefault(
                 Keys.PROFIT_VORTEX_GLOW_SECONDS, PersistentDataType.INTEGER, 0);
@@ -272,6 +280,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
         if (killerTeam == null) return;
 
         int coins = cfg.getCashBlasterVortexKillReward();
+        Messages.debug(killer, Messages.DebugCategory.ITEMS, victim.getName() + " died in a Profit Vortex - " + coins + " coins to each teammate");
         for (UUID uuid : killerTeam.getPlayers()) {
             session.getRewardManager().grant(uuid, RewardType.CASH_BLASTER_VORTEX, coins);
 

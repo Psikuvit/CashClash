@@ -149,6 +149,8 @@ public class QueueManager implements Shutdownable, Listener {
                 lobbyManager.resetToLobby(member);
             }
             queue.add(member.getUniqueId());
+            Messages.debug(member, Messages.DebugCategory.LOBBY, "Joined the queue" + (member.equals(player) ? "" : " with " + player.getName())
+                    + " - " + queue.size() + " queued");
 
             Location waitingRoom = arenaManager.getWaitingLobbySpawn();
             if (waitingRoom != null) member.teleport(waitingRoom);
@@ -179,6 +181,8 @@ public class QueueManager implements Shutdownable, Listener {
         List<Player> leaving = party != null ? groupOf(player.getUniqueId()) : List.of(player);
         for (Player member : leaving) {
             queue.remove(member.getUniqueId());
+            Messages.debug(member, Messages.DebugCategory.LOBBY, "Left the queue" + (member.equals(player) ? "" : " with " + player.getName())
+                    + " - " + queue.size() + " queued");
             if (CashClashPlugin.getInstance().getPracticeRangeManager().isPracticing(member)) {
                 lobbyManager.givePracticeItems(member, false);
             } else {
@@ -365,9 +369,12 @@ public class QueueManager implements Shutdownable, Listener {
             countdownRemaining = configManager.getQueueCountdownSeconds();
             Messages.broadcast(queue, "round.game-countdown-start", "seconds", String.valueOf(countdownRemaining));
             reserveMap();
+            Messages.debug(Messages.DebugCategory.LOBBY, "Queue countdown started: " + countdownRemaining + "s with " + queue.size() + " queued, "
+                    + (reservedSession != null ? "arena " + reservedSession.getArenaNumber() + " loaded" : "no free arena yet"));
         }
 
         if (!forceStart && queue.size() < minPlayers) {
+            Messages.debug(Messages.DebugCategory.LOBBY, "Queue countdown cancelled - " + queue.size() + " of " + minPlayers + " needed");
             Messages.broadcast(queue, "round.game-countdown-cancelled");
             resetCountdown();
             return;
@@ -405,6 +412,8 @@ public class QueueManager implements Shutdownable, Listener {
         reserveMap();
         if (reservedSession == null) {
             if (!waitingForArenaNotified) {
+                Messages.debug(Messages.DebugCategory.LOBBY, "Queue can't start a game - " + gameManager.getActiveSessions().size() + " of "
+                        + configManager.getQueueMaxConcurrentGames() + " games running, next gamemode " + nextGamemode + ", next map " + nextMapTemplate);
                 Messages.broadcast(queue, hasReadyArena() ? "queue.waiting-for-arena" : "queue.no-arena");
                 waitingForArenaNotified = true;
             }

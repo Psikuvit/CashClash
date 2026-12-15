@@ -132,11 +132,14 @@ public class CashClashPlayer {
         if (currentInvestment != null) {
             currentInvestment.recordDeath();
         }
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Death " + deathsThisRound + " this round, lives left " + lives
+                + (currentInvestment != null ? ", counted against their investment" : ""));
     }
 
     public void handleKill() {
         totalKills++;
         killStreak++;
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Kill " + totalKills + " this game, streak " + killStreak);
     }
 
     public void addPurchase(PurchaseRecord record) {
@@ -334,6 +337,10 @@ public class CashClashPlayer {
      * @param durationSeconds how long the debuff lasts from now
      */
     public void reduceHealing(double multiplier, long durationSeconds) {
+        // Zones refresh it every tick, so only a change is logged
+        if (getHealingMultiplier() != multiplier) {
+            Messages.debug(player, Messages.DebugCategory.PLAYER, "Healing x" + multiplier + " for " + durationSeconds + "s");
+        }
         this.healingMultiplier = multiplier;
         this.healingMultiplierExpiresAt = System.currentTimeMillis() + durationSeconds * 1000L;
     }

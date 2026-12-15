@@ -54,6 +54,7 @@ public class GameStateMachine {
             Messages.debug(Messages.DebugCategory.GAME, "Rejected invalid GameState transition: " + current + " -> " + next);
             return;
         }
+        if (next != current) Messages.debug(Messages.DebugCategory.GAME, "State " + current + " -> " + next);
         current = next;
     }
 }

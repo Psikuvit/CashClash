@@ -57,6 +57,7 @@ public class GuardianVestHandler extends ArmorSetHandler {
 
         CashClashPlayer.applyEffect(p, PotionEffectType.RESISTANCE, 15 * 20, 1);
         guardianUsesThisRound.put(id, used + 1);
+        Messages.debug(p, Messages.DebugCategory.ARMOR, "Guardian's Vest went off at " + healthAfter + " health, use " + (used + 1) + " this round");
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.GUARDIAN_VEST, 20);
 
         Messages.send(p, "armor.guardian-vest-activated", "uses", String.valueOf(used + 1));

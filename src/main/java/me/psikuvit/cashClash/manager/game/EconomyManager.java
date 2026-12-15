@@ -90,11 +90,16 @@ public class EconomyManager {
         everyone.addAll(rejoinManager.getAwayPlayers(session));
         for (UUID uuid : everyone) {
             long transfers = previousRound != null ? previousRound.getPoolTransfers(uuid) : 0;
-            if (rejoinManager.recordMissedShare(uuid, session, Math.max(0, share + transfers))) continue;
+            if (rejoinManager.recordMissedShare(uuid, session, Math.max(0, share + transfers))) {
+                Messages.debug(Messages.DebugCategory.ECONOMY, uuid + " is away - payout of share " + share + " + transfers " + transfers
+                        + " kept for their rejoin");
+                continue;
+            }
 
             long paid = session.getRewardManager().grant(uuid, RewardType.ROUND_DISTRIBUTION, Math.max(0, share + transfers));
             session.getCurrentRoundData().setPoolPayout(uuid, paid);
             Player player = Bukkit.getPlayer(uuid);
+            Messages.debug(player, Messages.DebugCategory.ECONOMY, "Buy phase payout " + paid + " (share " + share + ", transfers " + transfers + ")");
             if (previousRound == null && player != null) {
                 Messages.send(player, "economy.round-share-paid",
                         "pool", String.format("%,d", pool),
@@ -278,6 +283,7 @@ public class EconomyManager {
             Player p = Bukkit.getPlayer(ccp.getUuid());
             long returnAmount = investment.calculateReturn();
             String typeName = investment.getType().name().replace("_", " ");
+            Messages.debug(p, Messages.DebugCategory.ECONOMY, "Investment " + typeName + " returns " + returnAmount);
 
             if (investment.isProfitable()) {
                 // 0-1 deaths: Bonus

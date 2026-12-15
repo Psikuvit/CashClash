@@ -215,6 +215,9 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
             pulled.add(target);
         }
 
+        Messages.debug(owner, Messages.DebugCategory.ITEMS, "Orb of Gravitation went off - pulls "
+                + pulled.stream().map(LivingEntity::getName).toList() + " for " + durationTicks + " ticks");
+
         Color pullYellow = Color.fromRGB(255, 220, 60);
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;

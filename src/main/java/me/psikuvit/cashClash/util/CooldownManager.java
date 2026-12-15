@@ -37,8 +37,11 @@ public class CooldownManager implements Shutdownable {
      */
     public void setCooldownSeconds(UUID playerId, String ability, long durationSeconds) {
         if (playerId == null || ability == null) return;
-        if (isPlayerDead(playerId)) return;
-        
+        boolean dead = isPlayerDead(playerId);
+        Messages.debug(Bukkit.getPlayer(playerId), Messages.DebugCategory.COOLDOWN, ability + ": " + durationSeconds + "s"
+                + (dead ? " not started - the player is dead" : ""));
+        if (dead) return;
+
         playerCooldowns.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
                 .put(ability, System.currentTimeMillis() + durationSeconds * 1000L);
     }

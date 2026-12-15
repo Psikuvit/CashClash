@@ -86,6 +86,7 @@ public class BoomboxHandler extends CustomItemHandler {
         startFloatingRing(placeBlock, model, TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR));
 
         consumeItem(player, item, hand);
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Speedbox placed at " + placeBlock.getX() + " " + placeBlock.getY() + " " + placeBlock.getZ());
         Messages.send(player, "mythic.boombox-placed");
         SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.5f);
 

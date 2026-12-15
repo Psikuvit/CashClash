@@ -35,6 +35,7 @@ public class MedicPouchHandler extends CustomItemHandler {
         double currentHealth = player.getHealth();
         double maxHealth = getMaxHealth(player);
         double healAmount = cfg.getMedicPouchSelfHeal();
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Medic Pouch on themselves at " + currentHealth + "/" + maxHealth + ", heals " + healAmount);
 
         if (currentHealth >= maxHealth) {
             CashClashPlayer.applyEffect(player, PotionEffectType.ABSORPTION, 20 * 30, 0, false, true);
@@ -76,6 +77,8 @@ public class MedicPouchHandler extends CustomItemHandler {
         double currentHealth = target.getHealth();
         double maxHealth = getMaxHealth(target);
         double healAmount = cfg.getMedicPouchAllyHeal();
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Medic Pouch on " + target.getName() + " at " + currentHealth + "/" + maxHealth
+                + ", heals " + healAmount);
 
         if (currentHealth >= maxHealth) {
             CashClashPlayer.applyEffect(target, PotionEffectType.ABSORPTION, 20 * 30, 1, false, true);

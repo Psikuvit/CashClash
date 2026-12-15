@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.util.items.ItemFactory;
 import me.psikuvit.cashClash.util.items.ItemUtils;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
@@ -269,6 +270,7 @@ public class MythicItemManager {
      */
     public void registerMythicPurchase(GameSession session, UUID playerUuid, MythicItem mythic) {
         if (session == null || playerUuid == null || mythic == null) return;
+        Messages.debug(Bukkit.getPlayer(playerUuid), Messages.DebugCategory.MYTHIC, "Bought " + mythic);
         UUID sessionId = session.getSessionId();
         playerMythics.computeIfAbsent(sessionId, k -> new ConcurrentHashMap<>())
                    .put(playerUuid, mythic);

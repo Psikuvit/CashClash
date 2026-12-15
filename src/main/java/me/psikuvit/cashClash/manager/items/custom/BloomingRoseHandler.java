@@ -117,6 +117,8 @@ public class BloomingRoseHandler extends CustomItemHandler {
         bloomingRoseZones.put(center, new BloomingRoseZone(session, teamNumber, owner, center, expiresAt, originalBlocks,
                 upkeepTask, ringTask));
 
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Blooming Rose planted - " + originalBlocks.size() + " blocks for "
+                + cfg.getBloomingRoseZoneDurationSeconds() + "s");
         Messages.send(player, "customitem.blooming-rose-placed");
         SoundUtils.playAt(center, Sound.BLOCK_CHERRY_WOOD_PLACE, 1.0f, 1.0f);
 

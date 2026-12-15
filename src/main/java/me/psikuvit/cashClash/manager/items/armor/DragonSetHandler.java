@@ -149,6 +149,8 @@ public class DragonSetHandler extends ArmorSetHandler {
         if (getDragonScales(player) >= cfg.getDragonMaxScales()) return;
 
         int hits = dragonHitCount.getOrDefault(player.getUniqueId(), 0) + 1;
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Dragon hit " + hits + " of " + cfg.getDragonHitsForScale() + " by "
+                + damager.getType() + ", " + getDragonScales(player) + " scale(s) charged");
         if (hits >= cfg.getDragonHitsForScale()) {
             setDragonScales(player, getDragonScales(player) + 1);
             dragonHitCount.put(player.getUniqueId(), 0);
@@ -202,6 +204,8 @@ public class DragonSetHandler extends ArmorSetHandler {
         UUID id = player.getUniqueId();
 
         LivingEntity rushTarget = rushTarget(player);
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Dragon Rush at " + (rushTarget != null ? rushTarget.getName() : "nobody")
+                + " with " + getDragonScales(player) + " scale(s)");
         if (rushTarget == null) {
             failDragonRush(player);
             return;
@@ -435,6 +439,7 @@ public class DragonSetHandler extends ArmorSetHandler {
         setDragonScales(player, 0);
         dragonOutrageIndicators.remove(uuid);
         dragonOutrageActive.add(uuid);
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Dragon Outrage launched");
 
         Messages.send(player, "armor.dragon-outrage-activated");
         SoundUtils.play(player, Sound.ENTITY_WITHER_AMBIENT, 1.0f, 1.0f);
@@ -485,6 +490,7 @@ public class DragonSetHandler extends ArmorSetHandler {
      */
     public void cancelOutrage(LivingEntity entity) {
         if (!(entity instanceof Player player) || !dragonOutrageActive.remove(player.getUniqueId())) return;
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Dragon Outrage stopped without its storm - pulled or stuck");
         Messages.send(player, "armor.dragon-outrage-stopped");
         SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, 1.0f, 1.0f);
     }
@@ -521,6 +527,7 @@ public class DragonSetHandler extends ArmorSetHandler {
         UUID uuid = player.getUniqueId();
         if (!dragonOutrageActive.remove(uuid)) return;
         outrageLandedAt.put(uuid, System.currentTimeMillis());
+        Messages.debug(player, Messages.DebugCategory.ARMOR, "Dragon Outrage landed - storm released");
         dragonOutrageExplosion(player, player.getLocation());
     }
 

@@ -209,6 +209,7 @@ public class BlockListener implements Listener {
             Messages.debug(Messages.DebugCategory.BLOCKS, "No blocks to clean up for session " + sessionId);
             return;
         }
+        Messages.debug(Messages.DebugCategory.BLOCKS, "Cleaning up " + blocks.size() + " placed block(s) for session " + sessionId);
         for (Location loc : blocks) {
             if (loc == null) continue;
             restoreAfterFluid(loc.getBlock());

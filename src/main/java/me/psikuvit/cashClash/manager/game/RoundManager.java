@@ -231,6 +231,7 @@ public class RoundManager {
         } else {
             timeRemaining = config.getShoppingPhaseDuration();
         }
+        Messages.debug(Messages.DebugCategory.GAME, "Round " + roundNumber + " " + phaseType + " phase: " + timeRemaining + "s");
 
         // Broadcast phase messages
         if (phaseType == GameState.BUFF_SELECTION) {
@@ -352,6 +353,7 @@ public class RoundManager {
             phaseTask = null;
         }
         shoppingRunning = false;
+        Messages.debug(Messages.DebugCategory.GAME, "Buy phase over with " + timeRemaining + "s left");
 
         // Unready all players when combat phase starts
         Team teamRed = session.getTeamRed();
@@ -388,6 +390,7 @@ public class RoundManager {
         Gamemode roundGamemode = session.getGamemode();
         timeRemaining = suddenDeathRound ? suddenDeathPhaseSeconds
                 : roundGamemode != null ? roundGamemode.getCombatPhaseDuration(session.getCurrentRound()) : config.getCombatPhaseDuration();
+        Messages.debug(Messages.DebugCategory.GAME, "Combat phase: " + timeRemaining + "s");
 
         // fireDamage can be switched off on a loaded world from outside the plugin - lava then stops hurting
         if (session.getGameWorld() != null) {
@@ -530,6 +533,8 @@ public class RoundManager {
      */
     private void awardRound(int winnerTeam) {
         session.incrementRoundWins(winnerTeam);
+        Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " won by team " + winnerTeam + " with " + timeRemaining
+                + "s left - rounds " + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         if (checkGameEndCondition(winnerTeam)) {
             return;
         }
@@ -541,6 +546,8 @@ public class RoundManager {
      * end (a round 8 or later if it has to).
      */
     private void endRoundAsDraw() {
+        Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " is a draw - rounds "
+                + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         Messages.broadcast(session.getPlayers(), "round.round-draw");
         endCombatPhase(0);
     }

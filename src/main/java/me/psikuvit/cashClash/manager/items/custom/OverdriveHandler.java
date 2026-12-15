@@ -58,6 +58,7 @@ public class OverdriveHandler extends CustomItemHandler {
         applyOverdriveSpeed(player);
 
         int seconds = cfg.getOverdriveInvincibilitySeconds();
+        Messages.debug(player, Messages.DebugCategory.ITEMS, "Overdrive Potion - invincible for " + seconds + "s");
 
         Messages.send(player, "customitem.overdrive-activated");
         SoundUtils.play(player, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.0f, 1.2f);

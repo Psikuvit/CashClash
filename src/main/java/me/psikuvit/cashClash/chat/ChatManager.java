@@ -40,6 +40,7 @@ public class ChatManager implements Shutdownable {
      * Set a player's chat channel.
      */
     public void setPlayerChannel(Player player, ChatChannel channel) {
+        Messages.debug(player, Messages.DebugCategory.PARTY, "Chat channel: " + channel.getDisplayName());
         if (channel == ChatChannel.GLOBAL) {
             playerChannels.remove(player.getUniqueId());
         } else {

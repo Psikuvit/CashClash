@@ -201,6 +201,10 @@ public class ShopService {
         if (ccp == null) return;
 
         ccp.removePurchase(record);
+        Messages.debug(player, Messages.DebugCategory.SHOP, "Undo " + record.quantity() + "x " + record.item().name() + " for $" + record.price()
+                + (record.isSetPurchase() ? " (whole set)" : "")
+                + (record.replacedItem() != null ? ", giving back " + record.replacedItem().getType() : "")
+                + (record.displacedItem() != null ? ", giving back " + record.displacedItem().getType() : ""));
 
         refund(player, record.price());
 

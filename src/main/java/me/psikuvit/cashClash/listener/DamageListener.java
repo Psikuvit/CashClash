@@ -141,12 +141,14 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still lands and knocks back, it just does nothing
                 event.setDamage(0);
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage zeroed - Totem of Haunting");
                 return;
             }
 
             if (customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(player.getUniqueId())) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage cancelled - Overdrive Potion");
                 return;
             }
 
@@ -154,6 +156,7 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still knocks back, it just does no damage
                 event.setDamage(0);
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage zeroed - Dragon Rush");
                 return;
             }
 
@@ -169,11 +172,13 @@ public class DamageListener implements Listener {
             double vulnerability = customItemManager.getHandler(HuntersMarkHandler.class).getVulnerabilityMultiplier(player.getUniqueId());
             if (vulnerability > 1.0) {
                 event.setDamage(event.getDamage() * vulnerability);
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Hunter's Mark: damage x" + vulnerability + " -> " + event.getDamage());
             }
 
             if (mythicManager.getHandler(AlchemistWandHandler.class).isTaunting(player.getUniqueId())) {
                 double increase = itemsConfig.getAlchemistTauntDamageIncreasePercent();
                 event.setDamage(event.getDamage() * (1.0 + increase / 100.0));
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Taunting: damage +" + increase + "% -> " + event.getDamage());
             }
 
             double roseReduction = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseDamageReduction(player);
@@ -182,6 +187,8 @@ public class DamageListener implements Listener {
                 double floor = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseMinHealth(player);
                 double maxDamage = Math.max(0, player.getHealth() - floor);
                 event.setDamage(Math.min(event.getDamage(), maxDamage));
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "%, never below "
+                        + floor + " health -> " + event.getDamage());
             }
 
             handleArmorDefenseEffects(event, player);
@@ -192,6 +199,7 @@ public class DamageListener implements Listener {
             if (!byAlly && mythicManager.getHandler(AlchemistWandHandler.class).handleAlchemistBlinkProtection(player)) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
+                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage cancelled - Blink Swap protection used a hit");
             }
 
         } catch (Exception e) {
@@ -320,9 +328,11 @@ public class DamageListener implements Listener {
         }
 
         if (handleLobbyProtection(event, attacker)) {
+            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "Hit on " + event.getEntity().getName() + " cancelled - not in a game");
             return true;
         }
         if (handleTeamDamage(event, attacker, victim)) {
+            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "Hit on " + victim.getName() + " cancelled - same team");
             return true;
         }
         return handleRespawnProtection(event, attacker, victim);
@@ -411,6 +421,7 @@ public class DamageListener implements Listener {
 
         double redirected = event.getFinalDamage();
         event.setDamage(0);
+        Messages.debug(wielder, Messages.DebugCategory.COMBAT, "Taunt: takes " + redirected + " damage meant for " + victim.getName());
         handler.redirectTauntDamage(wielder, redirected, event.getDamager());
         return true;
     }

@@ -94,7 +94,8 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
     private void healFromKill(Player killer, double amount) {
         if (!hasDeathmaulerSet(killer)) return;
 
-        CashClashPlayer.heal(killer, amount);
+        double healed = CashClashPlayer.heal(killer, amount);
+        Messages.debug(killer, Messages.DebugCategory.ARMOR, "Deathmauler kill/assist heal: " + healed + " of " + amount);
 
         Messages.send(killer, "armor.deathmauler-heal");
 
@@ -119,6 +120,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
             if (!cooldownManager.hasTimePassedSeconds(id, CooldownManager.Keys.DEATHMAULER_DAMAGE, delaySeconds)) {
                 return;
             }
+            Messages.debug(p, Messages.DebugCategory.ARMOR, "Deathmauler absorption after " + delaySeconds + "s without damage");
             CashClashPlayer.applyEffect(p, PotionEffectType.ABSORPTION,
                     cfg.getDeathmaulerAbsorptionDurationSeconds() * 20, cfg.getDeathmaulerAbsorptionLevel());
             Messages.send(p, "armor.deathmauler-absorption");
@@ -138,6 +140,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         if (!isFullyChargedMelee(attacker)) return;
 
         burstingPlayers.add(id);
+        Messages.debug(attacker, Messages.DebugCategory.ARMOR, "Soul burst set off at " + attacker.getHealth() + "/" + max + " health");
         Messages.send(attacker, "armor.soul-burst");
         SoundUtils.play(attacker, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.8f);
 
