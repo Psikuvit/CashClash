@@ -95,12 +95,8 @@ public class BloodwrenchHandler extends MythicItemHandler {
     }
 
     /** Light red, to read as blood against Soul Katana's blue mark. */
-    // /particle minecraft:dust{color:[0.35,0.0,0.0],scale:1.8} ~ ~1 ~ 0.3 0.5 0.3
-    private static final Color HEAL_MARK_COLOR = Color.fromRGB(89, 0, 0);
-    private static final float HEAL_MARK_SIZE = 1.8f;
-    private static final double HEAL_MARK_HEIGHT = 1.0;
-    private static final double HEAL_MARK_SPREAD_XZ = 0.3;
-    private static final double HEAL_MARK_SPREAD_Y = 0.5;
+    private static final Color HEAL_MARK_RING = Color.fromRGB(255, 90, 90);
+    private static final Color HEAL_MARK_WISP = Color.fromRGB(255, 160, 160);
 
     /**
      * Blocks a player's healing for as long as they stay in a Blood Sphere - the only Bloodwrench
@@ -116,8 +112,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         }
 
         CashClashPlayer.reduceHealing(target, 0.0, durationSeconds);
-        HealingMarkUtils.showCloud(target, HEAL_MARK_COLOR, HEAL_MARK_SIZE, cfg.getBloodwrenchHealingMarkParticleCount(),
-                HEAL_MARK_HEIGHT, HEAL_MARK_SPREAD_XZ, HEAL_MARK_SPREAD_Y, HEAL_MARK_SPREAD_XZ, "mythic.bloodwrench-healing-restored");
+        HealingMarkUtils.show(target, HEAL_MARK_RING, HEAL_MARK_WISP, null, "mythic.bloodwrench-healing-restored");
     }
 
     /**

@@ -152,7 +152,6 @@ mythic-items:
     tornado-on-hit: 7
     damage-bonus-percent: 20  # BloodWrench arrows deal this much more than a plain crossbow bolt
     heal-negation-duration-seconds: 2  # standing inside the blood bubble blocks healing; persists this long after leaving
-    heal-negation-particle-count: 40   # dark red dust over a player whose healing is blocked, drawn every 2 ticks
     # Blood bubble
     rapid:
       sphere-radius: 2.5  # small/medium sphere - reverted up from the 2.0 rebalance

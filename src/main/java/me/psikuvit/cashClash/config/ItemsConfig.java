@@ -369,10 +369,6 @@ public class ItemsConfig {
         return config.getLong("mythic-items.hud.full-count-display-ms", 1500);
     }
 
-    public int getBloodwrenchHealingMarkParticleCount() {
-        return Math.max(0, config.getInt("mythic-items.bloodwrench.heal-negation-particle-count", 40));
-    }
-
     public int getBloodwrenchBubbleOnHit() {
         return config.getInt("mythic-items.bloodwrench.bubble-on-hit", 3);
     }
