@@ -58,7 +58,8 @@ public class MoveListener implements Listener {
 
     /**
      * A paused match holds everyone where they are, mid-air included - the server reads that as
-     * flying and would kick them for it.
+     * flying and would kick them for it. The server's count starts over too, or they'd be kicked
+     * the moment the match goes on, still in the air.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPausedFlyingKick(PlayerKickEvent event) {
@@ -66,6 +67,7 @@ public class MoveListener implements Listener {
         GameSession session = gameManager.getPlayerSession(event.getPlayer());
         if (session == null || !session.isSequenceLocked()) return;
         event.setCancelled(true);
+        CashClashPlugin.getInstance().getClientMotionManager().resetFloating(event.getPlayer());
         Messages.debug(event.getPlayer(), Messages.DebugCategory.GAME, "Flying kick cancelled - the match is paused or frozen");
     }
 
