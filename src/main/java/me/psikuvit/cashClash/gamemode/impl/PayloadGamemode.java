@@ -81,7 +81,7 @@ public class PayloadGamemode extends Gamemode {
     private static final int LAVA_CHICKEN_SECONDS = 134;
     // half a block either side of the outline: a player standing on the particles is in
     private static final double ZONE_EDGE_TOLERANCE = 0.5;
-    private static final int RESISTANCE_OVERLAP_TICKS = 5;
+    private static final int RESISTANCE_OVERLAP_TICKS = 2;
 
     private enum CartState { FORWARD, BACKWARD, CONTESTED, STOPPED }
 
@@ -388,7 +388,7 @@ public class PayloadGamemode extends Gamemode {
 
         List<Player> online = onlinePlayers();
         if (ticks % 40 == 0 && Messages.isDebugEnabled(DEBUG)) debugStatus(online);
-        if (ticks % Math.max(1, config.getPayloadDefenderZoneIntervalTicks()) == 0) tickDefenderZone();
+        if (ticks % Math.max(1, config.getPayloadDefenderZoneIntervalTicks()) == 0) tickResistanceZones();
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
             if (isDebugTick()) Messages.debug(DEBUG, "payload held: round ending " + session.isRoundEnding() + ", winner "
                     + getRecordedRoundWinner() + ", route " + (path == null ? "none" : path.isEmpty() ? "empty" : "ok"));
@@ -679,20 +679,23 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
-     * The current checkpoint's defenders' zone: its outline drawn in light blue to everyone in
-     * the game, and Resistance for each defender inside it (on its lines counts), lasting just
-     * past the next redraw so it drops off soon after they step out.
+     * Every spawn's Resistance zone, all match long: its outline drawn in light blue to everyone
+     * in the game, and Resistance for anyone of either team inside it (on its lines counts),
+     * lasting just past the next check so it drops off as they step out.
      */
-    private void tickDefenderZone() {
+    private void tickResistanceZones() {
         if (template == null || world == null) return;
-        PayloadTrail zone = template.getPayloadCheckpoint(checkpoint).getDefenderZone();
+        for (int number = 1; number <= TemplateWorld.PAYLOAD_ZONES; number++) tickResistanceZone(number, template.getPayloadZone(number));
+    }
+
+    private void tickResistanceZone(int number, PayloadTrail zone) {
         List<Location> shape = zone.getLine();
         if (shape.size() < 3) return;
 
         int interval = Math.max(1, config.getPayloadDefenderZoneIntervalTicks());
-        double perBlock = Math.max(0.1, config.getPayloadDefenderZoneParticlesPerBlock());
+        double perBlock = config.getPayloadDefenderZoneParticlesPerBlock();
         Color color = DyeColor.LIGHT_BLUE.getColor();
-        for (int i = 0; i < shape.size(); i++) {
+        for (int i = 0; perBlock > 0 && i < shape.size(); i++) {
             Vector from = shape.get(i).toVector().add(new Vector(0, TRAIL_HEIGHT, 0));
             Vector step = shape.get((i + 1) % shape.size()).toVector().add(new Vector(0, TRAIL_HEIGHT, 0)).subtract(from);
             int count = Math.max(1, (int) Math.ceil(step.length() * perBlock));
@@ -705,13 +708,12 @@ public class PayloadGamemode extends Gamemode {
         double minY = shape.stream().mapToDouble(Location::getY).min().orElse(0) - config.getPayloadDefenderZoneVerticalReach();
         double maxY = shape.stream().mapToDouble(Location::getY).max().orElse(0) + config.getPayloadDefenderZoneVerticalReach();
         int amplifier = Math.max(0, config.getPayloadDefenderZoneResistanceLevel() - 1);
-        for (UUID uuid : session.getTeamBlue().getPlayers()) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player == null || player.getGameMode() == GameMode.SPECTATOR) continue;
+        for (Player player : onlinePlayers()) {
+            if (player.getGameMode() == GameMode.SPECTATOR) continue;
             Location at = player.getLocation();
             if (at.getY() < minY || at.getY() > maxY || !zone.shapeContains(at.getX(), at.getZ(), ZONE_EDGE_TOLERANCE)) continue;
             CashClashPlayer.applyEffect(player, PotionEffectType.RESISTANCE, interval + RESISTANCE_OVERLAP_TICKS, amplifier);
-            if (isDebugTick()) Messages.debug(player, DEBUG, player.getName() + " is in defenders' zone " + checkpoint
+            if (isDebugTick()) Messages.debug(player, DEBUG, player.getName() + " is in Resistance zone " + number
                     + " - Resistance " + (amplifier + 1));
         }
     }

@@ -66,6 +66,9 @@ public final class PayloadGuides {
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             guides.addCheckpoint(number, template.getPayloadCheckpoint(number), payload);
         }
+        for (int zone = 1; zone <= TemplateWorld.PAYLOAD_ZONES; zone++) {
+            guides.addResistanceZone(String.valueOf(zone), template.getPayloadZone(zone));
+        }
         for (TeamColor team : TeamColor.values()) {
             for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
                 guides.addSpawn(template, team, spawn);
@@ -130,14 +133,13 @@ public final class PayloadGuides {
         }
         addWall(id, checkpoint.getBarrierBlocks());
         addDefenseTrail(id, checkpoint.getDefenseTrail());
-        addDefenderZone(id, checkpoint.getDefenderZone());
     }
 
-    private void addDefenderZone(String spawn, PayloadTrail zone) {
-        if (zone.getStart() != null) addLabel(zone.getStart(), LABEL_HEIGHT, "zone-start", "spawn", spawn);
+    private void addResistanceZone(String spawn, PayloadTrail zone) {
+        if (zone.getStart() != null) addLabel(zone.getStart(), LABEL_HEIGHT, "resistance-zone-start", "spawn", spawn);
         zone.getPoints().forEach((number, point) ->
                 addLabel(point, SPOT_LABEL_HEIGHT, "zone-point", "spawn", spawn, "point", String.valueOf(number)));
-        if (zone.getEnd() != null) addLabel(zone.getEnd(), LABEL_HEIGHT, "zone-end", "spawn", spawn);
+        if (zone.getEnd() != null) addLabel(zone.getEnd(), LABEL_HEIGHT, "resistance-zone-end", "spawn", spawn);
         List<Location> shape = zone.getLine();
         for (int i = 0; i < shape.size(); i++) {
             Location next = shape.get((i + 1) % shape.size());

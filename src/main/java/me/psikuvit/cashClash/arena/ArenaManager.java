@@ -374,6 +374,9 @@ public class ArenaManager {
                 if (shop != null) tpl.setPayloadMiniShop(team, spawn, shop);
             }
         }
+        for (int zone = 1; zone <= TemplateWorld.PAYLOAD_ZONES; zone++) {
+            loadTrail(cfg, payloadZonePath(zone), tpl.getPayloadZone(zone), tpl.getId());
+        }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             String path = "payload.checkpoints." + number;
             if (!cfg.contains(path)) continue;
@@ -393,7 +396,6 @@ public class ArenaManager {
             checkpoint.setEnd(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".end")));
             checkpoint.setAttackerSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection(path + ".attackers-spawn")));
             loadTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail(), tpl.getId());
-            loadTrail(cfg, path + ".defender-zone", checkpoint.getDefenderZone(), tpl.getId());
             for (String block : cfg.getStringList(path + ".barriers")) {
                 String[] parts = block.split(",");
                 if (parts.length != 3) continue;
@@ -447,6 +449,9 @@ public class ArenaManager {
                 if (shop != null) LocationUtils.serializeLocation(cfg, payloadMiniShopPath(team, spawn), shop);
             }
         }
+        for (int zone = 1; zone <= TemplateWorld.PAYLOAD_ZONES; zone++) {
+            saveTrail(cfg, payloadZonePath(zone), tpl.getPayloadZone(zone));
+        }
         for (int number = 1; number <= TemplateWorld.PAYLOAD_CHECKPOINTS; number++) {
             PayloadCheckpoint checkpoint = tpl.getPayloadCheckpoint(number);
             String path = "payload.checkpoints." + number;
@@ -454,7 +459,6 @@ public class ArenaManager {
             checkpoint.getSubPoints().forEach((key, point) -> savePayloadPoint(cfg, path + ".points." + key, point));
             if (checkpoint.getEnd() != null) LocationUtils.serializeLocation(cfg, path + ".end", checkpoint.getEnd());
             saveTrail(cfg, path + ".defense-trail", checkpoint.getDefenseTrail());
-            saveTrail(cfg, path + ".defender-zone", checkpoint.getDefenderZone());
             if (checkpoint.getAttackerSpawn() != null) {
                 LocationUtils.serializeLocation(cfg, path + ".attackers-spawn", checkpoint.getAttackerSpawn());
             }
@@ -463,6 +467,11 @@ public class ArenaManager {
                         .map(b -> b.getBlockX() + "," + b.getBlockY() + "," + b.getBlockZ()).toList());
             }
         }
+    }
+
+    // Where templates saved before there was a fifth zone already have theirs
+    private static String payloadZonePath(int zone) {
+        return "payload.checkpoints." + zone + ".defender-zone";
     }
 
     private static String payloadSpawnPath(TeamColor team, int spawn, int position) {

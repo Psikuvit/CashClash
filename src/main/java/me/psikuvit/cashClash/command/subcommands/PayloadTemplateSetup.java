@@ -91,7 +91,7 @@ public class PayloadTemplateSetup {
         }
 
         if (Arrays.stream(args).anyMatch(a -> a.equalsIgnoreCase("defendersspawn"))) {
-            editDefenderZone(sender, joinSpawnCount(args), action);
+            editResistanceZone(sender, joinSpawnCount(args), action);
             return;
         }
 
@@ -131,12 +131,12 @@ public class PayloadTemplateSetup {
             options.addAll(templates);
         } else if (zoneAt >= 0) {
             int after = args.length - 1 - zoneAt;
-            List<String> spawns = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_SPAWNS).mapToObj(String::valueOf).toList();
+            List<String> spawns = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_ZONES).mapToObj(String::valueOf).toList();
             options = after == 1 ? List.of("spawncount") : after == 2 ? spawns : after == 3 ? templates : List.of();
         } else if (args.length == 3 && List.of("removestart", "removeend").contains(args[1].toLowerCase(Locale.ROOT))) {
             options = List.of("defendersspawn");
         } else if (args[1].equalsIgnoreCase("remove")) {
-            List<String> zonePoints = IntStream.rangeClosed(1, PayloadCheckpoint.MAX_ZONE_POINTS).mapToObj(String::valueOf).toList();
+            List<String> zonePoints = IntStream.rangeClosed(1, TemplateWorld.MAX_ZONE_POINTS).mapToObj(String::valueOf).toList();
             options = args.length == 3 ? List.of("addpoint") : args.length == 4 ? zonePoints : args.length == 5 ? List.of("defendersspawn") : List.of();
         } else if (args.length > 3 && args[2].equalsIgnoreCase("defensetrail")) {
             boolean numbered = args[1].equalsIgnoreCase("addpoint") || args[1].equalsIgnoreCase("removepoint");
@@ -293,7 +293,7 @@ public class PayloadTemplateSetup {
         Messages.send(sender, key, "spawn", String.valueOf(spawn), "point", String.valueOf(point), "template_id", templateId);
     }
 
-    // ==================== DEFENDERS' SPAWN ZONE ====================
+    // ==================== RESISTANCE ZONES ====================
 
     /**
      * "spawn count" written as two words becomes the one {@code spawncount}.
@@ -312,12 +312,12 @@ public class PayloadTemplateSetup {
     }
 
     /**
-     * The outline of a defenders' spawn, whose defenders inside get Resistance:
-     * {@code start|end|removestart|removeend defendersspawn spawncount <1-4> <templateId>},
-     * {@code addpoint <1-40> defendersspawn spawncount <1-4> <templateId>} and
-     * {@code remove addpoint <1-40> defendersspawn spawncount <1-4> <templateId>}.
+     * The outline around a spawn that gives anyone inside Resistance, attackers included:
+     * {@code start|end|removestart|removeend defendersspawn spawncount <1-5> <templateId>},
+     * {@code addpoint <1-40> defendersspawn spawncount <1-5> <templateId>} and
+     * {@code remove addpoint <1-40> defendersspawn spawncount <1-5> <templateId>}.
      */
-    private void editDefenderZone(CommandSender sender, String[] args, String action) {
+    private void editResistanceZone(CommandSender sender, String[] args, String action) {
         boolean remove = action.equals("remove") || action.equals("removepoint");
         String what = action.equals("remove") && args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : action;
         if (action.equals("removepoint")) what = "addpoint";
@@ -329,23 +329,26 @@ public class PayloadTemplateSetup {
         if (args.length < keyword + 4 || !args[keyword].equalsIgnoreCase("defendersspawn")
                 || !args[keyword + 1].equalsIgnoreCase("spawncount")
                 || !List.of("start", "addpoint", "end", "removestart", "removeend").contains(what)) {
-            Messages.send(sender, "template.payload-zone-usage");
+            Messages.send(sender, "template.payload-resistance-zone-usage");
             return;
         }
-        Integer spawn = spawn(sender, args[keyword + 2]);
-        Integer point = numbered ? parseInRange(args[numberAt], PayloadCheckpoint.MAX_ZONE_POINTS) : Integer.valueOf(0);
+        Integer spawn = parseInRange(args[keyword + 2], TemplateWorld.PAYLOAD_ZONES);
+        if (spawn == null) {
+            Messages.send(sender, "template.payload-invalid-zone", "max", String.valueOf(TemplateWorld.PAYLOAD_ZONES));
+            return;
+        }
+        Integer point = numbered ? parseInRange(args[numberAt], TemplateWorld.MAX_ZONE_POINTS) : Integer.valueOf(0);
         if (point == null) {
-            Messages.send(sender, "template.payload-invalid-point", "max", String.valueOf(PayloadCheckpoint.MAX_ZONE_POINTS));
+            Messages.send(sender, "template.payload-invalid-point", "max", String.valueOf(TemplateWorld.MAX_ZONE_POINTS));
             return;
         }
-        if (spawn == null) return;
         String templateId = args[keyword + 3];
 
         String key;
         if (remove || what.startsWith("remove")) {
             TemplateWorld tpl = template(sender, templateId);
             if (tpl == null) return;
-            PayloadTrail zone = tpl.getPayloadCheckpoint(spawn).getDefenderZone();
+            PayloadTrail zone = tpl.getPayloadZone(spawn);
             switch (what) {
                 case "removestart" -> zone.setStart(null);
                 case "removeend" -> zone.setEnd(null);
@@ -355,8 +358,7 @@ public class PayloadTemplateSetup {
         } else {
             Player player = playerIn(sender, templateId);
             if (player == null) return;
-            PayloadTrail zone = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId)
-                    .getPayloadCheckpoint(spawn).getDefenderZone();
+            PayloadTrail zone = CashClashPlugin.getInstance().getArenaManager().getTemplate(templateId).getPayloadZone(spawn);
             Location spot = standingSpot(player);
             switch (what) {
                 case "start" -> zone.setStart(spot);

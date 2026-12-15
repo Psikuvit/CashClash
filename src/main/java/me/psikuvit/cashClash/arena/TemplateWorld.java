@@ -69,6 +69,11 @@ public class TemplateWorld {
     private boolean payloadMap;
     private final Map<Integer, PayloadCheckpoint> payloadCheckpoints;
 
+    // The outlines around a payload map's spawns that give whoever is inside Resistance
+    public static final int PAYLOAD_ZONES = 5;
+    public static final int MAX_ZONE_POINTS = 40;
+    private final Map<Integer, PayloadTrail> payloadZones = new HashMap<>();
+
     // Each team's numbered payload spawns, each up to PAYLOAD_SPAWN_POSITIONS player spots
     public static final int PAYLOAD_SPAWNS = 4;
     public static final int NEUTRAL_NO_BLOCK_AREAS = 4;
@@ -441,6 +446,15 @@ public class TemplateWorld {
      */
     public PayloadCheckpoint getPayloadCheckpoint(int checkpoint) {
         return payloadCheckpoints.computeIfAbsent(checkpoint, c -> new PayloadCheckpoint());
+    }
+
+    /**
+     * @param zone 1 to {@link #PAYLOAD_ZONES}
+     * @return that Resistance zone's outline (start, points, end, closed back to the start), empty
+     *         if it has none yet - changes to it are this template's own
+     */
+    public PayloadTrail getPayloadZone(int zone) {
+        return payloadZones.computeIfAbsent(zone, z -> new PayloadTrail());
     }
 
     /**

@@ -21,7 +21,6 @@ import java.util.TreeMap;
 public class PayloadCheckpoint {
 
     public static final int MAX_SUB_POINTS = 20;
-    public static final int MAX_ZONE_POINTS = 40;
 
     private PayloadPoint start;
     private final Map<Integer, PayloadPoint> subPoints = new TreeMap<>();
@@ -29,7 +28,6 @@ public class PayloadCheckpoint {
     private Location attackerSpawn;
     private final Set<BlockVector> barrierBlocks = new LinkedHashSet<>();
     private final PayloadTrail defenseTrail = new PayloadTrail();
-    private final PayloadTrail defenderZone = new PayloadTrail();
 
     public PayloadPoint getStart() {
         return start;
@@ -89,14 +87,6 @@ public class PayloadCheckpoint {
      */
     public PayloadTrail getDefenseTrail() {
         return defenseTrail;
-    }
-
-    /**
-     * @return the outline around the defenders' spawn while this checkpoint is defended (start,
-     *         points, end, closed back to the start) - defenders inside get Resistance
-     */
-    public PayloadTrail getDefenderZone() {
-        return defenderZone;
     }
 
     /**

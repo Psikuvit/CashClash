@@ -499,14 +499,15 @@ gamemodes:
       particles-per-block: 4
       # Ticks between redraws
       interval-ticks: 5
-    # The light blue shape around each defenders' spawn (/cc template setpayload ... defendersspawn):
-    # defenders inside it, or on its lines, get Resistance while that checkpoint is defended
+    # The light blue shape around each spawn (/cc template setpayload ... defendersspawn): anyone
+    # inside it, or on its lines, has Resistance until they step out, attackers and defenders alike
     defender-zone:
       resistance-level: 2
+      # Particle density of every spawn's shape: particles per block of line (0 = not drawn)
       particles-per-block: 3
       # Ticks between redraws and Resistance checks
       interval-ticks: 5
-      # How far above or below the shape's points a defender still counts as in it
+      # How far above or below the shape's points a player still counts as in it
       vertical-reach: 3.0
     overtime:
       # Overtime's timer: it counts down from this whenever no attacker is on the payload, and
