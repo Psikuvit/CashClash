@@ -1,5 +1,7 @@
 package me.psikuvit.cashClash.manager.items.armor;
 
+import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.util.Messages;
@@ -125,7 +127,11 @@ public class TectonicCapHandler extends ArmorSetHandler {
         if (!hasTectonicCap(player)) return;
 
         UUID id = player.getUniqueId();
-        if (pulledAtTick.remove(id) != null) return;
+        if (pulledAtTick.remove(id) != null || CashClashPlugin.getInstance().getMythicItemManager()
+                .getHandler(GoblinSpearHandler.class).isCaughtOrInChargeReach(player)) {
+            Messages.debug(player, Messages.DebugCategory.ARMOR,"Tectonic Cap slam stopped - " + player.getName() + " was caught or pulled");
+            return;
+        }
         long now = System.currentTimeMillis();
 
         boolean charge1Ready = !tectonicCharge1Cooldown.containsKey(id) || tectonicCharge1Cooldown.get(id) <= now;

@@ -63,6 +63,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GoblinSpearHandler extends MythicItemHandler {
 
     private static final int PRIORITY_CHARGE_TIMER = 4;
+    private static final double CATCH_REACH = 1.5;
     private static final double GRAVITY = 0.08;
     private static final double AIR_DRAG = 0.98;
 
@@ -197,7 +198,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
                 // Check for nearby enemies to catch
                 List<LivingEntity> caughtPlayers = goblinSpearCharging.get(uuid);
-                for (Entity entity : player.getNearbyEntities(1.5, 1.5, 1.5)) {
+                for (Entity entity : player.getNearbyEntities(CATCH_REACH, CATCH_REACH, CATCH_REACH)) {
                     if (!AbilityTargets.isEnemy(player, entity)) continue;
                     LivingEntity target = (LivingEntity) entity;
                     if (caughtPlayers.contains(target)) continue;
@@ -317,6 +318,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
      */
     public void interruptCaught(LivingEntity target) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
+        target.setFallDistance(0);
         plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).interruptSlam(target);
         plugin.getCustomArmorManager().getHandler(DragonSetHandler.class).cancelOutrage(target);
         plugin.getWeaponItemManager().getHandler(SoulKatanaHandler.class).interruptDash(target);
@@ -451,6 +453,20 @@ public class GoblinSpearHandler extends MythicItemHandler {
                     return true;
                 }
             }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a player is caught in an enemy's charge, or close enough to one to be caught by it
+     * this tick - a landing can come just before the charge's own tick gets to catch them.
+     */
+    public boolean isCaughtOrInChargeReach(Player player) {
+        if (isCaughtInGoblinCharge(player.getUniqueId())) return true;
+        for (UUID charging : goblinSpearCharging.keySet()) {
+            Player charger = Bukkit.getPlayer(charging);
+            if (charger != null && charger.getWorld().equals(player.getWorld()) && AbilityTargets.isEnemy(charger, player)
+                    && charger.getBoundingBox().expand(CATCH_REACH).overlaps(player.getBoundingBox())) return true;
         }
         return false;
     }
