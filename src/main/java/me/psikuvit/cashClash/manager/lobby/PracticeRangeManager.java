@@ -550,7 +550,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         event.getDrops().clear();
         event.setDroppedExp(0);
         patrols.remove(entity.getUniqueId());
-        returnZombieArmor(entity.getUniqueId());
+        zombieArmor.remove(entity.getUniqueId());
 
         if (wasBoss) {
             boss = null;
