@@ -1416,9 +1416,8 @@ messages:
     debug-took-over: "<gray>{n}. {attacker} (attacker) hit harder this tick - {previous} drops to {percent}% (+{refund} health back)</gray>"
     usage: "<gray>Usage: /damagestacking hit [delay]</gray>"
     not-in-game: "<red>You need to be in a game to use this.</red>"
-    no-attackers: "<red>There's nobody else in your game to hit you.</red>"
-    test-started: "<yellow>{count} player(s) are hitting you{delay}.</yellow>"
-    test-delay: " <gray>({ticks} ticks apart, alphabetically)</gray>"
+    test-hit: "<yellow>{player} hits {target}.</yellow>"
+    test-no-target: "<gray>{player} isn't looking at an enemy in reach.</gray>"
 
 # ============================================
 # HOVER GLOSSARY

@@ -2,13 +2,15 @@ package me.psikuvit.cashClash.command;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
-import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,9 +19,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Standalone /damagestacking, for testing damage stacking: {@code hit} has every enemy in the
- * sender's game hit them at once, {@code hit delay} one after another in alphabetical order,
- * {@code damage-stacking.test-hit-delay-ticks} apart.
+ * Standalone /damagestacking, for testing damage stacking: {@code hit} has everyone in the
+ * sender's game hit the enemy they're looking at, all at once; {@code hit delay} one after another
+ * in alphabetical order, {@code damage-stacking.test-hit-delay-ticks} apart.
  */
 public class DamageStackingCommand extends Command {
 
@@ -47,34 +49,34 @@ public class DamageStackingCommand extends Command {
             Messages.send(sender, "damage-stacking.not-in-game");
             return true;
         }
-        Player victim = (Player) sender;
-        Team team = session.getPlayerTeam(victim);
-        List<Player> attackers = session.getPlayers().stream()
+        List<Player> hitters = session.getPlayers().stream()
                 .map(Bukkit::getPlayer)
                 .filter(Objects::nonNull)
-                .filter(p -> !p.equals(victim) && p.getGameMode() != GameMode.SPECTATOR)
-                .filter(p -> team == null || session.getPlayerTeam(p) != team)
+                .filter(p -> !AbilityTargets.isSpectator(p))
                 .sorted(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
-        if (attackers.isEmpty()) {
-            Messages.send(sender, "damage-stacking.no-attackers");
-            return true;
-        }
 
-        boolean delayed = args.length > 1;
-        int delay = CashClashPlugin.getInstance().getConfigManager().getDamageStackingTestHitDelayTicks();
-        for (int i = 0; i < attackers.size(); i++) {
-            Player attacker = attackers.get(i);
-            Runnable hit = () -> {
-                if (attacker.isOnline() && victim.isOnline()) attacker.attack(victim);
-            };
-            if (delayed && i > 0) SchedulerUtils.runTaskLater(hit, (long) i * delay);
-            else hit.run();
+        int delay = args.length > 1 ? CashClashPlugin.getInstance().getConfigManager().getDamageStackingTestHitDelayTicks() : 0;
+        for (int i = 0; i < hitters.size(); i++) {
+            Player hitter = hitters.get(i);
+            if (delay > 0 && i > 0) SchedulerUtils.runTaskLater(() -> hit(sender, hitter), (long) i * delay);
+            else hit(sender, hitter);
         }
-        String delayText = delayed ? CashClashPlugin.getInstance().getMessagesConfig()
-                .getMessage("damage-stacking.test-delay", "ticks", String.valueOf(delay)) : "";
-        Messages.send(victim, "damage-stacking.test-started", "count", String.valueOf(attackers.size()), "delay", delayText);
         return true;
+    }
+
+    private static void hit(CommandSender sender, Player hitter) {
+        if (!hitter.isOnline()) return;
+        AttributeInstance reach = hitter.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        LivingEntity target = AbilityTargets.lookedAt(hitter, reach != null ? reach.getValue() : 3.0, 1.0,
+                entity -> AbilityTargets.isEnemy(hitter, entity));
+        if (target == null) {
+            Messages.send(sender, "damage-stacking.test-no-target", "player", hitter.getName());
+            return;
+        }
+        Messages.send(sender, "damage-stacking.test-hit", "player", hitter.getName(), "target", target.getName());
+        hitter.swingMainHand();
+        hitter.attack(target);
     }
 
     @Override
