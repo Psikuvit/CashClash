@@ -112,6 +112,7 @@ public class RoundManager {
         if (arena == null || session.getGameWorld() == null) return;
 
         TemplateWorld tpl = CashClashPlugin.getInstance().getArenaManager().getTemplate(arena.getTemplateId());
+        if (tpl == null) return;
         World copiedWorld = session.getGameWorld();
 
         UUID uuid = p.getUniqueId();
@@ -150,8 +151,7 @@ public class RoundManager {
             Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
             for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                     EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
-                ItemStack item = p.getInventory().getItem(slot);
-                equipment.put(slot, item != null ? item : ItemStack.empty());
+                equipment.put(slot, p.getInventory().getItem(slot));
             }
             for (Player viewer : p.getWorld().getPlayers()) {
                 if (!viewer.equals(p) && viewer.canSee(p)) viewer.sendEquipmentChange(p, equipment);

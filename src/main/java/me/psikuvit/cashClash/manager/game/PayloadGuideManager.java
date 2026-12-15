@@ -118,7 +118,7 @@ public class PayloadGuideManager implements Shutdownable {
         }
 
         PayloadPoint origin = template.getPayloadCheckpoint(1).getStart();
-        PayloadCart payload = origin != null && origin.direction() != null && origin.location() != null
+        PayloadCart payload = origin != null && origin.direction() != null
                 ? PayloadCart.discover(world, origin.location(), origin.direction().getYaw(),
                         PayloadCart.Settings.from(configManager), PayloadCart.Use.INSPECT, null)
                 : null;

@@ -93,7 +93,7 @@ public class PayloadCheckpoint {
      * Whether the route can be pushed along: it needs its start and its end.
      */
     public boolean isComplete() {
-        return start != null && start.location() != null && start.direction() != null && end != null;
+        return start != null && start.direction() != null && end != null;
     }
 
     /**

@@ -326,10 +326,9 @@ final class PayloadShape {
             Span span = left.get(sliver);
             Span before = sliver > 0 && touches(left.get(sliver - 1), span.lo()) ? left.get(sliver - 1) : null;
             Span after = sliver + 1 < left.size() && touches(span, left.get(sliver + 1).lo()) ? left.get(sliver + 1) : null;
-            boolean intoBefore = after == null || before != null && before.length() >= after.length();
-            if (intoBefore) {
+            if (before != null && (after == null || before.length() >= after.length())) {
                 left.set(sliver - 1, new Span(before.lo(), span.hi(), before.bottom(), before.top()));
-            } else {
+            } else if (after != null) {
                 left.set(sliver + 1, new Span(span.lo(), after.hi(), after.bottom(), after.top()));
             }
             left.remove(sliver);

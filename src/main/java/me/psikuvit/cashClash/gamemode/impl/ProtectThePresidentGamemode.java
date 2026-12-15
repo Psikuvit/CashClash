@@ -360,7 +360,8 @@ public class ProtectThePresidentGamemode extends Gamemode {
         others.remove(uuid);
         others.removeIf(id -> Bukkit.getPlayer(id) == null);
         UUID chosen = randomPlayer(others);
-        if (chosen == null) {
+        Player newPresident = chosen != null ? Bukkit.getPlayer(chosen) : null;
+        if (newPresident == null) {
             Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Swapped president " + player.getName() + " had no teammate to take over");
             return;
         }
@@ -371,7 +372,6 @@ public class ProtectThePresidentGamemode extends Gamemode {
         if (buffs != null) selectedBuffs.put(chosen, buffs);
         lastPresidents.put(color, chosen);
 
-        Player newPresident = Bukkit.getPlayer(chosen);
         Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " swapped teams - " + newPresident.getName() + " is Team " + team + "'s president now");
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
                 "color", team == 1 ? "red" : "blue", "player", newPresident.getName());

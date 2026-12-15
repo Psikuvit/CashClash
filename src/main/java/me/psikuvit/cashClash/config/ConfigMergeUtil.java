@@ -77,8 +77,8 @@ public final class ConfigMergeUtil {
         if (!target.contains(path)) {
             target.set(path, defaultValue);
             added.add(path);
-        } else if (defaultValue instanceof List && !((List<?>) defaultValue).isEmpty()
-                && target.isList(path) && target.getList(path) != null && target.getList(path).isEmpty()) {
+        } else if (defaultValue instanceof List<?> defaults && !defaults.isEmpty()
+                && target.get(path) instanceof List<?> current && current.isEmpty()) {
             // Refill a list that the admin left empty so the feature keeps working.
             target.set(path, defaultValue);
             added.add(path);

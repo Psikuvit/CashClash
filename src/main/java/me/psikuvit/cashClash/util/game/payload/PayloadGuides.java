@@ -106,7 +106,7 @@ public final class PayloadGuides {
         String id = String.valueOf(number);
 
         PayloadPoint start = checkpoint.getStart();
-        if (start != null && start.location() != null) {
+        if (start != null) {
             addPoint(start, START_ARROW_LENGTH, color, height);
             addLabel(start.location(), START_LABEL_HEIGHT, "start", "checkpoint", id, "direction", direction(start));
             if (start.direction() != null) addFootprint(payload, start.location(), start.direction().getYaw(), color, height);
@@ -170,7 +170,7 @@ public final class PayloadGuides {
     }
 
     private void addPoint(PayloadPoint point, double arrowLength, Material color, double height) {
-        if (point.location() == null || point.direction() == null) return;
+        if (point.direction() == null) return;
         addArrow(above(point.location(), height + THIN), point.direction().getYaw(), arrowLength, ARROW_HEAD, ARROW_WIDTH, color);
     }
 

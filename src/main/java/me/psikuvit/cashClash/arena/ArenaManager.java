@@ -483,7 +483,7 @@ public class ArenaManager {
     }
 
     private void savePayloadPoint(FileConfiguration cfg, String path, PayloadPoint point) {
-        if (point == null || point.location() == null) return;
+        if (point == null) return;
         LocationUtils.serializeLocation(cfg, path + ".location", point.location());
         if (point.direction() != null) cfg.set(path + ".direction", point.direction().name());
     }

@@ -193,6 +193,7 @@ public class BlazebiteHandler extends MythicItemHandler {
                 effect.accept(target.getLocation());
             }
         }, 0L, 5L);
+        if (task == null) return;
         glacierParticleTasks.put(victimId, task);
         manager.trackTask(victimId, task);
 

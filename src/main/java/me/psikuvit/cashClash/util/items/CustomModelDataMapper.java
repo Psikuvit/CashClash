@@ -259,10 +259,10 @@ public final class CustomModelDataMapper {
                 .swappable(current.swappable())
                 .damageOnHurt(current.damageOnHurt())
                 .equipOnInteract(current.equipOnInteract())
-                .canBeSheared(current.canBeSheared());
-        if (current.equipSound() != null) builder.equipSound(current.equipSound());
+                .canBeSheared(current.canBeSheared())
+                .equipSound(current.equipSound())
+                .shearSound(current.shearSound());
         if (current.cameraOverlay() != null) builder.cameraOverlay(current.cameraOverlay());
-        if (current.shearSound() != null) builder.shearSound(current.shearSound());
         if (current.allowedEntities() != null) builder.allowedEntities(current.allowedEntities());
 
         item.setData(DataComponentTypes.EQUIPPABLE, builder.build());

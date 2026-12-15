@@ -10,11 +10,11 @@ import org.bukkit.Location;
 public record PayloadPoint(Location location, PayloadDirection direction) {
 
     public PayloadPoint {
-        location = location != null ? location.clone() : null;
+        location = location.clone();
     }
 
     @Override
     public Location location() {
-        return location != null ? location.clone() : null;
+        return location.clone();
     }
 }

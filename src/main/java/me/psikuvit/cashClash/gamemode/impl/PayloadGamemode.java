@@ -606,7 +606,7 @@ public class PayloadGamemode extends Gamemode {
             return;
         }
         PayloadPoint origin = template.getPayloadCheckpoint(1).getStart();
-        if (origin == null || origin.location() == null || origin.direction() == null) {
+        if (origin == null || origin.direction() == null) {
             Messages.debug(DEBUG, "can't look for the payload: checkpoint 1 has no start or no direction");
             return;
         }

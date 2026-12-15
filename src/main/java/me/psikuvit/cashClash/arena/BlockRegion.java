@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.arena;
 
 import org.bukkit.Location;
 import org.bukkit.util.BoundingBox;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A box of whole blocks with both corners included - a spawn room or one of its doors. Stored in
@@ -62,7 +63,7 @@ public record BlockRegion(int minX, int minY, int minZ, int maxX, int maxY, int 
     }
 
     @Override
-    public String toString() {
+    public @NotNull String toString() {
         return "[" + minX + ", " + minY + ", " + minZ + "] -> [" + maxX + ", " + maxY + ", " + maxZ + "]";
     }
 }
