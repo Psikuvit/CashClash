@@ -437,7 +437,7 @@ public class QueueManager implements Shutdownable, Listener {
         }
         nextMapTemplate = null;
 
-        Messages.debug("GAME", "Queue started a game in arena " + session.getArenaNumber() + " with " + starting.size() + " player(s)");
+        Messages.debug(Messages.DebugCategory.LOBBY,"Queue started a game in arena " + session.getArenaNumber() + " with " + starting.size() + " player(s)");
         session.start();
     }
 
@@ -451,7 +451,7 @@ public class QueueManager implements Shutdownable, Listener {
         player.setItemOnCursor(null);
         player.getInventory().clear();
         player.closeInventory();
-        Messages.debug(player, "GAME", "Practice range items cleared on game start");
+        Messages.debug(player, Messages.DebugCategory.LOBBY,"Practice range items cleared on game start");
     }
 
     /**
@@ -477,7 +477,7 @@ public class QueueManager implements Shutdownable, Listener {
         try {
             reservedSession = gameManager.createSession(arenaNumber);
         } catch (RuntimeException e) {
-            Messages.debug("GAME", "Queue failed to load arena " + arenaNumber + ": " + e.getMessage());
+            Messages.debug(Messages.DebugCategory.LOBBY,"Queue failed to load arena " + arenaNumber + ": " + e.getMessage());
         }
     }
 

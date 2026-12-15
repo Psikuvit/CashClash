@@ -71,10 +71,10 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
     public void activateCarlsSpinAttack(Player attacker) {
         UUID uuid = attacker.getUniqueId();
 
-        Messages.debug(attacker, "CARLS_BATTLEAXE: Spin attack activated");
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin attack activated");
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.CARLS_BATTLEAXE_SLASH)) {
-            Messages.debug(attacker, "CARLS_BATTLEAXE: Spin attack on cooldown - " + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.CARLS_BATTLEAXE_SLASH) + "s");
+            Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin attack on cooldown - " + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.CARLS_BATTLEAXE_SLASH) + "s");
             manager.flashCooldown(attacker);
             return;
         }
@@ -167,7 +167,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                         // Visual feedback
                         SoundUtils.playAt(victim.getLocation(), Sound.ENTITY_PLAYER_HURT, 1.0f, 1.0f);
                         ParticleUtils.hitFeedback(victim.getLocation(), 15, 0.3);
-                        Messages.debug(attacker, "CARLS_BATTLEAXE: Spin hit " + victim.getName() + " for " + damage + " damage");
+                        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin hit " + victim.getName() + " for " + damage + " damage");
                     }
                 }
 
@@ -196,7 +196,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
         };
         SchedulerUtils.runTaskTimer(spinRunnable, 0L, 1L);
 
-        Messages.debug(attacker, "CARLS_BATTLEAXE: Spin attack started! Duration: " + (duration / 20) + "s, Damage: " + damage + ", Radius: " + radius);
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin attack started! Duration: " + (duration / 20) + "s, Damage: " + damage + ", Radius: " + radius);
     }
 
     /**
@@ -246,7 +246,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
      */
     public void stopSpin(Player player) {
         if (spinningPlayers.remove(player.getUniqueId())) {
-            Messages.debug(player, "CARLS_BATTLEAXE: Spin cancelled - axe moved to the off hand");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin cancelled - axe moved to the off hand");
         }
     }
 
@@ -325,7 +325,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                         caught.add(target);
                         manager.getHandler(GoblinSpearHandler.class).stopChargeEarly(target);
                         AbilityTargets.playSound(target, Sound.ENTITY_PLAYER_HURT, 1.0f, 1.0f);
-                        Messages.debug(player, "CARLS_BATTLEAXE: Throw caught " + target.getName());
+                        Messages.debug(player, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Throw caught " + target.getName());
                     }
 
                     if (hitWall || traveled >= maxDistance) {
@@ -394,7 +394,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
                 }
 
                 restoreStashedAxe(player, uuid);
-                Messages.debug(player, "CARLS_BATTLEAXE: Throw ended, caught " + caught.size() + " players");
+                Messages.debug(player, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Throw ended, caught " + caught.size() + " players");
             }
         };
 
@@ -456,7 +456,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
      */
     public void handleCarlsCriticalHit(Player attacker, LivingEntity victim) {
         // Launch ability removed - now just deals normal critical damage
-        Messages.debug(attacker, "CARLS_BATTLEAXE: Critical hit detected (launch disabled)");
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Critical hit detected (launch disabled)");
 
         SoundUtils.play(attacker, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 0.8f);
         ParticleUtils.crit(victim.getLocation().add(0, 1, 0), 20, 0.5);

@@ -217,7 +217,7 @@ public class FlagBannerUtils {
 
          banner.teleport(location);
          releaseFromCarrier(banner);
-         Messages.debug("[CTF] Moved banner back to plate at " + location);
+         Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Moved banner back to plate at " + location);
      }
 
     /**
@@ -249,7 +249,7 @@ public class FlagBannerUtils {
              BlockDisplay redBanner = spawnFlagBanner(redFlagLoc, Color.RED);
              if (redBanner != null) {
                  flagStates.put(TeamColor.RED, new FlagState(null, 0, redFlagLoc, redBanner, 0.0, null, 0.0, 0L, 3));
-                 Messages.debug("[CTF] Spawned Red flag banner at " + redFlagLoc);
+                 Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Spawned Red flag banner at " + redFlagLoc);
              }
          }
 
@@ -258,7 +258,7 @@ public class FlagBannerUtils {
              BlockDisplay blueBanner = spawnFlagBanner(blueFlagLoc, Color.BLUE);
              if (blueBanner != null) {
                  flagStates.put(TeamColor.BLUE, new FlagState(null, 0, blueFlagLoc, blueBanner, 0.0, null, 0.0, 0L, 3));
-                 Messages.debug("[CTF] Spawned Blue flag banner at " + blueFlagLoc);
+                 Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Spawned Blue flag banner at " + blueFlagLoc);
              }
          }
 

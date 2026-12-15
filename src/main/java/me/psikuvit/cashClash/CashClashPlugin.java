@@ -234,7 +234,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
             getLogger().info("=================================");
             getLogger().info("Cash Clash v" + getPluginMeta().getVersion() + " enabled!");
-            getLogger().info("Debug mode: " + (configManager.isDebugEnabled() ? "ENABLED" : "disabled"));
+            getLogger().info("Debug modes on: " + (configManager.getDebugModes().isEmpty() ? "none" : configManager.getDebugModes()));
             getLogger().info("=================================");
 
         } catch (SQLException e) {

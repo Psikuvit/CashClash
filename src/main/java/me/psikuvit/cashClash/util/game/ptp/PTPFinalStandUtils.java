@@ -66,13 +66,13 @@ public class PTPFinalStandUtils {
 
         Arena arena = CashClashPlugin.getInstance().getArenaManager().getArena(session.getArenaNumber());
         if (arena == null) {
-            Messages.debug("[PTP] Cannot start border: arena not found");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: arena not found");
             return null;
         }
 
         TemplateWorld template = CashClashPlugin.getInstance().getArenaManager().getTemplate(arena.getTemplateId());
         if (template == null) {
-            Messages.debug("[PTP] Cannot start border: template not found");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: template not found");
             return null;
         }
 
@@ -91,7 +91,7 @@ public class PTPFinalStandUtils {
             startSize = 100.0;
         }
         if (from == null || to == null) {
-            Messages.debug("[PTP] Cannot start border: no border corners or team spawns set");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: no border corners or team spawns set");
             return null;
         }
 
@@ -109,7 +109,7 @@ public class PTPFinalStandUtils {
         border.setDamageBuffer(0.0);
         border.setSize(20.0, 30L);
 
-        Messages.debug("[PTP] Final-stand border started: center=" + center + ", initial=" + startSize + ", final=20x20 in 30s");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border started: center=" + center + ", initial=" + startSize + ", final=20x20 in 30s");
         return snapshot;
     }
 
@@ -129,7 +129,7 @@ public class PTPFinalStandUtils {
         border.setSize(snapshot.size());
         border.setDamageAmount(snapshot.damageAmount());
         border.setDamageBuffer(snapshot.damageBuffer());
-        Messages.debug("[PTP] Final-stand border reset");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border reset");
     }
 
     public record BorderSnapshot(Location center, double size, double damageAmount, double damageBuffer) {}

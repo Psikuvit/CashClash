@@ -143,7 +143,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
                 pullIndicatorAt.put(id, cue + interval > now ? cue + interval : now + interval);
                 SoundUtils.play(player, Sound.ITEM_FIRECHARGE_USE, cfg.getFlamebringerPullIndicatorVolume(), 0.6f);
                 pullFadeStart.put(id, now);
-                Messages.debug(player, "ARMOR", "Flamebringer pull reminder");
+                Messages.debug(player, Messages.DebugCategory.ARMOR,"Flamebringer pull reminder");
             }
         } else {
             pullIndicatorAt.remove(id);
@@ -165,7 +165,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
             item.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
             lit = true;
         }
-        Messages.debug(player, "ARMOR", "Furnace blood reminder" + (lit ? " (lava bucket glint)" : ""));
+        Messages.debug(player, Messages.DebugCategory.ARMOR,"Furnace blood reminder" + (lit ? " (lava bucket glint)" : ""));
         if (!lit) return;
         SchedulerUtils.runTaskLater(() -> {
             for (ItemStack item : player.getInventory().getContents()) {
@@ -224,7 +224,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, cfg.getFlamebringerSpeedDuration() * 20, cfg.getFlamebringerSpeedLevel(), false, false, true);
         SoundUtils.play(p, Sound.ITEM_FIRECHARGE_USE, 1.5f, 1.0f);
         flamebringerTrailEndTime.put(id, System.currentTimeMillis() + (cfg.getFlamebringerSpeedDuration() * 1000L));
-        Messages.debug(p, "PARTICLES", "Flamebringer trail started (dripping lava)");
+        Messages.debug(p, Messages.DebugCategory.ARMOR, "Furnace blood triggered - " + cfg.getFlamebringerSpeedDuration() + "s of Speed and fire trail");
         startFlamebringerTrail(p);
         Messages.send(p, "armor.flamebringer-lava-activated");
     }
@@ -279,7 +279,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
         if (session != null && session.getState() != GameState.COMBAT) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, cfg.getFlamebringerAbilityCooldownSeconds());
-        Messages.debug(p, "ARMOR", "Flamebringer trail ended - " + cfg.getFlamebringerAbilityCooldownSeconds() + "s cooldown started");
+        Messages.debug(p, Messages.DebugCategory.ARMOR,"Flamebringer trail ended - " + cfg.getFlamebringerAbilityCooldownSeconds() + "s cooldown started");
     }
 
     /**

@@ -32,7 +32,7 @@ public class PayloadAnimation {
             if (displays.isEmpty()) frame = shown;
             displays.add(display);
         }
-        Messages.debug("PAYLOAD", "animation: " + displays.size() + " item display part(s) showing one of " + this.frames.size() + " frames");
+        Messages.debug(Messages.DebugCategory.PAYLOAD,"animation: " + displays.size() + " item display part(s) showing one of " + this.frames.size() + " frames");
     }
 
     public boolean isEmpty() {
@@ -50,7 +50,7 @@ public class PayloadAnimation {
         ticks = 0;
         frame = Math.floorMod(frame + (backwards ? -1 : 1), frames.size());
         NamespacedKey model = frames.get(frame);
-        Messages.debug("PAYLOAD", "animation " + (backwards ? "back" : "forward") + " to frame "
+        Messages.debug(Messages.DebugCategory.PAYLOAD,"animation " + (backwards ? "back" : "forward") + " to frame "
                 + frame + " (" + model + "), " + displays.stream().filter(ItemDisplay::isValid).count() + "/" + displays.size()
                 + " display(s) still there");
         for (ItemDisplay display : displays) {

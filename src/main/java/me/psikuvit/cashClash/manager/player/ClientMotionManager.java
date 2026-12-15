@@ -162,7 +162,7 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
             floatingTicksField.setInt(connection, 0);
         } catch (ReflectiveOperationException | RuntimeException e) {
             floatingUnavailable = true;
-            Messages.debug("GAME", "Can't reset the server's flying check - players riding the payload need allow-flight: " + e);
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Can't reset the server's flying check - players riding the payload need allow-flight: " + e);
         }
     }
 

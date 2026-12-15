@@ -133,7 +133,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
         if (session != null && session.getState() != GameState.COMBAT) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.BUNNY_SHOES, cfg.getBunnyShoesCooldown());
-        Messages.debug(p, "ARMOR", "Bunny Shoes speed ended - " + cfg.getBunnyShoesCooldown() + "s cooldown started");
+        Messages.debug(p, Messages.DebugCategory.ARMOR,"Bunny Shoes speed ended - " + cfg.getBunnyShoesCooldown() + "s cooldown started");
     }
 
     /**

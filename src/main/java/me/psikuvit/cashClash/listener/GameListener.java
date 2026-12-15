@@ -213,7 +213,11 @@ public class GameListener implements Listener {
         // A round-end/victory Sequence is holding the result on screen - deaths during
         // this window must not affect lives, bonuses, or win conditions.
         boolean deathConsequencesGated = session.isSequenceLocked() || session.isActionsRestricted() || session.isRoundEnding();
-        Messages.debug(player, "DEATH", player.getName() + " died - sequenceLocked=" + session.isSequenceLocked()
+        Messages.debug(player, Messages.DebugCategory.PLAYER, "Died to " + event.getDamageSource().getDamageType().key().value()
+                + ", killer " + (player.getKiller() != null ? player.getKiller().getName() : "none")
+                + (deathmaulerHitter != null ? ", recent Deathmauler hit by " + deathmaulerHitter.getName() : "")
+                + " at " + deathLocation.getBlockX() + " " + deathLocation.getBlockY() + " " + deathLocation.getBlockZ()
+                + " - sequenceLocked=" + session.isSequenceLocked()
                 + " actionsRestricted=" + session.isActionsRestricted()
                 + " roundEnding=" + session.isRoundEnding()
                 + " -> death consequences " + (deathConsequencesGated ? "SKIPPED" : "applied"));
@@ -628,7 +632,7 @@ public class GameListener implements Listener {
         if (p.getGameMode() == GameMode.SPECTATOR) return;
         if (event.isSneaking() && mythicManager.getHandler(GoblinSpearHandler.class).isGoblinSpearCharging(p.getUniqueId())) {
             event.setCancelled(true);
-            Messages.debug(p, "GOBLIN_SPEAR: Crouch refused during a charge (pose held standing)");
+            Messages.debug(p, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Crouch refused during a charge (pose held standing)");
             return;
         }
         GameSession session = gameManager.getPlayerSession(p);
@@ -947,7 +951,7 @@ public class GameListener implements Listener {
             trident.getPersistentDataContainer().set(Keys.GOBLIN_SPEAR_HIT_PROCESSED, PersistentDataType.BYTE, (byte) 1);
 
             mythicManager.getHandler(GoblinSpearHandler.class).handleThrownHit(shooter, target, trident);
-            Messages.debug("GOBLIN_SPEAR hit handled for " + target.getName());
+            Messages.debug(Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: hit handled for " + target.getName());
         }
     }
 

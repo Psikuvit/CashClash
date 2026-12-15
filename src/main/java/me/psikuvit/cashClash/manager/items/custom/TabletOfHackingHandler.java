@@ -26,7 +26,7 @@ public class TabletOfHackingHandler extends CustomItemHandler {
     public void useTabletOfHacking(Player player) {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
         if (session == null) {
-            Messages.debug("TABLET", "Player " + player.getName() + " tried to use Tablet of Hacking outside of a game.");
+            Messages.debug(Messages.DebugCategory.ITEMS,"Player " + player.getName() + " tried to use Tablet of Hacking outside of a game.");
             return;
         }
         Team playerTeam = session.getPlayerTeam(player);
@@ -48,7 +48,7 @@ public class TabletOfHackingHandler extends CustomItemHandler {
     public void handleTabletOfHackingSelection(Player viewer, Player target) {
         CashClashPlayer ccp = CashClashPlayer.from(viewer);
         if (ccp == null) {
-            Messages.debug("TABLET", "Player " + viewer.getName() + " tried to use Tablet of Hacking outside of a game.");
+            Messages.debug(Messages.DebugCategory.ITEMS,"Player " + viewer.getName() + " tried to use Tablet of Hacking outside of a game.");
             return;
         }
         if (ccp.getCoins() < cfg.getTabletOfHackingCost()) {

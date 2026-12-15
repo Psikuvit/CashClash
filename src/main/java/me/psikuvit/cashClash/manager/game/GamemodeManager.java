@@ -71,7 +71,7 @@ public class GamemodeManager implements Shutdownable {
      * Create a specific gamemode
      */
     private Gamemode createGamemode(GameSession session, GamemodeType type) {
-        Messages.debug("GAMEMODE", "Selected " + type.getDisplayName() + " for session " + session.getSessionId());
+        Messages.debug(Messages.DebugCategory.GAMEMODE,"Selected " + type.getDisplayName() + " for session " + session.getSessionId());
 
         Function<GameSession, Gamemode> factory = registry.get(type);
         if (factory == null) {

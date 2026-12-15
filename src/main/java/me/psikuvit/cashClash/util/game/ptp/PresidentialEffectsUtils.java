@@ -25,7 +25,7 @@ public class PresidentialEffectsUtils {
     public static void applyGlowEffect(Player player) {
         if (player != null && player.isOnline()) {
             CashClashPlayer.applyEffect(player, PotionEffectType.GLOWING, PotionEffect.INFINITE_DURATION, 0, false, false);
-            Messages.debug("[PTP] Applied glowing to president: " + player.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Applied glowing to president: " + player.getName());
         }
     }
 
@@ -58,7 +58,7 @@ public class PresidentialEffectsUtils {
 
         ccp.addHealthModifier(extraHealth);
         ccp.heal(extraHealth);
-        Messages.debug("[PTP] Added +" + extraHealth + " max health to president: " + player.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Added +" + extraHealth + " max health to president: " + player.getName());
     }
 
     /**
@@ -70,7 +70,7 @@ public class PresidentialEffectsUtils {
     public static void applyPotionEffect(Player player, PotionEffectType effect) {
         if (player != null && effect != null) {
             CashClashPlayer.applyEffect(player, effect, PotionEffect.INFINITE_DURATION, 0, false, false);
-            Messages.debug("[PTP] Applied " + effect.getKey().getKey() + " to president: " + player.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Applied " + effect.getKey().getKey() + " to president: " + player.getName());
         }
     }
 

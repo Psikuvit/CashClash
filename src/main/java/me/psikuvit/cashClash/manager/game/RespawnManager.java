@@ -225,7 +225,7 @@ public class RespawnManager implements Shutdownable {
                 Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
         String colour = CashClashPlugin.getInstance().getMessagesConfig().getRaw("listener.respawn-title-colour-"
                 + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE).colourKey);
-        Messages.debug(player, "GAME", "Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
                 + " zone, text colour " + colour + ", number white");
 
         return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
@@ -291,7 +291,7 @@ public class RespawnManager implements Shutdownable {
         }
 
         int respawnProtectionSec = configManager.getRespawnProtection();
-        Messages.debug(player, "RESPAWN", "Respawning " + player.getName() + " with " + respawnProtectionSec + "s protection");
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"Respawning " + player.getName() + " with " + respawnProtectionSec + "s protection");
 
         Location spawnLocation = session.getSpawnForPlayer(uuid);
         if (spawnLocation != null) player.teleport(spawnLocation);

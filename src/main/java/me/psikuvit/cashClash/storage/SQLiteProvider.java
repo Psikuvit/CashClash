@@ -93,7 +93,7 @@ public class SQLiteProvider implements DatabaseProvider {
         try {
             if (conn != null && !conn.isClosed()) conn.close();
         } catch (SQLException ex) {
-            Messages.debug("STORAGE", "Unable to close SQLite provider: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.STORAGE,"Unable to close SQLite provider: " + ex.getMessage());
         }
     }
 }

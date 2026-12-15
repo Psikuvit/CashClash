@@ -100,7 +100,7 @@ public class BouncePadHandler extends CustomItemHandler {
         bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, ringTask, model));
 
         consumeItem(player, item, hand);
-        Messages.debug(player, "CUSTOM_ITEM", "Bounce Pad placed from " + hand);
+        Messages.debug(player, Messages.DebugCategory.ITEMS,"Bounce Pad placed from " + hand);
         Messages.send(player, "customitem.bounce-pad-placed");
         SoundUtils.play(player, Sound.BLOCK_SLIME_BLOCK_PLACE, 1.0f, 1.0f);
 

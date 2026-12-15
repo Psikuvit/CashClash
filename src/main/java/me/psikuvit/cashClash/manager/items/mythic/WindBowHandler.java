@@ -49,7 +49,7 @@ public class WindBowHandler extends MythicItemHandler {
         Vector velocity = direction.multiply(cfg.getWindBowBoostPower());
         player.setVelocity(velocity);
 
-        Messages.debug(player, "WIND_BOW: Boosted! Power: " + cfg.getWindBowBoostPower() + ", Cooldown: " + cfg.getWindBowBoostCooldown() + "s");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "WIND_BOW: Boosted! Power: " + cfg.getWindBowBoostPower() + ", Cooldown: " + cfg.getWindBowBoostCooldown() + "s");
         SoundUtils.play(player, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1.0f, 1.0f);
         ParticleUtils.cloud(player.getLocation(), 20, 0.5);
 
@@ -88,7 +88,7 @@ public class WindBowHandler extends MythicItemHandler {
             hitCount++;
         }
 
-        Messages.debug(shooter, "WIND_BOW: Wind gust pushed " + hitCount + " enemies, radius: " + radius
+        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "WIND_BOW: Wind gust pushed " + hitCount + " enemies, radius: " + radius
                 + ", arrow speed " + String.format("%.1f", arrowBlocksPerSecond) + " blocks/s, power: " + String.format("%.2f", power));
         SoundUtils.playAt(impact, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1.0f, 0.8f);
         ParticleUtils.cloud(impact, 30, 1);

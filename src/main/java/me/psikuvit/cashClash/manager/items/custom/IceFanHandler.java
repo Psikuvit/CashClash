@@ -137,7 +137,7 @@ public class IceFanHandler extends CustomItemHandler {
     private void applyVanillaFreeze(LivingEntity target) {
         UUID uuid = target.getUniqueId();
         vanillaFreezeUntil.put(uuid, System.currentTimeMillis() + Math.round(cfg.getIceFanVanillaFreezeSeconds() * 1000));
-        Messages.debug("ICE_FAN", target.getName() + " frozen (vanilla) for " + cfg.getIceFanVanillaFreezeSeconds() + "s");
+        Messages.debug(Messages.DebugCategory.ITEMS,target.getName() + " frozen (vanilla) for " + cfg.getIceFanVanillaFreezeSeconds() + "s");
         if (vanillaFreezeTasks.containsKey(uuid)) return;
 
         vanillaFreezeTasks.put(uuid, SchedulerUtils.runTaskTimer(() -> {

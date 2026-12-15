@@ -98,7 +98,7 @@ public class InvincibilityStarsManager implements Shutdownable {
             if (!showsStars(player)) continue;
             ItemDisplay[] displays = stars.computeIfAbsent(player.getUniqueId(), id -> new ItemDisplay[4]);
             if (displays[0] == null && displays[2] == null) {
-                Messages.debug(player, "GAME", "Invincibility stars on: head yaw " + player.getYaw()
+                Messages.debug(player, Messages.DebugCategory.COMBAT,"Invincibility stars on: head yaw " + player.getYaw()
                         + ", body yaw " + bodyYaw + " (server's own body yaw " + player.getBodyYaw() + ")");
             }
             double scale = player.getHeight() / STANDING_HEIGHT;

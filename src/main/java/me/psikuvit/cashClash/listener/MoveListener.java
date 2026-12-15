@@ -66,7 +66,7 @@ public class MoveListener implements Listener {
         GameSession session = gameManager.getPlayerSession(event.getPlayer());
         if (session == null || !session.isSequenceLocked()) return;
         event.setCancelled(true);
-        Messages.debug(event.getPlayer(), "GAME", "Flying kick cancelled - the match is paused or frozen");
+        Messages.debug(event.getPlayer(), Messages.DebugCategory.GAME, "Flying kick cancelled - the match is paused or frozen");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

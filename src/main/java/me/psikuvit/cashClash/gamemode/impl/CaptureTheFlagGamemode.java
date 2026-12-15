@@ -136,7 +136,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
     @Override
     public void onGameStart() {
-        Messages.debug("[CTF] Gamemode started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Gamemode started");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.game-started");
         carrierKills.start();
     }
@@ -156,12 +156,12 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
     @Override
     public void onCombatPhaseStart() {
-        Messages.debug("[CTF] Combat phase started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Combat phase started");
         if (suddenDeathManager.isInSuddenDeath()) {
             suddenDeathManager.startCycleTimer();
             suddenDeathCycleCaptures.put(TeamColor.RED, 0);
             suddenDeathCycleCaptures.put(TeamColor.BLUE, 0);
-            Messages.debug("[CTF] Sudden death cycle started - capture counters reset");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Sudden death cycle started - capture counters reset");
         }
 
         initializeBanners();
@@ -392,7 +392,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
      * Handle shopping phase start - remove banners from players
      */
     public void onShoppingPhaseStart() {
-        Messages.debug("[CTF] Shopping phase starting - removing banners from players");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Shopping phase starting - removing banners from players");
         removeBannersFromPlayers();
     }
 
@@ -408,18 +408,18 @@ public class CaptureTheFlagGamemode extends Gamemode {
          FlagState updatedFlag = flag.withHolder(playerUuid, pickedUpFromBase ? now : 0L);
          if (enemyTeamNumber == 1) {
              flagStates.put(TeamColor.RED, updatedFlag);
-             Messages.debug("[CTF] " + player.getName() + " picked up Team Red's flag");
+             Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] " + player.getName() + " picked up Team Red's flag");
              Messages.broadcast(session.getPlayers(), "gamemode-ctf.flag-stolen-red",
                      "player_name", player.getName());
          } else {
              flagStates.put(TeamColor.BLUE, updatedFlag);
-             Messages.debug("[CTF] " + player.getName() + " picked up Team Blue's flag");
+             Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] " + player.getName() + " picked up Team Blue's flag");
              Messages.broadcast(session.getPlayers(), "gamemode-ctf.flag-stolen-blue",
                      "player_name", player.getName());
          }
          Messages.sendTitle(player, "gamemode-ctf.flag-picked-up-title", "gamemode-ctf.flag-picked-up-subtitle");
          Messages.send(player, "gamemode-ctf.silenced-activated");
-         Messages.debug("[CTF] Applied silenced ability to flag carrier: " + player.getName());
+         Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Applied silenced ability to flag carrier: " + player.getName());
 
          ConfigManager carrierCfg = CashClashPlugin.getInstance().getConfigManager();
          CashClashPlayer.removeEffect(player, PotionEffectType.SPEED);
@@ -446,7 +446,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
             recordRoundWin(teamNumber);
         }
 
-        Messages.debug("[CTF] Team " + teamNumber + " captured a flag! Total captures: " + captures + "/" + targetCaptures
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Team " + teamNumber + " captured a flag! Total captures: " + captures + "/" + targetCaptures
                 + " (no Investor's pay on a capture)");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.flag-captured-by-player",
                 "player_name", player.getName(),
@@ -554,7 +554,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private void handleFlagHolderDeath(int teamNumber, UUID victimUuid, Player victim) {
         if (!isCarrying(teamNumber, victimUuid)) return;
 
-        Messages.debug("[CTF] Team " + teamNumber + " flag holder eliminated: " + victim.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Team " + teamNumber + " flag holder eliminated: " + victim.getName());
         dropCarriedFlag(teamNumber, victim, "gamemode-ctf.flag-holder-eliminated");
     }
 
@@ -572,7 +572,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private void dropFlagIfCarriedBy(int teamNumber, Player player) {
         if (!isCarrying(teamNumber, player.getUniqueId())) return;
 
-        Messages.debug("[CTF] Team " + teamNumber + " flag holder left the game: " + player.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Team " + teamNumber + " flag holder left the game: " + player.getName());
         dropCarriedFlag(teamNumber, player, "gamemode-ctf.flag-holder-left");
     }
 
@@ -610,7 +610,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         }
 
         String teamName = teamNumber == 1 ? "Red" : "Blue";
-        Messages.debug("[CTF] Removing player " + player.getName() + " who was carrying " + teamName + " flag");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Removing player " + player.getName() + " who was carrying " + teamName + " flag");
 
         if (flag.bannerDisplay() != null && !flag.bannerDisplay().isDead()) {
             if (flag.bannerDisplay().getVehicle() != null) {
@@ -729,7 +729,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         for (TeamColor color : TeamColor.values()) {
             Location spot = template != null ? template.getFinalStandFlag(color) : null;
             if (spot == null) {
-                Messages.debug("[CTF] No Final Stand spot for the " + color.getDisplayName() + " flag - it stays where it is");
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] No Final Stand spot for the " + color.getDisplayName() + " flag - it stays where it is");
                 continue;
             }
 
@@ -750,9 +750,9 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
         if (team1Captures != team2Captures) {
             suddenDeathWinningTeam = team1Captures > team2Captures ? 1 : 2;
-            Messages.debug("[CTF] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam + " with " + Math.max(team1Captures, team2Captures) + " captures");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam + " with " + Math.max(team1Captures, team2Captures) + " captures");
         } else {
-            Messages.debug("[CTF] Sudden death cycle tied " + team1Captures + "-" + team2Captures + "; restarting");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Sudden death cycle tied " + team1Captures + "-" + team2Captures + "; restarting");
         }
     }
 
@@ -773,7 +773,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
         // The tie/restart chat message and sound are already sent once by
         // SuddenDeathManager#broadcastCycleRestartMessage() - don't duplicate them here.
-        Messages.debug("[CTF] Sudden death capture counters and scoreboard indicators reset for next cycle");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Sudden death capture counters and scoreboard indicators reset for next cycle");
     }
 
     @Override
@@ -1000,7 +1000,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
             returnFlagToBase(teamNumber);
         }, Math.max(1L, FLAG_RETURN_MS / 50L));
         flagReturnTasks.put(color, returnTask);
-        Messages.debug("[CTF] Scheduled return timer for Team " + teamNumber + " flag to " + FLAG_RETURN_MS + "ms");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Scheduled return timer for Team " + teamNumber + " flag to " + FLAG_RETURN_MS + "ms");
     }
 
      private boolean isDroppedFlagWaitingForReturn(int teamNumber) {
@@ -1158,10 +1158,10 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private void enterSuddenDeath() {
         suddenDeathManager.enterSuddenDeath();
         suddenDeathManager.startCycleTimer();
-        Messages.debug("[CTF] Entering sudden death mode - match score is 3-3");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Entering sudden death mode - match score is 3-3");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.sudden-death");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.sudden-death-timer-start");
-        Messages.debug("[CTF] Entered sudden death - 3-minute sudden-death initial period started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Entered sudden death - 3-minute sudden-death initial period started");
     }
 
      private void dropFlagAtLocation(int teamNumber, Location location) {
@@ -1207,7 +1207,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
         suddenDeathManager.enterSuddenDeath();
         
-        Messages.debug("[CTF] Prepared sudden death round - match score is 3-3.");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Prepared sudden death round - match score is 3-3.");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.sudden-death");
         Messages.broadcast(session.getPlayers(), "gamemode-ctf.sudden-death-timer-start");
     }
@@ -1218,7 +1218,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
      */
     private void awardCarrierKillBonus(Team team, Player carrier) {
         long bonusPerPlayer = CARRIER_KILL_BONUS / 4;
-        Messages.debug("[CTF] " + carrier.getName() + " earned the carrier kill bonus for Team " + team.getTeamNumber());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] " + carrier.getName() + " earned the carrier kill bonus for Team " + team.getTeamNumber());
         session.getRewardManager().grantKillOrObjective(carrier, RewardType.OBJECTIVE_GAMEMODE_BONUS, 0);
 
         for (UUID uuid : team.getPlayers()) {
@@ -1278,7 +1278,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         FlagState updatedFlag = flagState.withCarryingTask(task);
         flagStates.put(teamColor, updatedFlag);
 
-        Messages.debug("[CTF] Started carrying task for banner on " + player.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Started carrying task for banner on " + player.getName());
     }
 
     /**

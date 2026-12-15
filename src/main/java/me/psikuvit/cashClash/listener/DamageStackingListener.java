@@ -104,7 +104,7 @@ public class DamageStackingListener implements Listener {
         if (own != null && tick - own < iFrames) return;
 
         victim.setNoDamageTicks(0);
-        Messages.debug(victim, "COMBAT", "Damage stacking: " + attacker.getName() + " got through another attacker's i-frames");
+        Messages.debug(victim, Messages.DebugCategory.COMBAT, "Damage stacking: " + attacker.getName() + " got through another attacker's i-frames");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

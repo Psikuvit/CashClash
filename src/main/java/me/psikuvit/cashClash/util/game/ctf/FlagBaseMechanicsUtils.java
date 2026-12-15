@@ -93,7 +93,7 @@ public class FlagBaseMechanicsUtils {
                 .withCarryingTask(null);
 
         flagStates.put(color, returnedFlag);
-        Messages.debug("[CTF] Returned Team " + teamNumber + " flag to base");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Returned Team " + teamNumber + " flag to base");
 
         return returnedFlag;
     }
@@ -128,7 +128,7 @@ public class FlagBaseMechanicsUtils {
                 .withCarryingTask(null);
 
         flagStates.put(color, droppedFlag);
-        Messages.debug("[CTF] Dropped Team " + teamNumber + " flag at " + adjustedLocation);
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Dropped Team " + teamNumber + " flag at " + adjustedLocation);
 
         return droppedFlag;
     }

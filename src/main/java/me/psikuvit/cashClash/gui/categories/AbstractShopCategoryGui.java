@@ -167,7 +167,6 @@ public abstract class AbstractShopCategoryGui extends AbstractGui {
             SoundUtils.play(viewer, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
-        Messages.debug(rec.toString());
 
         CashClashPlugin.getInstance().getShopService().processRefund(viewer, rec);
         refresh();

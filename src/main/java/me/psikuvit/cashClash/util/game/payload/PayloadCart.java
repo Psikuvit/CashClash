@@ -75,7 +75,7 @@ public class PayloadCart {
     private static final double WALL_NOISE = 1.0E-4;
     private static final double MILLIS_PER_TICK = 50.0;
     private static final int MOST_TICKS_BEHIND = 20;
-    private static final String DEBUG = "PAYLOAD";
+    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
 
     /**
      * What the payload's parts are found for.
@@ -340,7 +340,7 @@ public class PayloadCart {
      * Whether this tick's movement is logged: under debug, every {@code debug-movement-interval-ticks}.
      */
     private boolean isDebugTick() {
-        return debugTicks % settings.debugInterval() == 0;
+        return debugTicks % settings.debugInterval() == 0 && Messages.isDebugEnabled(DEBUG);
     }
 
     /**

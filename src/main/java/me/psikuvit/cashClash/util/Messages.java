@@ -43,17 +43,6 @@ public final class Messages {
     // When each player was last shown an error message (epoch millis)
     private static final Map<UUID, Long> lastErrorAt = new ConcurrentHashMap<>();
 
-    /**
-     * Log a debug message to the console if debug mode is enabled.
-     *
-     * @param category The debug category (type-safe enum)
-     * @param message The debug message
-     */
-    public static void debug(@NotNull DebugCategory category, @NotNull String message) {
-        if (!isDebugEnabled()) return;
-        CashClashPlugin.getInstance().getLogger().info("[DEBUG:" + category.name() + "] " + message);
-    }
-
     private Messages() {
         throw new AssertionError("Nope.");
     }
@@ -61,71 +50,29 @@ public final class Messages {
     // ==================== DEBUG ====================
 
     /**
-     * Check if debug mode is enabled in config.
+     * Whether {@code category}'s debug mode is on. Ask this first wherever putting the message
+     * together costs something or happens every tick.
      */
-    public static boolean isDebugEnabled() {
-        return CashClashPlugin.getInstance().getConfigManager().isDebugEnabled();
+    public static boolean isDebugEnabled(@NotNull DebugCategory category) {
+        return CashClashPlugin.getInstance().getConfigManager().isDebugEnabled(category);
     }
 
     /**
-     * Log a debug message to the console if debug mode is enabled.
-     *
-     * @param category The debug category (string for backwards compatibility)
-     * @param message The debug message
+     * Logs a debug message to the console, if {@code category}'s debug mode is on.
      */
-    public static void debug(@NotNull String category, @NotNull String message) {
-        if (!isDebugEnabled()) return;
-        CashClashPlugin.getInstance().getLogger().info("[DEBUG:" + category + "] " + message);
+    public static void debug(@NotNull DebugCategory category, @NotNull String message) {
+        if (!isDebugEnabled(category)) return;
+        CashClashPlugin.getInstance().getLogger().info("[DEBUG:" + category.name() + "] " + message);
     }
 
     /**
-     * Log a debug message to the console if debug mode is enabled.
-     * Simple format without category.
-     *
-     * @param message The debug message
-     */
-    public static void debug(@NotNull String message) {
-        if (!isDebugEnabled()) return;
-        CashClashPlugin.getInstance().getLogger().info("[DEBUG] " + message);
-    }
-
-    /**
-     * Log a debug message with player context to the console if debug mode is enabled.
-     *
-     * @param player The player related to this debug message
-     * @param category The debug category (type-safe enum)
-     * @param message The debug message
+     * Logs a debug message about {@code player} to the console, if {@code category}'s debug mode
+     * is on.
      */
     public static void debug(@Nullable Player player, @NotNull DebugCategory category, @NotNull String message) {
-        if (!isDebugEnabled()) return;
+        if (!isDebugEnabled(category)) return;
         String playerName = player != null ? player.getName() : "null";
         CashClashPlugin.getInstance().getLogger().info("[DEBUG:" + category.name() + "] [" + playerName + "] " + message);
-    }
-
-    /**
-     * Log a debug message with player context to the console if debug mode is enabled.
-     *
-     * @param player The player related to this debug message
-     * @param category The debug category
-     * @param message The debug message
-     */
-    public static void debug(@Nullable Player player, @NotNull String category, @NotNull String message) {
-        if (!isDebugEnabled()) return;
-        String playerName = player != null ? player.getName() : "null";
-        CashClashPlugin.getInstance().getLogger().info("[DEBUG:" + category + "] [" + playerName + "] " + message);
-    }
-
-    /**
-     * Log a debug message with player context to the console if debug mode is enabled.
-     * Simple format without category.
-     *
-     * @param player The player related to this debug message
-     * @param message The debug message
-     */
-    public static void debug(@Nullable Player player, @NotNull String message) {
-        if (!isDebugEnabled()) return;
-        String playerName = player != null ? player.getName() : "null";
-        CashClashPlugin.getInstance().getLogger().info("[DEBUG] [" + playerName + "] " + message);
     }
 
     /**
@@ -440,9 +387,18 @@ public final class Messages {
     }
 
     /**
-     * Debug categories for type-safe debug logging.
+     * The debug modes: each is switched on and off on its own (config.yml {@code debug.<mode>},
+     * {@code /cc debug <mode>}) and logs under its own {@code [DEBUG:<MODE>]} tag.
      */
     public enum DebugCategory {
-        MYTHIC, SHOP, GAME, ARENA, PLAYER, CONFIG, PARTY, ECONOMY, KIT, LOBBY, LORE
+        PLAYER, GAME, GAMEMODE, PAYLOAD, COMBAT, ITEMS, MYTHIC, ARMOR, COOLDOWN, ECONOMY, SHOP, GUI, ARENA, BLOCKS,
+        SEQUENCE, LOBBY, PARTY, COMMAND, EFFECTS, CONFIG, STORAGE, SYSTEM;
+
+        /**
+         * The name it goes by in config.yml, messages.yml and the command.
+         */
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
     }
 }

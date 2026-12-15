@@ -45,7 +45,7 @@ public class FinalStandManager {
      */
     public void start() {
         if (active) {
-            Messages.debug("[FinalStandManager] Final stand already active for session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
             return;
         }
         active = true;
@@ -54,7 +54,7 @@ public class FinalStandManager {
 
         long ticksDelay = Math.max(1, durationMs / 50);
         task = session.runTaskLater(this::activate, ticksDelay);
-        Messages.debug("[FinalStandManager] Final stand timer started for " + durationMs + "ms in session " + session.getSessionId());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand timer started for " + durationMs + "ms in session " + session.getSessionId());
     }
 
     /**
@@ -64,19 +64,19 @@ public class FinalStandManager {
      */
     public void startUntilWin() {
         if (active) {
-            Messages.debug("[FinalStandManager] Final stand already active for session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
             return;
         }
         active = true;
         startMs = session.now();
         unlimited = true;
         // Do not schedule a timer; final-stand remains until cancelled
-        Messages.debug("[FinalStandManager] Final stand started (until-win mode) for session " + session.getSessionId());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand started (until-win mode) for session " + session.getSessionId());
         announceActivation();
     }
 
     private void activate() {
-        Messages.debug("[FinalStandManager] Final stand timer elapsed - activating final stand");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand timer elapsed - activating final stand");
         announceActivation();
     }
 
@@ -99,7 +99,7 @@ public class FinalStandManager {
         active = false;
         startMs = 0;
         unlimited = false;
-        Messages.debug("[FinalStandManager] Final stand cancelled");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand cancelled");
     }
 
     public boolean isActive() {

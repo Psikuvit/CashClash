@@ -187,7 +187,7 @@ public class SoulKatanaHandler extends WeaponItemHandler {
      */
     private void startSoulKatanaHealingMark(Player target) {
         Messages.send(target, "customitem.soul-katana-healing-reduced", "percent", String.valueOf(cfg.getSoulKatanaHealingReductionPercent()));
-        Messages.debug(target, "PARTICLES", "Soul Katana mark: " + cfg.getSoulKatanaHealingMarkParticleCount() + " sculk soul(s) per point");
+        Messages.debug(target, Messages.DebugCategory.EFFECTS,"Soul Katana mark: " + cfg.getSoulKatanaHealingMarkParticleCount() + " sculk soul(s) per point");
         HealingMarkUtils.show(target, Particle.SCULK_SOUL, cfg.getSoulKatanaHealingMarkSpread(),
                 cfg.getSoulKatanaHealingMarkParticleCount(), Sound.BLOCK_SCULK_SENSOR_CLICKING, "customitem.soul-katana-healing-restored");
     }
@@ -219,7 +219,7 @@ public class SoulKatanaHandler extends WeaponItemHandler {
         player.setVelocity(new Vector(0, Math.min(0, player.getVelocity().getY()), 0));
         Messages.send(player, "customitem.soul-katana-dash-stopped");
         SoundUtils.play(player, Sound.ENTITY_PHANTOM_HURT, 1.0f, 0.8f);
-        Messages.debug(player, "WEAPON", "Soul Katana dash interrupted");
+        Messages.debug(player, Messages.DebugCategory.ITEMS,"Soul Katana dash interrupted");
     }
 
     private static boolean isStuck(Player player) {

@@ -46,16 +46,16 @@ public class ItemsConfig {
 
         // Validate and auto-add missing fields
         if (!validator.validateItemsConfig(config, true)) {
-            Messages.debug("CONFIG", "Items configuration has errors - check warnings above");
+            Messages.debug(Messages.DebugCategory.CONFIG, "Items configuration has errors - check warnings above");
         }
 
         // Save if any fields were added
         if (validator.getAddedCount() > 0) {
             try {
                 config.save(configFile);
-                Messages.debug("CONFIG", "Saved items.yml with " + validator.getAddedCount() + " new default values");
+                Messages.debug(Messages.DebugCategory.CONFIG, "Saved items.yml with " + validator.getAddedCount() + " new default values");
             } catch (Exception e) {
-                Messages.debug("CONFIG", "Failed to save items.yml: " + e.getMessage());
+                Messages.debug(Messages.DebugCategory.CONFIG, "Failed to save items.yml: " + e.getMessage());
             }
         }
     }
@@ -1371,7 +1371,7 @@ public class ItemsConfig {
 
             Enchantment enchantment = registry.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
             if (enchantment == null) {
-                Messages.debug("CONFIG", "Unknown permanent enchant '" + key + "' on " + itemKey);
+                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown permanent enchant '" + key + "' on " + itemKey);
                 continue;
             }
             enchants.put(enchantment, level);

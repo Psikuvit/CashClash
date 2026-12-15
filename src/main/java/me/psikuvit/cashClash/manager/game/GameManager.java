@@ -35,7 +35,7 @@ public class GameManager implements Shutdownable {
         GameSession session = new GameSession(arenaNumber, CashClashPlugin.getInstance());
         activeSessions.put(session.getSessionId(), session);
         arenaToSession.put(arenaNumber, session);
-        Messages.debug("GAME", "Registered new session " + session.getSessionId() + " for arena " + arenaNumber);
+        Messages.debug(Messages.DebugCategory.GAME,"Registered new session " + session.getSessionId() + " for arena " + arenaNumber);
         return session;
     }
 
@@ -50,7 +50,7 @@ public class GameManager implements Shutdownable {
             playerToSession.entrySet().removeIf(e ->
                     e.getValue() != null && e.getValue().getSessionId().equals(sessionId));
             arenaToSession.values().removeIf(s -> s.getSessionId().equals(sessionId));
-            Messages.debug("GAME", "Removed session " + sessionId);
+            Messages.debug(Messages.DebugCategory.GAME,"Removed session " + sessionId);
         }
     }
 
@@ -60,12 +60,12 @@ public class GameManager implements Shutdownable {
 
     public void addPlayerToSession(Player player, GameSession session) {
         playerToSession.put(player.getUniqueId(), session);
-        Messages.debug(player, "GAME", "Added to session " + session.getSessionId());
+        Messages.debug(player, Messages.DebugCategory.GAME,"Added to session " + session.getSessionId());
     }
 
     public void removePlayerFromSession(Player player) {
         playerToSession.remove(player.getUniqueId());
-        Messages.debug(player, "GAME", "Removed from session");
+        Messages.debug(player, Messages.DebugCategory.GAME,"Removed from session");
     }
 
     public Collection<GameSession> getActiveSessions() {

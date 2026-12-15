@@ -63,12 +63,12 @@ public class SuddenDeathManager {
 
     public void enterSuddenDeath() {
         if (inSuddenDeath) {
-            Messages.debug("[SuddenDeathManager] Already in sudden death mode");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Already in sudden death mode");
             return;
         }
 
         inSuddenDeath = true;
-        Messages.debug("[SuddenDeathManager] Entering sudden death mode (buy phase) - cycle timer starts at combat phase");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Entering sudden death mode (buy phase) - cycle timer starts at combat phase");
     }
 
     /**
@@ -84,7 +84,7 @@ public class SuddenDeathManager {
 
         cycleNumber = 1;
         startCycle(initialCycleDurationMs);
-        Messages.debug("[SuddenDeathManager] Sudden death cycle timer started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Sudden death cycle timer started");
         // Schedule periodic tick to advance sudden-death cycles automatically every second
         if (cycleTask == null) {
             cycleTask = SchedulerUtils.runTaskTimer(() -> {
@@ -97,7 +97,7 @@ public class SuddenDeathManager {
                         cycleTask = null;
                     }
                 } catch (Exception e) {
-                    Messages.debug("[SuddenDeathManager] Exception during cycle tick: " + e.getMessage());
+                    Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Exception during cycle tick: " + e.getMessage());
                 }
             }, 20L, 20L);
         }
@@ -124,7 +124,7 @@ public class SuddenDeathManager {
 
         if (gamemode != null && gamemode.getWinningTeam() > 0) {
             cycleActive = false;
-            Messages.debug("[SuddenDeathManager] Sudden death cycle resolved by Team " + gamemode.getWinningTeam());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Sudden death cycle resolved by Team " + gamemode.getWinningTeam());
             return CycleTickResult.RESOLVED;
         }
 
@@ -140,12 +140,12 @@ public class SuddenDeathManager {
         UUID uuid = player.getUniqueId();
         extraHeartHolders.add(uuid);
 
-        Messages.debug("[SuddenDeathManager] Granted permanent extra heart to: " + player.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Granted permanent extra heart to: " + player.getName());
 
         var ccp = session.getCashClashPlayer(uuid);
         if (ccp != null) {
             ccp.addHealthModifier(2.0);
-            Messages.debug("[SuddenDeathManager] Added +2 health to " + player.getName() + " via health modifier system");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Added +2 health to " + player.getName() + " via health modifier system");
         }
     }
 
@@ -163,7 +163,7 @@ public class SuddenDeathManager {
             CashClashPlayer ccp = session.getCashClashPlayer(playerUuid);
             if (ccp != null) {
                 ccp.removeHealthModifier(2.0);
-                Messages.debug("[SuddenDeathManager] Removed +2 health from " + p.getName() + " via health modifier system");
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Removed +2 health from " + p.getName() + " via health modifier system");
             }
         }
         extraHeartHolders.remove(playerUuid);
@@ -183,7 +183,7 @@ public class SuddenDeathManager {
             if (ccp != null) {
                 ccp.applyHealth();
             }
-            Messages.debug("[SuddenDeathManager] Reapplied extra heart to respawned player: " + player.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Reapplied extra heart to respawned player: " + player.getName());
         }
     }
 
@@ -231,7 +231,7 @@ public class SuddenDeathManager {
         }
         extraHeartHolders.clear();
 
-        Messages.debug("[SuddenDeathManager] Reset for new round");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Reset for new round");
     }
 
     /**
@@ -248,14 +248,14 @@ public class SuddenDeathManager {
         }
         extraHeartHolders.clear();
 
-        Messages.debug("[SuddenDeathManager] Cleaned up");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Cleaned up");
     }
 
     private void startCycle(long durationMs) {
         cycleActive = true;
         cycleDurationMs = durationMs;
         cycleEndsAtMs = System.currentTimeMillis() + durationMs;
-        Messages.debug("[SuddenDeathManager] Starting sudden death cycle " + cycleNumber + " for " + durationMs + "ms");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Starting sudden death cycle " + cycleNumber + " for " + durationMs + "ms");
     }
 
     /**
@@ -284,7 +284,7 @@ public class SuddenDeathManager {
             gamemode.onSuddenDeathCycleRestart();
         }
 
-        Messages.debug("[SuddenDeathManager] Sudden death tied - restarting cycle " + cycleNumber + " for " + repeatCycleDurationMs + "ms");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[SuddenDeath] Sudden death tied - restarting cycle " + cycleNumber + " for " + repeatCycleDurationMs + "ms");
     }
 
     private void broadcastCycleRestartMessage() {

@@ -694,7 +694,7 @@ public final class ParticleUtils {
         int totalTicks = riseTicks + (int) Math.round(staySeconds * 20);
         ItemStack item = new ItemStack(material);
         Color popColor = material == Material.TOTEM_OF_UNDYING ? Color.fromRGB(255, 220, 40) : Color.fromRGB(40, 200, 60);
-        Messages.debug(player, "PARTICLES", "Shoulder rise of " + material + ", pop colour " + popColor);
+        Messages.debug(player, Messages.DebugCategory.EFFECTS,"Shoulder rise of " + material + ", pop colour " + popColor);
         List<ItemDisplay> pair = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             pair.add(player.getWorld().spawn(shoulder(player, i, 0), ItemDisplay.class, d -> {

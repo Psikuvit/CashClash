@@ -1,8 +1,9 @@
 package me.psikuvit.cashClash.command.subcommands;
 
 import me.psikuvit.cashClash.CashClashPlugin;
-
 import me.psikuvit.cashClash.command.AbstractArgCommand;
+import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
@@ -13,13 +14,15 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Debug command to show player state, cooldowns, and items.
+ * Turns the debug modes on and off ({@code /cc debug <mode|all> <on|off>}, {@code list}), or shows
+ * a player's state ({@code /cc debug <player>}).
  */
 public class DebugCommand extends AbstractArgCommand {
 
@@ -29,9 +32,25 @@ public class DebugCommand extends AbstractArgCommand {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, String @NotNull [] args) {
-        if (args.length < 1) {
-            Messages.send(sender, "debug.usage");
-            return false;
+        ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
+        if (args.length < 1 || args[0].equalsIgnoreCase("list")) {
+            sendModes(sender, cfg);
+            return true;
+        }
+
+        List<Messages.DebugCategory> modes = findModes(args[0]);
+        if (!modes.isEmpty()) {
+            boolean enabled = !cfg.getDebugModes().containsAll(modes);
+            if (args.length > 1) {
+                enabled = args[1].equalsIgnoreCase("on");
+                if (!enabled && !args[1].equalsIgnoreCase("off")) {
+                    Messages.send(sender, "debug.mode-usage");
+                    return false;
+                }
+            }
+            cfg.setDebugModes(modes, enabled);
+            Messages.send(sender, enabled ? "debug.mode-on" : "debug.mode-off", "mode", args[0].toLowerCase(Locale.ROOT));
+            return true;
         }
 
         Player target = Bukkit.getPlayer(args[0]);
@@ -73,14 +92,34 @@ public class DebugCommand extends AbstractArgCommand {
         return true;
     }
 
+    /**
+     * The debug mode called {@code name}, every mode for "all", or none.
+     */
+    private List<Messages.DebugCategory> findModes(String name) {
+        if (name.equalsIgnoreCase("all")) return List.of(Messages.DebugCategory.values());
+        return Arrays.stream(Messages.DebugCategory.values()).filter(mode -> mode.key().equalsIgnoreCase(name)).toList();
+    }
+
+    private void sendModes(CommandSender sender, ConfigManager cfg) {
+        MessagesConfig messages = CashClashPlugin.getInstance().getMessagesConfig();
+        Messages.send(sender, "debug.mode-list-header");
+        for (Messages.DebugCategory mode : Messages.DebugCategory.values()) {
+            Messages.send(sender, cfg.isDebugEnabled(mode) ? "debug.mode-list-on" : "debug.mode-list-off",
+                    "mode", mode.key(), "description", messages.getMessage("debug.modes." + mode.key()));
+        }
+        Messages.send(sender, "debug.mode-usage");
+    }
+
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, String @NotNull [] args) {
-        if (args.length == 1) {
-            return Bukkit.getOnlinePlayers().stream()
-                    .map(Player::getName)
-                    .filter(name -> name.toLowerCase().startsWith(args[0].toLowerCase()))
-                    .collect(Collectors.toList());
-        }
-        return Collections.emptyList();
+        Stream<String> options = switch (args.length) {
+            case 1 -> Stream.of(Stream.of("list", "all"),
+                    Arrays.stream(Messages.DebugCategory.values()).map(Messages.DebugCategory::key),
+                    Bukkit.getOnlinePlayers().stream().map(Player::getName)).flatMap(names -> names);
+            case 2 -> findModes(args[0]).isEmpty() ? Stream.empty() : Stream.of("on", "off");
+            default -> Stream.empty();
+        };
+        String last = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
+        return options.filter(option -> option.toLowerCase(Locale.ROOT).startsWith(last)).toList();
     }
 }

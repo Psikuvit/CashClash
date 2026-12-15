@@ -27,7 +27,7 @@ public class PTPInventoryUtils {
         CashClashPlayer.stashFullInventory(president);
 
         SchedulerUtils.runTask(() -> {
-            Messages.debug("[PTP] Giving buff selection items to president: " + president.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Giving buff selection items to president: " + president.getName());
 
             president.getInventory().setItem(1, PresidentialBuffSelectionUtils.createStrengthBuffItem());
             president.getInventory().setItem(3, PresidentialBuffSelectionUtils.createSpeedBuffItem());
@@ -47,6 +47,6 @@ public class PTPInventoryUtils {
     public static void restoreInventory(Player player) {
         CashClashPlayer.restoreFullInventory(player);
         player.updateInventory();
-        Messages.debug("[PTP] Restored inventory for: " + player.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Restored inventory for: " + player.getName());
     }
 }

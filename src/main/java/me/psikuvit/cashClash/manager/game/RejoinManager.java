@@ -148,7 +148,7 @@ public class RejoinManager implements Shutdownable {
                         "player_name", getPlayerName(data.playerUuid()));
             }
 
-            Messages.debug("REJOIN", "Removed expired rejoin data for " + data.playerUuid());
+            Messages.debug(Messages.DebugCategory.PLAYER,"Removed expired rejoin data for " + data.playerUuid());
         }
     }
 
@@ -208,7 +208,7 @@ public class RejoinManager implements Shutdownable {
         );
 
         pendingRejoins.put(player.getUniqueId(), data);
-        Messages.debug("REJOIN", "Saved rejoin data for " + player.getName() + " in session " + session.getSessionId());
+        Messages.debug(Messages.DebugCategory.PLAYER,"Saved rejoin data for " + player.getName() + " in session " + session.getSessionId());
 
         // Notify team
         int timeout = configManager.getRejoinTimeoutSeconds();
@@ -320,7 +320,7 @@ public class RejoinManager implements Shutdownable {
 
             pendingRejoins.remove(player.getUniqueId());
             lastLeftSessions.remove(player.getUniqueId());
-            Messages.debug("REJOIN", "Successfully restored " + player.getName() + " to session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.PLAYER,"Successfully restored " + player.getName() + " to session " + session.getSessionId());
 
             // Notify team
             Messages.broadcast(session.getPlayers(), "rejoin.reconnected-broadcast",

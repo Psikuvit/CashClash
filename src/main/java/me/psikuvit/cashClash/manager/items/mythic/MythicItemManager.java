@@ -310,7 +310,7 @@ public class MythicItemManager {
 
         sessionAvailableMythics.put(sessionId, selectedMythics);
 
-        Messages.debug("MYTHIC", "Selected " + count + " legendaries for session " + sessionId + ": " +
+        Messages.debug(Messages.DebugCategory.MYTHIC,"Selected " + count + " legendaries for session " + sessionId + ": " +
             selectedMythics.stream().map(MythicItem::getDisplayName).reduce((a, b) -> a + ", " + b).orElse("none")
         );
     }

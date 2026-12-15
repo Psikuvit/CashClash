@@ -20,7 +20,7 @@ public class SchedulerUtils {
         try {
             return Bukkit.getScheduler().runTask(CashClashPlugin.getInstance(), runnable);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTask: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTask: " + ex.getMessage());
             return null;
         }
     }
@@ -30,7 +30,7 @@ public class SchedulerUtils {
         try {
             return Bukkit.getScheduler().runTaskLater(CashClashPlugin.getInstance(), runnable, ticks);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTaskLater: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTaskLater: " + ex.getMessage());
             return null;
         }
     }
@@ -40,7 +40,7 @@ public class SchedulerUtils {
         try {
             return Bukkit.getScheduler().runTaskAsynchronously(CashClashPlugin.getInstance(), runnable);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTaskAsync: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTaskAsync: " + ex.getMessage());
             return null;
         }
     }
@@ -50,7 +50,7 @@ public class SchedulerUtils {
         try {
             return Bukkit.getScheduler().runTaskTimer(CashClashPlugin.getInstance(), runnable, delay, period);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTaskTimer: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTaskTimer: " + ex.getMessage());
             return null;
         }
     }
@@ -65,7 +65,7 @@ public class SchedulerUtils {
         try {
             return runnable.runTaskTimer(CashClashPlugin.getInstance(), delay, period);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTaskTimer: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTaskTimer: " + ex.getMessage());
             return null;
         }
     }
@@ -75,7 +75,7 @@ public class SchedulerUtils {
         try {
             return Bukkit.getScheduler().runTaskTimerAsynchronously(CashClashPlugin.getInstance(), runnable, delay, period);
         } catch (IllegalPluginAccessException ex) {
-            Messages.debug("SYSTEM", "Scheduler prevented runTaskTimerAsync: " + ex.getMessage());
+            Messages.debug(Messages.DebugCategory.SYSTEM,"Scheduler prevented runTaskTimerAsync: " + ex.getMessage());
             return null;
         }
     }

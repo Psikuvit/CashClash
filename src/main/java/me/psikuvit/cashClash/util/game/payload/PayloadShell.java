@@ -55,7 +55,7 @@ final class PayloadShell {
     private static final int NO_GRAVITY = 5;
     private static final int MOB_FLAGS = 15;
     private static final int DEFAULT_STAYS_STILL = 18;
-    private static final String DEBUG = "PAYLOAD";
+    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
 
     // The server's own entity ids count up from 0
     private static final AtomicInteger NEXT_ENTITY_ID = new AtomicInteger(-1_000_000);
@@ -223,7 +223,7 @@ final class PayloadShell {
             staysStillIndex = (int) accessor.getClass().getMethod("id").invoke(accessor);
         } catch (ReflectiveOperationException | RuntimeException e) {
             staysStillIndex = DEFAULT_STAYS_STILL;
-            Messages.debug("GAME", "Couldn't look up the happy ghast's stays-still flag, using " + staysStillIndex + ": " + e);
+            Messages.debug(DEBUG,"Couldn't look up the happy ghast's stays-still flag, using " + staysStillIndex + ": " + e);
         }
         return staysStillIndex;
     }

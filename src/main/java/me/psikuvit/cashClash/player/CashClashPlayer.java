@@ -103,7 +103,7 @@ public class CashClashPlayer {
 
     public void deductCoins(long amount) {
         this.coins -= amount;
-        Messages.debug(player, "ECONOMY", "Deducted $" + amount + " (Total: $" + this.coins + ")");
+        Messages.debug(player, Messages.DebugCategory.ECONOMY,"Deducted $" + amount + " (Total: $" + this.coins + ")");
     }
 
     public void addCoins(long amount) {
@@ -111,7 +111,7 @@ public class CashClashPlayer {
         // Track lifetime coins earned for the leaderboard (excludes refunds/admin grants)
         PlayerDataManager manager = CashClashPlugin.getInstance().getPlayerDataManager();
         if (manager != null) manager.addEarnedCoins(uuid, amount);
-        Messages.debug(player, "ECONOMY", "Added $" + amount + " (Total: $" + this.coins + ")");
+        Messages.debug(player, Messages.DebugCategory.ECONOMY,"Added $" + amount + " (Total: $" + this.coins + ")");
     }
 
     /**
@@ -120,7 +120,7 @@ public class CashClashPlayer {
      */
     public void addCoinsSilently(long amount) {
         coins += amount;
-        Messages.debug(player, "ECONOMY", "Added $" + amount + " silently (Total: $" + this.coins + ")");
+        Messages.debug(player, Messages.DebugCategory.ECONOMY,"Added $" + amount + " silently (Total: $" + this.coins + ")");
     }
 
     public void handleDeath() {
@@ -247,7 +247,7 @@ public class CashClashPlayer {
             if (player.getHealth() > 0) {
                 player.setHealth(Math.min(player.getHealth(), maxHealth));
             }
-            Messages.debug(player, "HEALTH", "Set max health to " + maxHealth);
+            Messages.debug(player, Messages.DebugCategory.PLAYER,"Set max health to " + maxHealth);
         }
     }
 
@@ -261,7 +261,7 @@ public class CashClashPlayer {
         this.healthModifier = 0.0;
         applyHealth();
         healToFull();
-        Messages.debug(player, "HEALTH", "Reset health modifier and healed to full (" + getMaxHealth() + " max health)");
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"Reset health modifier and healed to full (" + getMaxHealth() + " max health)");
     }
 
     /**
@@ -406,7 +406,7 @@ public class CashClashPlayer {
         if (player == null || !player.isOnline()) return;
         double clamped = Math.clamp(health, 0.0, getMaxHealth());
         player.setHealth(clamped);
-        Messages.debug(player, "HEALTH", "setHealth(" + health + ") -> " + clamped + "/" + getMaxHealth());
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"setHealth(" + health + ") -> " + clamped + "/" + getMaxHealth());
     }
 
     /**
@@ -427,7 +427,7 @@ public class CashClashPlayer {
         if (effect == null || player == null) return;
         player.addPotionEffect(effect);
         trackedEffects.put(effect.getType(), effect);
-        Messages.debug(player, "POTION", "Applied " + effect.getType().getKey().getKey()
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"Applied " + effect.getType().getKey().getKey()
                 + " (amplifier=" + effect.getAmplifier() + ", duration=" + effect.getDuration() + "t)"
                 + " to " + player.getName() + " [" + player.getUniqueId() + "] - now tracking " + trackedEffects.size() + " effect(s)");
     }
@@ -460,7 +460,7 @@ public class CashClashPlayer {
         if (type == null || player == null) return;
         player.removePotionEffect(type);
         trackedEffects.remove(type);
-        Messages.debug(player, "POTION", "Removed " + type.getKey().getKey() + " from "
+        Messages.debug(player, Messages.DebugCategory.PLAYER,"Removed " + type.getKey().getKey() + " from "
                 + player.getName() + " [" + player.getUniqueId() + "]");
     }
 
@@ -680,7 +680,7 @@ public class CashClashPlayer {
         if (ccp != null) {
             ccp.applyEffect(effect);
         } else if (player != null) {
-            Messages.debug(player, "POTION", "No session wrapper for " + player.getName()
+            Messages.debug(player, Messages.DebugCategory.PLAYER,"No session wrapper for " + player.getName()
                     + " - applying " + effect.getType().getKey().getKey() + " untracked");
             player.addPotionEffect(effect);
         }

@@ -80,7 +80,7 @@ public class PresidentialBuffSelectionUtils {
         try {
             item.unsetData(DataComponentTypes.CONSUMABLE); // Remove default consumable behavior
         } catch (Exception e) {
-            Messages.debug("[PTP] Warning: Could not unset consumable data: " + e.getMessage());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Warning: Could not unset consumable data: " + e.getMessage());
         }
 
         return item;

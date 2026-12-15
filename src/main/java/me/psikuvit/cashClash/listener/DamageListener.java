@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.listener;
 
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
 import me.psikuvit.cashClash.game.GameSession;
@@ -74,6 +75,7 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.logging.Level;
 
 /**
  * Consolidated listener for all damage-related events.
@@ -195,10 +197,10 @@ public class DamageListener implements Listener {
     }
 
     /**
-     * Log damage handling error
+     * Log damage handling error - always, with its stack trace: it's a bug, not debug output.
      */
     private void logDamageError(Player player, Exception e) {
-        Messages.debug("DAMAGE", "Error handling damage for " + player.getName() + ": " + e.getMessage());
+        CashClashPlugin.getInstance().getLogger().log(Level.WARNING, "Error handling damage for " + player.getName(), e);
     }
 
     /**
@@ -386,7 +388,7 @@ public class DamageListener implements Listener {
      * Log PvP damage error
      */
     private void logPvPDamageError(Exception e) {
-        Messages.debug("DAMAGE", "Error handling PvP damage: " + e.getMessage());
+        CashClashPlugin.getInstance().getLogger().log(Level.WARNING, "Error handling PvP damage", e);
     }
 
     /**
@@ -810,7 +812,7 @@ public class DamageListener implements Listener {
 
         CashClashPlayer attackerCcp = session.getCashClashPlayer(attacker.getUniqueId());
         if (attackerCcp != null && attackerCcp.isRespawnProtected()) {
-            Messages.debug(attacker, "DAMAGE", attacker.getName() + " (attacker) is respawn-protected - hit on "
+            Messages.debug(attacker, Messages.DebugCategory.COMBAT,attacker.getName() + " (attacker) is respawn-protected - hit on "
                     + victim.getName() + " ignored, protection expires at " + attackerCcp.getRespawnProtectionUntil());
             return false;
         }
@@ -821,7 +823,7 @@ public class DamageListener implements Listener {
                 return false;
             }
 
-            Messages.debug(victim, "DAMAGE", victim.getName() + " (victim) is respawn-protected - hit from "
+            Messages.debug(victim, Messages.DebugCategory.COMBAT,victim.getName() + " (victim) is respawn-protected - hit from "
                     + attacker.getName() + " cancelled, protection expires at " + victimCcp.getRespawnProtectionUntil()
                     + " (now=" + System.currentTimeMillis() + ")");
             event.setCancelled(true);
@@ -845,7 +847,7 @@ public class DamageListener implements Listener {
         if (state == GameState.WAITING || state == GameState.SHOPPING || state == GameState.ENDING
                 || session.isActionsRestricted() || session.isDamageDisabled() || session.isRoundEnding()) {
             event.setCancelled(true);
-            Messages.debug(player, "DAMAGE", "Damage cancelled - state=" + state
+            Messages.debug(player, Messages.DebugCategory.COMBAT,"Damage cancelled - state=" + state
                     + " actionsRestricted=" + session.isActionsRestricted()
                     + " damageDisabled=" + session.isDamageDisabled()
                     + " roundEnding=" + session.isRoundEnding()
@@ -1163,7 +1165,7 @@ public class DamageListener implements Listener {
         if (multiplier >= 1.0) return;
 
         event.setDamage(event.getDamage() * multiplier);
-        Messages.debug("ARMOR", "InvestorSet: Reduced melee damage from " + event.getDamage() / multiplier + " to " + event.getDamage());
+        Messages.debug(Messages.DebugCategory.ARMOR,"InvestorSet: Reduced melee damage from " + event.getDamage() / multiplier + " to " + event.getDamage());
     }
 
     /**
@@ -1186,7 +1188,7 @@ public class DamageListener implements Listener {
         double newDamage = Math.max(0, currentDamage - damageReduction);
 
         event.setDamage(newDamage);
-        Messages.debug(attacker, "STRENGTH_NERF: Reduced damage from " + currentDamage + " to " + newDamage +
+        Messages.debug(attacker, Messages.DebugCategory.COMBAT, "STRENGTH_NERF: Reduced damage from " + currentDamage + " to " + newDamage +
                       " (strength level " + (strength.getAmplifier() + 1) + ")");
     }
 
@@ -1211,7 +1213,7 @@ public class DamageListener implements Listener {
         double newDamage = currentDamage + damageRestored;
 
         event.setDamage(newDamage);
-        Messages.debug(attacker, "WEAKNESS_NERF: Restored damage from " + currentDamage + " to " + newDamage +
+        Messages.debug(attacker, Messages.DebugCategory.COMBAT, "WEAKNESS_NERF: Restored damage from " + currentDamage + " to " + newDamage +
                       " (weakness level " + (weakness.getAmplifier() + 1) + ")");
     }
 
@@ -1245,13 +1247,13 @@ public class DamageListener implements Listener {
             double cappedMultiplier = 1.0 + (maxPowerLevelRegularBow * 0.5);
             double cappedDamage = baseDamage * cappedMultiplier;
             event.setDamage(cappedDamage);
-            Messages.debug(attacker, "POWER_CAP: Reduced from power " + powerLevel + " to power " + maxPowerLevelRegularBow +
+            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "POWER_CAP: Reduced from power " + powerLevel + " to power " + maxPowerLevelRegularBow +
                           " (damage " + currentDamage + " -> " + cappedDamage + ")");
         } else {
             double nerfedMultiplier = 1.0 + (powerLevel * (0.5 * configManager.getPowerNerfMultiplier()));
             double nerfedDamage = baseDamage * nerfedMultiplier;
             event.setDamage(nerfedDamage);
-            Messages.debug(attacker, "POWER_NERF: Reduced damage from " + currentDamage + " to " + nerfedDamage +
+            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "POWER_NERF: Reduced damage from " + currentDamage + " to " + nerfedDamage +
                           " (power level " + powerLevel + ", legendary: " + isLegendary + ")");
         }
     }

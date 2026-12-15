@@ -74,7 +74,7 @@ public class PayloadGamemode extends Gamemode {
     public static final int ATTACKERS = 1;
     public static final int DEFENDERS = 2;
 
-    private static final String DEBUG = "PAYLOAD";
+    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
     // The defense trail floats this far over the ground it was set on
     private static final double TRAIL_HEIGHT = 0.15;
     private static final float TRAIL_PARTICLE_SIZE = 1.2f;
@@ -387,7 +387,7 @@ public class PayloadGamemode extends Gamemode {
         }
 
         List<Player> online = onlinePlayers();
-        if (ticks % 40 == 0) debugStatus(online);
+        if (ticks % 40 == 0 && Messages.isDebugEnabled(DEBUG)) debugStatus(online);
         if (ticks % Math.max(1, config.getPayloadDefenderZoneIntervalTicks()) == 0) tickDefenderZone();
         if (session.isRoundEnding() || getRecordedRoundWinner() != 0 || path == null || path.isEmpty()) {
             if (isDebugTick()) Messages.debug(DEBUG, "payload held: round ending " + session.isRoundEnding() + ", winner "
@@ -538,10 +538,11 @@ public class PayloadGamemode extends Gamemode {
     }
 
     /**
-     * Whether this tick's movement is logged: under debug, every {@code debug-movement-interval-ticks}.
+     * Whether this tick's movement is logged: under payload debug, every
+     * {@code debug-movement-interval-ticks}.
      */
     private boolean isDebugTick() {
-        return ticks % config.getPayloadDebugMovementIntervalTicks() == 0;
+        return Messages.isDebugEnabled(DEBUG) && ticks % config.getPayloadDebugMovementIntervalTicks() == 0;
     }
 
     private int countOnCart(Iterable<UUID> team) {
@@ -613,10 +614,10 @@ public class PayloadGamemode extends Gamemode {
         cart = PayloadCart.discover(world, origin.location(), origin.direction().getYaw(), PayloadCart.Settings.from(config),
                 PayloadCart.Use.GAME, CashClashPlugin.getInstance().getClientMotionManager());
         if (cart.isEmpty()) {
-            Messages.debug("GAME", "Payload: no '" + config.getPayloadPartTag() + "' parts found around checkpoint 1's start yet");
+            Messages.debug(DEBUG, "Payload: no '" + config.getPayloadPartTag() + "' parts found around checkpoint 1's start yet");
             return;
         }
-        Messages.debug("GAME", "Payload: found " + cart.getPartCount() + " part(s), " + cart.getCollisionPartCount() + " collision");
+        Messages.debug(DEBUG, "Payload: found " + cart.getPartCount() + " part(s), " + cart.getCollisionPartCount() + " collision");
         animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadAnimationFrames());
         if (path != null && !path.isEmpty()) cart.place(path.positionAt(distance), path.yawAt(distance));
     }

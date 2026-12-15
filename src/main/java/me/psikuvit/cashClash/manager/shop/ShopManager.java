@@ -79,25 +79,25 @@ public class ShopManager {
     public void createShopsForSession(GameSession session) {
         Arena arena = arenaManager.getArena(session.getArenaNumber());
         if (arena == null) {
-            Messages.debug("SHOP", "Cannot create shops: Arena not found for session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Arena not found for session " + session.getSessionId());
             return;
         }
 
         TemplateWorld tpl = arenaManager.getTemplate(arena.getTemplateId());
         if (tpl == null) {
-            Messages.debug("SHOP", "Cannot create shops: Template not configured for arena " + arena.getName());
+            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Template not configured for arena " + arena.getName());
             return;
         }
 
         World world = session.getGameWorld();
         if (world == null) {
-            Messages.debug("SHOP", "Cannot create shops: Game world not found for session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Game world not found for session " + session.getSessionId());
             return;
         }
 
         List<Location> villagerSpawns = tpl.getVillagersSpawnPoint();
         if (villagerSpawns.isEmpty()) {
-            Messages.debug("SHOP", "No villager spawn points configured for template " + tpl.getId());
+            Messages.debug(Messages.DebugCategory.SHOP,"No villager spawn points configured for template " + tpl.getId());
         }
 
         List<UUID> spawned = new ArrayList<>();
@@ -116,7 +116,7 @@ public class ShopManager {
 
         if (!spawned.isEmpty()) {
             sessionShops.computeIfAbsent(session.getSessionId(), id -> new ArrayList<>()).addAll(spawned);
-            Messages.debug("SHOP", "Spawned " + spawned.size() + " shop villagers for session " + session.getSessionId());
+            Messages.debug(Messages.DebugCategory.SHOP,"Spawned " + spawned.size() + " shop villagers for session " + session.getSessionId());
         }
     }
 

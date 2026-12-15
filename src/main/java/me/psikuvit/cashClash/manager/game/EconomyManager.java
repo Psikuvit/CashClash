@@ -102,7 +102,7 @@ public class EconomyManager {
             }
         }
 
-        Messages.debug("ECONOMY", "Round " + session.getCurrentRound() + " (economy round " + getEconomyRound(session)
+        Messages.debug(Messages.DebugCategory.ECONOMY,"Round " + session.getCurrentRound() + " (economy round " + getEconomyRound(session)
                 + ") pool " + pool + " - share " + share);
     }
 
@@ -172,7 +172,8 @@ public class EconomyManager {
         ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
         RoundData roundData = session.getCurrentRoundData();
         long nextPool = getNextRoundPool(session);
-        long idealTransfer = Math.round(nextPool * killTransferPercent(session, killerTeam, nextPool) / 100.0);
+        double percent = killTransferPercent(session, killerTeam, nextPool);
+        long idealTransfer = Math.round(nextPool * percent / 100.0);
         long victimPayout = standardShare(nextPool) + roundData.getPoolTransfers(victim.getUniqueId());
         long transfer = Math.max(0, Math.min(victimPayout, idealTransfer));
 
@@ -203,8 +204,8 @@ public class EconomyManager {
             session.getRewardManager().grantAssist(assister, 0);
         }
 
-        Messages.debug("ECONOMY", victim.getName() + " killed by " + killer.getName() + " - transfer " + transfer
-                + " of next pool " + nextPool + " (killer " + killerShare + ", " + assisters.size() + " assist(s) at " + assistShare + ")");
+        Messages.debug(Messages.DebugCategory.ECONOMY,victim.getName() + " killed by " + killer.getName() + " - transfer " + transfer
+                + " (" + percent + "% of next pool " + nextPool + ", victim had " + victimPayout + " coming; killer " + killerShare + ", " + assisters.size() + " assist(s) at " + assistShare + ")");
     }
 
     /**
@@ -256,7 +257,7 @@ public class EconomyManager {
             return false;
         }
 
-        Messages.debug("ECONOMY", "Transfer: " + sender.getPlayer().getName() + " -> " + receiver.getPlayer().getName() + " Amount: " + amount + " Fee: " + fee);
+        Messages.debug(Messages.DebugCategory.ECONOMY,"Transfer: " + sender.getPlayer().getName() + " -> " + receiver.getPlayer().getName() + " Amount: " + amount + " Fee: " + fee);
 
         sender.deductCoins(amount + fee);
         receiver.addCoins(amount);

@@ -109,10 +109,10 @@ public class AlchemistWandHandler extends MythicItemHandler {
     public void useAlchemistBlinkSwap(Player player) {
         UUID uuid = player.getUniqueId();
 
-        Messages.debug(player, "ALCHEMIST_WAND: Blink Swap triggered");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Blink Swap triggered");
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.ALCHEMIST_BLINK_SWAP)) {
-            Messages.debug(player, "ALCHEMIST_WAND: Blink Swap on cooldown - "
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Blink Swap on cooldown - "
                     + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_BLINK_SWAP) + "s");
             manager.flashCooldown(player);
             return;
@@ -121,7 +121,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         LivingEntity target = AbilityTargets.lookedAt(player, cfg.getAlchemistBlinkSwapRange(),
                 cfg.getAlchemistBlinkSwapHitboxSize(), entity -> AbilityTargets.isAlly(player, entity));
         if (target == null) {
-            Messages.debug(player, "ALCHEMIST_WAND: No teammate in sight");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: No teammate in sight");
             return;
         }
 
@@ -152,7 +152,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
                 cfg.getAlchemistBlinkSwapCooldown()
         );
 
-        Messages.debug(player, "ALCHEMIST_WAND: Blink Swap successful with " + target.getName());
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Blink Swap successful with " + target.getName());
     }
 
     /**
@@ -288,14 +288,14 @@ public class AlchemistWandHandler extends MythicItemHandler {
      */
     public void useAlchemistTidyUp(Player wielder) {
         UUID uuid = wielder.getUniqueId();
-        Messages.debug(wielder, "ALCHEMIST_WAND: Tidy Up triggered");
+        Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up triggered");
 
         if (alchemistTidyUpExpiry.containsKey(uuid)) {
             return; // already active, left-clicking again does nothing extra
         }
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.ALCHEMIST_TIDY_UP)) {
-            Messages.debug(wielder, "ALCHEMIST_WAND: Tidy Up on cooldown - "
+            Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up on cooldown - "
                     + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TIDY_UP) + "s");
             manager.flashCooldown(wielder);
             return;
@@ -522,7 +522,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
             for (PotionEffectType type : effectsToRemove) {
                 if (keepsEffect(session, member, type)) {
                     if (member.hasPotionEffect(type)) {
-                        Messages.debug(attacker, "ALCHEMIST_WAND: Tidy Up kept " + type.getKey().getKey() + " on " + member.getName());
+                        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up kept " + type.getKey().getKey() + " on " + member.getName());
                     }
                     continue;
                 }
@@ -531,7 +531,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
             if (sameTeam && cleanseAbilityDebuffs(member)) tidiedAny = true;
             if (!sameTeam && stripInvisibility(member)) {
                 tidiedAny = true;
-                Messages.debug(attacker, "ALCHEMIST_WAND: Tidy Up stripped invisibility off " + member.getName());
+                Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up stripped invisibility off " + member.getName());
             }
 
             if (tidiedAny) {
@@ -541,7 +541,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
             }
         }
 
-        Messages.debug(attacker, "ALCHEMIST_WAND: Tidy Up resolved on " + victim.getName()
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up resolved on " + victim.getName()
                 + " (" + (sameTeam ? "cleanse" : "strip") + ")");
 
         endAlchemistTidyUp(attacker, false);
@@ -694,10 +694,10 @@ public class AlchemistWandHandler extends MythicItemHandler {
     public void useAlchemistTaunt(Player wielder) {
         UUID uuid = wielder.getUniqueId();
 
-        Messages.debug(wielder, "ALCHEMIST_WAND: Taunt triggered");
+        Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt triggered");
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT)) {
-            Messages.debug(wielder, "ALCHEMIST_WAND: Taunt on cooldown - "
+            Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt on cooldown - "
                     + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT) + "s");
             manager.flashCooldown(wielder);
             return;
@@ -730,7 +730,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         alchemistTaunts.put(uuid, new TauntSession(uuid, chained, liveEdges, expiresAt, tickTask));
 
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT, cfg.getAlchemistTauntCooldown());
-        Messages.debug(wielder, "ALCHEMIST_WAND: Taunt activated with " + chained.size() + " chained players");
+        Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt activated with " + chained.size() + " chained players");
         Messages.send(wielder, "mythic.alchemist-taunt-activated");
         SoundUtils.play(wielder, Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 0.8f);
     }

@@ -93,7 +93,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
      * @param isMelee Whether this is a melee hit (skips the redundant damage call and the poison)
      */
     public void handleGoblinSpearHit(Player shooter, LivingEntity victim, boolean isMelee) {
-        Messages.debug(shooter, "GOBLIN_SPEAR: Hit " + victim.getName() + " (Melee: " + isMelee + ")");
+        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Hit " + victim.getName() + " (Melee: " + isMelee + ")");
 
         if (!isMelee) {
             victim.damage(cfg.getGoblinSpearDamage(), shooter);
@@ -104,10 +104,10 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 } else {
                     victim.addPotionEffect(new PotionEffect(PotionEffectType.POISON, cfg.getGoblinPoisonDuration(), cfg.getGoblinPoisonLevel(), false, true));
                 }
-                Messages.debug(shooter, "GOBLIN_SPEAR: Venom Javelin - Poison " + (cfg.getGoblinPoisonLevel() + 1));
+                Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Venom Javelin - Poison " + (cfg.getGoblinPoisonLevel() + 1));
             }
         } else {
-            Messages.debug(shooter, "GOBLIN_SPEAR: Melee hit - no poison");
+            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Melee hit - no poison");
         }
 
         ParticleUtils.slime(victim.getLocation().add(0, 1, 0), 20, 0.5);
@@ -140,7 +140,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
             return;
         }
 
-        Messages.debug(player, "GOBLIN_SPEAR: Charge started!");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charge started!");
         Messages.send(player, "mythic.charge-activated");
         SoundUtils.play(player, Sound.ENTITY_RAVAGER_ROAR, 1.0f, 1.5f);
 
@@ -204,7 +204,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
                     // Catch the player
                     caughtPlayers.add(target);
-                    Messages.debug(player, "GOBLIN_SPEAR: Caught " + target.getName());
+                    Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Caught " + target.getName());
                     AbilityTargets.playSound(target, Sound.ENTITY_PLAYER_HURT, 1.0f, 1.0f);
                 }
 
@@ -248,7 +248,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         TimerDisplayUtils.stopCountdownTimer(uuid, PRIORITY_CHARGE_TIMER);
 
         if (!hitWall) {
-            Messages.debug(player, "GOBLIN_SPEAR: Charge ended without wall impact");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charge ended without wall impact");
         } else {
             double secondsTraveled = ticksTraveled / 20.0;
             double damage = secondsTraveled * cfg.getGoblinChargeRecoilDamagePerSecond();
@@ -268,7 +268,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
             SoundUtils.play(player, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 1.0f, 0.8f);
 
             if (caughtPlayers == null || caughtPlayers.isEmpty()) {
-                Messages.debug(player, "GOBLIN_SPEAR: Charge ended, no players caught, self recoil damage " + damage);
+                Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charge ended, no players caught, self recoil damage " + damage);
             } else {
                 for (LivingEntity caught : caughtPlayers) {
                     if (!AbilityTargets.isPresent(caught)) continue;
@@ -287,7 +287,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
                     ParticleUtils.damageIndicator(caught.getLocation().add(0, 1, 0), 20, 0.5);
                     AbilityTargets.playSound(caught, Sound.ENTITY_PLAYER_HURT, 1.0f, 0.8f);
 
-                    Messages.debug(player, "GOBLIN_SPEAR: Wall impact dealt " + enemyDamage + " damage + Poison to " + caught.getName());
+                    Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Wall impact dealt " + enemyDamage + " damage + Poison to " + caught.getName());
                 }
 
                 Messages.send(player, "mythic.wall-impact", "{damage}", String.valueOf((int) enemyDamage), "{enemy_count}", String.valueOf(caughtPlayers.size()));
@@ -296,7 +296,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
         // Set cooldown
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.GOBLIN_SPEAR_CHARGE, cfg.getGoblinChargeCooldown());
-        Messages.debug(player, "GOBLIN_SPEAR: Charge cooldown set to " + cfg.getGoblinChargeCooldown() + "s");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charge cooldown set to " + cfg.getGoblinChargeCooldown() + "s");
 
         // Stop the player
         player.setVelocity(new Vector(0, 0, 0));
@@ -351,7 +351,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         EntityDamageEvent lastDamage = player.getLastDamageCause();
         if (charged && lastDamage != null && lastDamage.getCause() == EntityDamageEvent.DamageCause.VOID) {
             pendingVoidCooldowns.add(uuid);
-            Messages.debug(player, "GOBLIN_SPEAR: Died in the void from a charge - void cooldown on respawn");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Died in the void from a charge - void cooldown on respawn");
         }
     }
 
@@ -384,7 +384,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         player.setCooldown(Keys.GOBLIN_SPEAR_COOLDOWN_GROUP, seconds * 20);
         SoundUtils.play(player, Sound.ENTITY_RAVAGER_STUNNED, volume, 1.0f);
         Messages.send(player, messageKey);
-        Messages.debug(player, "GOBLIN_SPEAR: Void cooldown " + seconds + "s");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Void cooldown " + seconds + "s");
     }
 
     /**
@@ -404,7 +404,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         player.teleport(ahead, TeleportFlag.Relative.YAW, TeleportFlag.Relative.PITCH,
                 TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y,
                 TeleportFlag.Relative.VELOCITY_Z, TeleportFlag.Relative.VELOCITY_ROTATION);
-        Messages.debug(player, "GOBLIN_SPEAR: Crouching charger stalled at an edge (moved "
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Crouching charger stalled at an edge (moved "
                 + String.format("%.2f", moved) + " of " + speed + "), pushed on");
         return ahead;
     }
@@ -418,7 +418,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         if (previous == null || previous.getWorld() != now.getWorld()) return player.getVelocity().getY();
         if (player.isOnGround()) return -GRAVITY * AIR_DRAG;
         double speed = (now.getY() - previous.getY() - GRAVITY) * AIR_DRAG;
-        Messages.debug(player, "GOBLIN_SPEAR: Charging in the air, falling at " + String.format("%.2f", speed));
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charging in the air, falling at " + String.format("%.2f", speed));
         return speed;
     }
 
@@ -604,7 +604,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
         removeThrownSpears(session);
         player.getInventory().addItem(manager.createMythicItem(MythicItem.GOBLIN_SPEAR, player));
-        Messages.debug(player, "GOBLIN_SPEAR: Given back to its owner, who didn't have it");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Given back to its owner, who didn't have it");
     }
 
     /**

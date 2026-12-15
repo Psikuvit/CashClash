@@ -108,18 +108,18 @@ public class KillConfirmGamemode extends Gamemode {
 
     @Override
     public void onGameStart() {
-        Messages.debug("[KC] Gamemode started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Gamemode started");
         Messages.broadcast(session.getPlayers(), "gamemode-kc.game-started");
     }
 
     @Override
     public void onCombatPhaseStart() {
-        Messages.debug("[KC] Combat phase started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Combat phase started");
         if (suddenDeathManager.isInSuddenDeath()) {
             suddenDeathManager.startCycleTimer();
             suddenDeathCycleScore.put(TeamColor.RED, 0);
             suddenDeathCycleScore.put(TeamColor.BLUE, 0);
-            Messages.debug("[KC] Sudden death cycle started - score counters reset");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Sudden death cycle started - score counters reset");
         }
 
         cancelTask(zoneTickTask);
@@ -137,7 +137,7 @@ public class KillConfirmGamemode extends Gamemode {
         zoneTickTask = null;
         clearAllZones();
         clearNeutralTag();
-        Messages.debug("GAME", "[KC] Game ended - tags and the money tag cycle stopped");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Game ended - tags and the money tag cycle stopped");
     }
 
     @Override
@@ -302,9 +302,9 @@ public class KillConfirmGamemode extends Gamemode {
 
         if (score1 != score2) {
             suddenDeathWinningTeam = score1 > score2 ? 1 : 2;
-            Messages.debug("[KC] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam);
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam);
         } else {
-            Messages.debug("[KC] Sudden death cycle tied " + score1 + "-" + score2 + "; restarting");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[KC] Sudden death cycle tied " + score1 + "-" + score2 + "; restarting");
         }
     }
 
@@ -451,7 +451,7 @@ public class KillConfirmGamemode extends Gamemode {
                     cfg.getKCNeutralWarningSoundVolume(), cfg.getKCNeutralWarningSoundPitch());
             Messages.broadcast(session.getPlayers(), neutralKey("neutral-tag-warning", neutralHeart),
                     "seconds", String.valueOf(cfg.getKCNeutralWarningSeconds()));
-            Messages.debug("GAME", "KC neutral tag warning, heart variant: " + neutralHeart);
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "KC neutral tag warning, heart variant: " + neutralHeart);
         }
 
         if (neutralSpawnAt > 0 && now >= neutralSpawnAt) {
@@ -748,7 +748,7 @@ public class KillConfirmGamemode extends Gamemode {
         if (members.isEmpty()) return;
 
         long share = MONEY_BONUS / members.size();
-        Messages.debug("GAME", "KC neutral tag captured by team " + team + ": " + (heartVariant ? "heart bonus" : share + " coins each"));
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "KC neutral tag captured by team " + team + ": " + (heartVariant ? "heart bonus" : share + " coins each"));
         float soundVolume = CashClashPlugin.getInstance().getConfigManager().getKCNeutralCaptureSoundVolume();
 
         for (UUID uuid : members) {

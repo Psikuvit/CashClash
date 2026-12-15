@@ -57,10 +57,10 @@ public class ElectricEelHandler extends MythicItemHandler {
     public void handleElectricEelChain(Player attacker, LivingEntity victim) {
         UUID uuid = attacker.getUniqueId();
 
-        Messages.debug(attacker, "ELECTRIC_EEL: Chain damage check");
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: Chain damage check");
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.ELECTRIC_EEL_CHAIN)) {
-            Messages.debug(attacker, "ELECTRIC_EEL: Chain on cooldown");
+            Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: Chain on cooldown");
             return;
         }
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ELECTRIC_EEL_CHAIN, cfg.getEelChainCooldown());
@@ -79,7 +79,7 @@ public class ElectricEelHandler extends MythicItemHandler {
             ParticleUtils.spawn(Particle.ENCHANTED_HIT, target.getLocation().add(0, 1, 0), 13, 0.5, 0.5, 0.5, 0);
         }
 
-        Messages.debug(attacker, "ELECTRIC_EEL: Chained to " + chainCount + " enemies, radius: " + radius + ", damage: " + cfg.getEelChainDamage());
+        Messages.debug(attacker, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: Chained to " + chainCount + " enemies, radius: " + radius + ", damage: " + cfg.getEelChainDamage());
         SoundUtils.playAt(victimLoc, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 1.5f);
     }
 
@@ -101,7 +101,7 @@ public class ElectricEelHandler extends MythicItemHandler {
         if (charges <= 0) {
             long readyAt = eelNextChargeReadyAt.getOrDefault(uuid, now);
             long remaining = Math.max(0, (readyAt - now) / 1000L);
-            Messages.debug(player, "ELECTRIC_EEL: No dash charges left - next in " + remaining + "s");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: No dash charges left - next in " + remaining + "s");
             manager.flashCooldown(player);
             return;
         }
@@ -121,7 +121,7 @@ public class ElectricEelHandler extends MythicItemHandler {
         if (result != null && result.getHitBlock() != null) {
             double hitDistance = result.getHitPosition().distance(start.toVector());
             pushStrength = Math.max(0.1, hitDistance - 0.5);
-            Messages.debug(player, "ELECTRIC_EEL: Dash hit wall, reduced push strength");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: Dash hit wall, reduced push strength");
         }
 
         player.setVelocity(direction.multiply(pushStrength));
@@ -159,7 +159,7 @@ public class ElectricEelHandler extends MythicItemHandler {
         }, 0L, 1L);
 
         manager.trackTask(uuid, scanTask);
-        Messages.debug(player, "ELECTRIC_EEL: Dash used, distance: " + pushStrength);
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "ELECTRIC_EEL: Dash used, distance: " + pushStrength);
     }
 
     /**

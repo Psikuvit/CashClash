@@ -12,6 +12,8 @@ import org.bukkit.entity.EntityType;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +31,8 @@ public class ConfigManager {
 
     private FileConfiguration config;
     private final ConfigValidator validator = new ConfigValidator();
+    // Read on every debug call, from packet and async threads too - replaced whole, never changed
+    private volatile Set<Messages.DebugCategory> debugModes = EnumSet.noneOf(Messages.DebugCategory.class);
 
     public ConfigManager() {
         loadConfig();
@@ -63,6 +67,7 @@ public class ConfigManager {
             plugin.getLogger().info("No new values to add, config is up to date");
         }
         addPayloadSideLine(plugin, configFile);
+        loadDebugModes();
     }
 
     /**
@@ -99,11 +104,40 @@ public class ConfigManager {
 
     // ==================== GAME SETTINGS ====================
 
+    private void loadDebugModes() {
+        Set<Messages.DebugCategory> enabled = EnumSet.noneOf(Messages.DebugCategory.class);
+        for (Messages.DebugCategory category : Messages.DebugCategory.values()) {
+            if (config.getBoolean("debug." + category.key(), false)) enabled.add(category);
+        }
+        this.debugModes = enabled;
+    }
+
     /**
-     * Check if debug mode is enabled globally.
+     * Whether {@code category}'s debug mode is on.
      */
-    public boolean isDebugEnabled() {
-        return config.getBoolean("debug", false);
+    public boolean isDebugEnabled(Messages.DebugCategory category) {
+        return debugModes.contains(category);
+    }
+
+    /**
+     * Every debug mode that's on.
+     */
+    public Set<Messages.DebugCategory> getDebugModes() {
+        return Collections.unmodifiableSet(debugModes);
+    }
+
+    /**
+     * Turns debug modes on or off and saves them to config.yml, through the plugin's own copy
+     * (see {@link #setHubBlockBreaking}).
+     */
+    public void setDebugModes(Collection<Messages.DebugCategory> categories, boolean enabled) {
+        CashClashPlugin plugin = CashClashPlugin.getInstance();
+        for (Messages.DebugCategory category : categories) {
+            config.set("debug." + category.key(), enabled);
+            plugin.getConfig().set("debug." + category.key(), enabled);
+        }
+        plugin.saveConfig();
+        loadDebugModes();
     }
 
     /**
@@ -384,7 +418,7 @@ public class ConfigManager {
             try {
                 tiers.put(Double.parseDouble(key), section.getDouble(key));
             } catch (NumberFormatException e) {
-                Messages.debug("CONFIG", "Ignoring non-numeric comeback tier '" + key + "'");
+                Messages.debug(Messages.DebugCategory.CONFIG, "Ignoring non-numeric comeback tier '" + key + "'");
             }
         }
         return tiers;
@@ -847,7 +881,7 @@ public class ConfigManager {
             if (key != null) {
                 frames.add(key);
             } else {
-                Messages.debug("CONFIG", "Unknown payload animation frame: " + frame);
+                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown payload animation frame: " + frame);
             }
         }
         return frames;
@@ -883,7 +917,7 @@ public class ConfigManager {
             try {
                 types.add(EntityType.valueOf(name.toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException e) {
-                Messages.debug("CONFIG", "Unknown payload collision entity type: " + name);
+                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown payload collision entity type: " + name);
             }
         }
         return types;

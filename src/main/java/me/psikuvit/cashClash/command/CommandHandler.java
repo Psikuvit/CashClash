@@ -48,7 +48,6 @@ import me.psikuvit.cashClash.util.Messages;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 
@@ -156,13 +155,14 @@ public class CommandHandler extends Command {
         }
 
         if (!canUse(sender, sub)) {
+            Messages.debug(Messages.DebugCategory.COMMAND, sender.getName() + " was refused /cc " + String.join(" ", args));
             Messages.send(sender, "command.no-permission");
             return true;
         }
 
         // slice args
         String[] subArgs = args.length == 1 ? new String[0] : Arrays.copyOfRange(args, 1, args.length);
-        Messages.debug(sender instanceof Player ? (Player) sender : null, "COMMAND", "Executing subcommand: " + token + " with args: " + Arrays.toString(subArgs));
+        Messages.debug(Messages.DebugCategory.COMMAND, sender.getName() + " ran /cc " + String.join(" ", args));
         return sub.onCommand(sender, subArgs);
     }
 

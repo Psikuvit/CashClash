@@ -51,7 +51,7 @@ public class GameStateMachine {
      */
     public void transitionTo(GameState next) {
         if (!canTransitionTo(next)) {
-            Messages.debug("GAME", "Rejected invalid GameState transition: " + current + " -> " + next);
+            Messages.debug(Messages.DebugCategory.GAME, "Rejected invalid GameState transition: " + current + " -> " + next);
             return;
         }
         current = next;

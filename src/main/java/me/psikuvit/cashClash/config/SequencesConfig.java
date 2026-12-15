@@ -36,16 +36,16 @@ public class SequencesConfig {
 
         // Validate and auto-add missing fields
         if (!validator.validateSequencesConfig(config, true)) {
-            Messages.debug("CONFIG", "Sequences configuration has errors - check warnings above");
+            Messages.debug(Messages.DebugCategory.CONFIG, "Sequences configuration has errors - check warnings above");
         }
 
         // Save if any fields were added
         if (validator.getAddedCount() > 0) {
             try {
                 config.save(configFile);
-                Messages.debug("CONFIG", "Saved sequences.yml with " + validator.getAddedCount() + " new default values");
+                Messages.debug(Messages.DebugCategory.CONFIG, "Saved sequences.yml with " + validator.getAddedCount() + " new default values");
             } catch (Exception e) {
-                Messages.debug("CONFIG", "Failed to save sequences.yml: " + e.getMessage());
+                Messages.debug(Messages.DebugCategory.CONFIG, "Failed to save sequences.yml: " + e.getMessage());
             }
         }
 

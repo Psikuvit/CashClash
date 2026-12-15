@@ -196,7 +196,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         UUID id = attacker.getUniqueId();
         if (!burstingPlayers.remove(id)) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST, cfg.getDeathmaulerSoulBurstCooldown());
-        Messages.debug(attacker, "ARMOR", "Soul burst finished - " + cfg.getDeathmaulerSoulBurstCooldown() + "s cooldown started");
+        Messages.debug(attacker, Messages.DebugCategory.ARMOR, "Soul burst finished - " + cfg.getDeathmaulerSoulBurstCooldown() + "s cooldown started");
     }
 
     @Override

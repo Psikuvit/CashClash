@@ -91,7 +91,7 @@ public class BonusManager {
 
         long reward = bonusType.getReward();
 
-        Messages.debug("GAME", "Awarding bonus " + bonusType.name() + " to " + playerUuid + " (+$" + reward + ")");
+        Messages.debug(Messages.DebugCategory.ECONOMY,"Awarding bonus " + bonusType.name() + " to " + playerUuid + " (+$" + reward + ")");
 
         session.getRewardManager().grant(playerUuid, RewardType.BONUS, reward);
         ccp.getBonusesEarned().put(bonusType, ccp.getBonusesEarned().getOrDefault(bonusType, 0) + 1);

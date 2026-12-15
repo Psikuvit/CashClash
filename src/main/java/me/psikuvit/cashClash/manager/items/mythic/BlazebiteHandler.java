@@ -75,7 +75,7 @@ public class BlazebiteHandler extends MythicItemHandler {
         World world = hitLoc.getWorld();
         if (world == null) return;
 
-        Messages.debug(shooter, "BLAZEBITE: " + mode + " arrow hit");
+        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: " + mode + " arrow hit");
 
         if (VOLCANO_MODE.equals(mode)) {
             handleMagmaStorm(shooter, hitEntity, hitLoc, world);
@@ -110,7 +110,7 @@ public class BlazebiteHandler extends MythicItemHandler {
             startGlacierParticles(victimId, ParticleUtils::freezeParticles, freezeTicks);
             freezeSolid(victim, freezeTicks);
 
-            Messages.debug(shooter, "BLAZEBITE: Glacier hit on chilled " + victim.getName() + " - frozen solid for " + (freezeTicks / 20) + "s");
+            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit on chilled " + victim.getName() + " - frozen solid for " + (freezeTicks / 20) + "s");
             if (victim instanceof Player frozen) Messages.send(frozen, "mythic.you-are-frozen");
             AbilityTargets.playSound(victim, Sound.BLOCK_GLASS_BREAK, 1.0f, 0.5f);
             AbilityTargets.playSound(victim, Sound.ENTITY_PLAYER_HURT_FREEZE, 1.0f, 0.8f);
@@ -121,7 +121,7 @@ public class BlazebiteHandler extends MythicItemHandler {
         glacierFrostbiteExpiry.put(victimId, now + frostbiteTicks * 50L);
         startGlacierParticles(victimId, ParticleUtils::frostbiteParticles, frostbiteTicks);
 
-        Messages.debug(shooter, "BLAZEBITE: Glacier hit " + victim.getName() + " - frostbite for " + (frostbiteTicks / 20) + "s");
+        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit " + victim.getName() + " - frostbite for " + (frostbiteTicks / 20) + "s");
         ParticleUtils.glacierFrost(victim.getLocation());
         AbilityTargets.playSound(victim, Sound.BLOCK_GLASS_BREAK, 1.0f, 1.5f);
     }
@@ -224,7 +224,7 @@ public class BlazebiteHandler extends MythicItemHandler {
             target.setFireTicks(fireTicks);
             hitCount++;
         }
-        Messages.debug(shooter, "BLAZEBITE: Magma Storm explosion hit " + hitCount + " enemies, radius: " + radius);
+        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Magma Storm explosion hit " + hitCount + " enemies, radius: " + radius);
     }
 
     @Override

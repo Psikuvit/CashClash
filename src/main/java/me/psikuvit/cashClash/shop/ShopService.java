@@ -306,10 +306,10 @@ public class ShopService {
         for (int i = 0; i < inv.getSize(); i++) {
             if (PDCDetection.getCustomArmor(inv.getItem(i)) != piece) continue;
             inv.setItem(i, null);
-            Messages.debug(player, "SHOP", "Set refund took " + piece.name() + " from inventory slot " + i);
+            Messages.debug(player, Messages.DebugCategory.SHOP,"Set refund took " + piece.name() + " from inventory slot " + i);
             return;
         }
-        Messages.debug(player, "SHOP", "Set refund couldn't find " + piece.name() + " on " + player.getName());
+        Messages.debug(player, Messages.DebugCategory.SHOP,"Set refund couldn't find " + piece.name() + " on " + player.getName());
     }
 
     private void findAndRemove(PlayerInventory inv, String itemId) {
@@ -409,7 +409,7 @@ public class ShopService {
         int giveQty = Math.max(1, quantity);
 
         int round = getShopRound(player);
-        Messages.debug("Bought item: " + item);
+        Messages.debug(player, Messages.DebugCategory.SHOP, "Bought " + giveQty + "x " + item.name() + " for $" + totalPrice + " in round " + round);
 
         switch (item) {
             case UtilityItem utilityItem when utilityItem == UtilityItem.COBWEB -> {

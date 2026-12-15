@@ -98,7 +98,7 @@ public class InvestorSetHandler extends ArmorSetHandler {
         if (team == null) return;
 
         long reward = rewardPerPiece * pieces;
-        Messages.debug(player, "ECONOMY", "InvestorSet: " + messageKey + " pieces=" + pieces + " reward=" + reward);
+        Messages.debug(player, Messages.DebugCategory.ECONOMY,"InvestorSet: " + messageKey + " pieces=" + pieces + " reward=" + reward);
         for (UUID uuid : team.getPlayers()) {
             CashClashPlayer ccp = session.getCashClashPlayer(uuid);
             if (ccp != null) {

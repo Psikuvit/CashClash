@@ -152,7 +152,7 @@ public class RadiatingLotusHandler extends CustomItemHandler {
      * visible rather than a single-frame flash.
      */
     private void spawnHealRadiusDiamond(Location loc, double healRadius) {
-        Messages.debug("PARTICLES", "Radiating Lotus heal radius " + healRadius + " drawn in pink dust");
+        Messages.debug(Messages.DebugCategory.EFFECTS,"Radiating Lotus heal radius " + healRadius + " drawn in pink dust");
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;
 

@@ -134,13 +134,13 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
     @Override
     public void onCombatPhaseStart() {
-        Messages.debug("[PTP] Combat phase started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Combat phase started");
         if (suddenDeathManager.isInSuddenDeath()) {
             suddenDeathManager.startCycleTimer();
             // Reset sudden death kill counters for this cycle
             suddenDeathPresidentKills.put(TeamColor.RED, 0);
             suddenDeathPresidentKills.put(TeamColor.BLUE, 0);
-            Messages.debug("[PTP] Sudden death cycle started - kill counters reset");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Sudden death cycle started - kill counters reset");
         }
 
         // Apply buffs to presidents now that combat has started
@@ -191,7 +191,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
      * start, so the sequence can reveal a name that's already settled.
      */
     public void selectPresidentsForRound() {
-        Messages.debug("[PTP] Selecting presidents for round: " + session.getCurrentRound());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Selecting presidents for round: " + session.getCurrentRound());
 
         selectedBuffs.clear();
         presidentRevealed = false;
@@ -239,7 +239,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                     cashPlayer.resetHealthModifier();
                 }
 
-                Messages.debug("[PTP] Cleared all buffs for president: " + presPlayer.getName());
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cleared all buffs for president: " + presPlayer.getName());
             }
 
             // Reset buff in president record
@@ -265,7 +265,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             var cashPlayer = session.getCashClashPlayer(victimUuid);
             if (cashPlayer != null) {
                 cashPlayer.clearHealthModifierValue();
-                Messages.debug("[PTP] Cleared health modifier for deceased president: " + victim.getName());
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cleared health modifier for deceased president: " + victim.getName());
             }
 
             recordPresidentDeath(presidentTeam, killer);
@@ -289,7 +289,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         int deaths = updatedPresident.deaths();
         int killerTeam = (presidentTeam == 1) ? 2 : 1;
 
-        Messages.debug("[PTP] President died! Team " + presidentTeam + " - Deaths: " + deaths + " | Killer team: " + killerTeam);
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] President died! Team " + presidentTeam + " - Deaths: " + deaths + " | Killer team: " + killerTeam);
 
         if (deaths == 1) {
             String presTeamName = presidentTeam == 1 ? "Red" : "Blue";
@@ -361,7 +361,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         others.removeIf(id -> Bukkit.getPlayer(id) == null);
         UUID chosen = randomPlayer(others);
         if (chosen == null) {
-            Messages.debug("[PTP] Swapped president " + player.getName() + " had no teammate to take over");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Swapped president " + player.getName() + " had no teammate to take over");
             return;
         }
 
@@ -372,7 +372,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         lastPresidents.put(color, chosen);
 
         Player newPresident = Bukkit.getPlayer(chosen);
-        Messages.debug("[PTP] " + player.getName() + " swapped teams - " + newPresident.getName() + " is Team " + team + "'s president now");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " swapped teams - " + newPresident.getName() + " is Team " + team + "'s president now");
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
                 "color", team == 1 ? "red" : "blue", "player", newPresident.getName());
         if (session.getState() == GameState.COMBAT && !selectionPhaseActive) {
@@ -399,7 +399,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             President pres = presidents.get(TeamColor.fromTeamNumber(presidentTeam));
             refreshPresidentEffects(pres, true);
             schedulePresidentGlow(presidentTeam, player);
-            Messages.debug("[PTP] Refreshed president effects on spawn: " + player.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Refreshed president effects on spawn: " + player.getName());
         }
 
         // Apply extra heart effect if in sudden death
@@ -468,13 +468,13 @@ public class ProtectThePresidentGamemode extends Gamemode {
         BukkitTask task = session.runTaskLater(() -> {
             if (player.isOnline()) {
                 PresidentialEffectsUtils.applyGlowEffect(player);
-                Messages.debug("[PTP] President glowing activated after " + delaySeconds + "s delay for: " + player.getName());
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] President glowing activated after " + delaySeconds + "s delay for: " + player.getName());
             }
             glowingTasks.remove(color);
         }, Math.max(1L, delaySeconds * 20L));
 
         glowingTasks.put(color, task);
-        Messages.debug("[PTP] Scheduled glowing for " + player.getName() + " in " + delaySeconds + "s");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Scheduled glowing for " + player.getName() + " in " + delaySeconds + "s");
     }
 
     @Override
@@ -538,9 +538,9 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         if (team1Kills != team2Kills) {
             suddenDeathWinningTeam = team1Kills > team2Kills ? 1 : 2;
-            Messages.debug("[PTP] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam + " with " + Math.max(team1Kills, team2Kills) + " president kills");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Sudden death cycle winner determined: Team " + suddenDeathWinningTeam + " with " + Math.max(team1Kills, team2Kills) + " president kills");
         } else {
-            Messages.debug("[PTP] Sudden death cycle tied " + team1Kills + "-" + team2Kills + "; restarting");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Sudden death cycle tied " + team1Kills + "-" + team2Kills + "; restarting");
         }
     }
 
@@ -560,7 +560,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         // The tie/restart chat message and sound are already sent once by
         // SuddenDeathManager#broadcastCycleRestartMessage() - don't duplicate them here.
-        Messages.debug("[PTP] Sudden death president kill counters reset for next cycle");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Sudden death president kill counters reset for next cycle");
     }
 
     /**
@@ -612,18 +612,18 @@ public class ProtectThePresidentGamemode extends Gamemode {
         buffSelectionFinalized = false;
         selectionTimeRemaining = SELECTION_TIME;
 
-        Messages.debug("[PTP] Starting president buff selection phase (15 seconds)");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Starting president buff selection phase (15 seconds)");
 
         Player presPlayer1 = getPresidentPlayerByTeam(1);
         Player presPlayer2 = getPresidentPlayerByTeam(2);
 
         if (presPlayer1 != null && presPlayer2 != null) {
-            Messages.debug("[PTP] Both presidents found, giving buff selection items");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Both presidents found, giving buff selection items");
             PTPInventoryUtils.giveBuffSelectionItems(presPlayer1);
             PTPInventoryUtils.giveBuffSelectionItems(presPlayer2);
-            Messages.debug("[PTP] Buff selection items given to both presidents");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Buff selection items given to both presidents");
         } else {
-            Messages.debug("[PTP] ERROR: One or both presidents are null!");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] ERROR: One or both presidents are null!");
         }
 
         selectionTask = SchedulerUtils.runTaskTimer(this::updateSelectionCountdown, 0, 20);
@@ -651,7 +651,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
      */
     private void applyBuffsToPresidents() {
         selectionPhaseActive = false;
-        Messages.debug("[PTP] Selection phase ended - Applying buffs");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Selection phase ended - Applying buffs");
 
         PresidentialBuff[] buffs = PresidentialBuff.values();
 
@@ -675,11 +675,11 @@ public class ProtectThePresidentGamemode extends Gamemode {
                             .map(PresidentialBuff::getName)
                             .reduce((first, second) -> first + ", " + second)
                             .orElse("None");
-                    Messages.debug("[PTP] Team " + team + " - Applied random buffs: " + buffNames);
+                    Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Team " + team + " - Applied random buffs: " + buffNames);
                     Messages.send(presPlayer, "gamemode-ptp.no-buff-selected", "buff_name", buffNames);
                 }
             } else if (pres != null) {
-                Messages.debug("[PTP] Team " + team + " - President selected buffs: " + getPresidentBuff(team));
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Team " + team + " - President selected buffs: " + getPresidentBuff(team));
                 // Don't apply glow here - will be applied at combat start
             }
         }
@@ -699,7 +699,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         // Unlock the shop for all players
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.buff-selected");
-        Messages.debug("[PTP] Shop unlocked - All presidents have buffs selected");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Shop unlocked - All presidents have buffs selected");
     }
 
     private void refreshPresidentEffects(President pres, boolean applyBuff) {
@@ -732,7 +732,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         if (teamKillCount.add(TeamColor.fromTeamNumber(team), credit)) {
             Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
 
-            Messages.debug("[PTP] Team " + team + " filled its kill bonus - Awarding bonus"
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Team " + team + " filled its kill bonus - Awarding bonus"
                     + (completer != null ? " (completed by " + completer.getName() + ")" : ""));
             if (completer != null && teamObj.getPlayers().contains(completer.getUniqueId())) {
                 session.getRewardManager().grantKillOrObjective(completer, RewardType.OBJECTIVE_GAMEMODE_BONUS, 0);
@@ -749,7 +749,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                     if (p != null && p.isOnline()) {
                         suddenDeathManager.applyExtraHeart(p);
                         Messages.send(p, "gamemode-ptp.kill-bonus-heart");
-                        Messages.debug("[PTP] Applied extra heart bonus to: " + p.getName());
+                        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Applied extra heart bonus to: " + p.getName());
                     }
                 }
                 // Record which team received the recent heart bonus and timestamp (for scoreboard placeholders)
@@ -774,14 +774,14 @@ public class ProtectThePresidentGamemode extends Gamemode {
      */
     private void applyPresidentialBuff(Player presPlayer) {
         if (isNotPresident(presPlayer.getUniqueId())) {
-            Messages.debug("[PTP] Non-president tried to get buff applied");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Non-president tried to get buff applied");
             return;
         }
 
         President pres = getPresidentByUUID(presPlayer.getUniqueId());
         List<PresidentialBuff> buffs = getSelectedBuffs(presPlayer.getUniqueId());
         if (pres == null || buffs.isEmpty()) {
-            Messages.debug("[PTP] No buff found for president: " + presPlayer.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] No buff found for president: " + presPlayer.getName());
             return;
         }
 
@@ -790,7 +790,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                 case OFFENSE -> PresidentialEffectsUtils.applyPotionEffect(presPlayer, PotionEffectType.STRENGTH);
                 case SPEED -> PresidentialEffectsUtils.applyPotionEffect(presPlayer, PotionEffectType.SPEED);
                 case HP -> PresidentialEffectsUtils.applyHpBuff(presPlayer);
-                case POTION_DURATION -> Messages.debug("[PTP] Potion Duration buff active for: " + presPlayer.getName());
+                case POTION_DURATION -> Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Potion Duration buff active for: " + presPlayer.getName());
             }
         }
     }
@@ -893,7 +893,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         suddenDeathManager.startCycleTimer();
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.sudden-death");
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.sudden-death-timer-start");
-        Messages.debug("[PTP] Entered sudden death - 3-minute sudden-death initial period started");
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Entered sudden death - 3-minute sudden-death initial period started");
     }
 
     @Override
@@ -956,7 +956,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     public boolean handlePresidentBuffSelection(Player player, int slot) {
         UUID playerUuid = player.getUniqueId();
         if (isNotPresident(playerUuid)) {
-            Messages.debug("[PTP] Non-president " + player.getName() + " tried to select buff");
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Non-president " + player.getName() + " tried to select buff");
             return false;
         }
 
@@ -968,7 +968,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             case 5 -> buff = PresidentialBuff.POTION_DURATION;
             case 7 -> buff = PresidentialBuff.HP;            // Health
             default -> {
-                Messages.debug("[PTP] Invalid slot clicked: " + slot);
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Invalid slot clicked: " + slot);
                 return false;
             }
         }
@@ -994,7 +994,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             buffs.remove(buff);
             President updatedPres = buffs.isEmpty() ? pres.withResetBuff() : pres.withBuff(buffs.getFirst());
             presidents.put(presColor, updatedPres);
-            Messages.debug("[PTP] " + player.getName() + " deselected buff: " + buff.getName());
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " deselected buff: " + buff.getName());
             Messages.send(player, "gamemode-ptp.buff-deselected");
             SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.8f);
             return true;
@@ -1007,7 +1007,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         buffs.add(buff);
         President updatedPres = pres.withBuff(buff);
         presidents.put(presColor, updatedPres);
-        Messages.debug("[PTP] " + player.getName() + " selected buff: " + buff.getName());
+        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " selected buff: " + buff.getName());
         Messages.send(player, "gamemode-ptp.buff-selected-player", "buff_name", buff.getName());
         SoundUtils.play(player, Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.2f);
         return true;

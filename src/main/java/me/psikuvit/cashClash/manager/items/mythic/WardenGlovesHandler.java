@@ -99,10 +99,10 @@ public class WardenGlovesHandler extends MythicItemHandler {
     public void useWardenShockwave(Player player) {
         UUID uuid = player.getUniqueId();
 
-        Messages.debug(player, "WARDEN_GLOVES: Shockwave ability triggered");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "WARDEN_GLOVES: Shockwave ability triggered");
 
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.WARDEN_SHOCKWAVE)) {
-            Messages.debug(player, "WARDEN_GLOVES: Shockwave on cooldown - " + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.WARDEN_SHOCKWAVE) + "s");
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "WARDEN_GLOVES: Shockwave on cooldown - " + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.WARDEN_SHOCKWAVE) + "s");
             manager.flashCooldown(player);
             return;
         }
@@ -131,7 +131,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
             } finally {
                 shockwaveDamageActive.remove(uuid);
             }
-            Messages.debug(player, "WARDEN_GLOVES: Shockwave hit " + target.getName() + " at "
+            Messages.debug(player, Messages.DebugCategory.MYTHIC, "WARDEN_GLOVES: Shockwave hit " + target.getName() + " at "
                     + String.format("%.1f", target.getLocation().distance(loc)) + " blocks, health lost: "
                     + String.format("%.2f", healthBefore - target.getHealth()));
 
@@ -140,7 +140,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
             hitCount++;
         }
 
-        Messages.debug(player, "WARDEN_GLOVES: Shockwave hit " + hitCount + " enemies, damage: " + cfg.getWardenShockwaveDamage() + ", cooldown: " + cfg.getWardenShockwaveCooldown() + "s");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "WARDEN_GLOVES: Shockwave hit " + hitCount + " enemies, damage: " + cfg.getWardenShockwaveDamage() + ", cooldown: " + cfg.getWardenShockwaveCooldown() + "s");
         Messages.send(player, "mythic.shockwave-activated");
     }
 
@@ -284,7 +284,7 @@ public class WardenGlovesHandler extends MythicItemHandler {
 
         resetRisingFuryTimeout(player);
         furyIcons.start(player);
-        Messages.debug(player, "WARDEN_GLOVES: Rising Fury activated");
+        Messages.debug(player, Messages.DebugCategory.MYTHIC, "WARDEN_GLOVES: Rising Fury activated");
     }
 
     /**

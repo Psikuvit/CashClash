@@ -2,8 +2,54 @@
 # Cash Clash Configuration
 # ============================================
 
-# Enable debug mode (logs detailed info to console)
-debug: false
+# Debug modes: each one logs its own part of the plugin to the console under its own tag
+# ([DEBUG:PLAYER], [DEBUG:ARENA]...). Turn them on and off in game with /cc debug <mode> <on|off>,
+# or all of them with /cc debug all <on|off>; that saves here.
+debug:
+  # Joins, quits, rejoins, health, potion effects, deaths and respawns
+  player: false
+  # Matches: sessions, states, rounds, teams, pausing
+  game: false
+  # Capture The Flag, Kill Confirm, Protect The President, Final Stand and sudden death
+  gamemode: false
+  # The payload: its route, movement and collision (a lot - see debug-movement-interval-ticks)
+  payload: false
+  # Every hit: damage before and after, what changed or cancelled it, damage stacking
+  combat: false
+  # Custom items and special weapons
+  items: false
+  # Mythic items and their abilities
+  mythic: false
+  # Custom armor and its abilities
+  armor: false
+  # Every cooldown started
+  cooldown: false
+  # Coins given and taken, round pools, kill money, transfers
+  economy: false
+  # Purchases, refunds and shop villagers
+  shop: false
+  # Menus opened and clicked
+  gui: false
+  # Arenas, maps and their world copies
+  arena: false
+  # Placed blocks, webs, leaves, water and lava
+  blocks: false
+  # Cutscenes and the locks they put on a game
+  sequence: false
+  # Queue, waiting room, practice range, hub NPCs and launch pads
+  lobby: false
+  # Parties and chat channels
+  party: false
+  # Every /cc command run, and by whom
+  command: false
+  # Particles and other visuals
+  effects: false
+  # Loading of the .yml files
+  config: false
+  # Player data loads and saves
+  storage: false
+  # Scheduling and other internals
+  system: false
 
 # How many particles every effect spawns, 0-100: 50 is the standard amount, lower thins
 # them out, 0 turns them off, 100 doubles them.
@@ -508,7 +554,7 @@ gamemodes:
     # Ticks a display part's slide to each new spot takes on the client. Match it to how
     # smoothly the collision parts move so the model doesn't lag behind.
     display-teleport-ticks: 3
-    # With debug: true, how often (ticks) the payload logs its movement and every player's
+    # With the payload debug mode on, how often (ticks) the payload logs its movement and every player's
     # movement around it. 1 logs every tick - a lot, but everything; changes and one-off events
     # (parts found, blocks cleared, shell spawned, shifted out...) are always logged.
     debug-movement-interval-ticks: 5

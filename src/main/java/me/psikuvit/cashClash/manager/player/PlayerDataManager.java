@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 /**
  * Singleton manager responsible for caching player data and delegating persistence
@@ -65,9 +66,10 @@ public class PlayerDataManager implements Shutdownable {
         return cache.computeIfAbsent(uuid, id -> {
             try {
                 Optional<PlayerData> opt = provider.loadPlayer(id);
+                Messages.debug(Messages.DebugCategory.STORAGE, "Loaded " + id + (opt.isPresent() ? "" : " - nothing stored, starting fresh"));
                 if (opt.isPresent()) return opt.get();
             } catch (SQLException e) {
-                Messages.debug("Failed to load player from DB: " + e.getMessage());
+                logFailure("load player " + id, e);
             }
             return new PlayerData(uuid);
         });
@@ -80,15 +82,22 @@ public class PlayerDataManager implements Shutdownable {
             try {
                 provider.savePlayer(d);
             } catch (SQLException e) {
-                Messages.debug("Failed to save player during shutdown: " + e.getMessage());
+                logFailure("save player " + d.getUuid() + " during shutdown", e);
             }
         });
 
         try {
             provider.close();
         } catch (IOException e) {
-            Messages.debug("Failed to close DB provider: " + e.getMessage());
+            logFailure("close the database", e);
         }
+    }
+
+    /**
+     * Lost or unread player data is never only debug output.
+     */
+    private static void logFailure(String action, Exception e) {
+        CashClashPlugin.getInstance().getLogger().log(Level.WARNING, "Failed to " + action, e);
     }
 
     /**
@@ -108,8 +117,9 @@ public class PlayerDataManager implements Shutdownable {
         long played = accumulatePlaytime(d, now);
         try {
             provider.savePlayer(d);
+            Messages.debug(Messages.DebugCategory.STORAGE, "Saved " + uuid + " on quit after " + played / 1000L + "s online");
         } catch (SQLException e) {
-            Messages.debug("Failed to save player on quit: " + e.getMessage());
+            logFailure("save player " + uuid + " on quit", e);
         }
         cache.remove(uuid);
         return played;
@@ -143,7 +153,7 @@ public class PlayerDataManager implements Shutdownable {
                 if (data != null && data.getUuid() != null) merged.putIfAbsent(data.getUuid(), data);
             }
         } catch (SQLException e) {
-            Messages.debug("Failed to load all players from DB: " + e.getMessage());
+            logFailure("load all players", e);
         }
         merged.putAll(cache);
         return new ArrayList<>(merged.values());
@@ -165,7 +175,7 @@ public class PlayerDataManager implements Shutdownable {
         try {
             return Optional.of(provider.loadPlayer(uuid).orElseGet(() -> new PlayerData(uuid)));
         } catch (SQLException e) {
-            Messages.debug("Failed to load player from DB: " + e.getMessage());
+            logFailure("load player " + uuid, e);
             return Optional.empty();
         }
     }
@@ -178,9 +188,10 @@ public class PlayerDataManager implements Shutdownable {
     public boolean saveData(PlayerData data) {
         try {
             provider.savePlayer(data);
+            Messages.debug(Messages.DebugCategory.STORAGE, "Saved " + data.getUuid());
             return true;
         } catch (SQLException e) {
-            Messages.debug("Failed to save player: " + e.getMessage());
+            logFailure("save player " + data.getUuid(), e);
             return false;
         }
     }
@@ -200,7 +211,7 @@ public class PlayerDataManager implements Shutdownable {
             try {
                 provider.savePlayer(data);
             } catch (SQLException e) {
-                Messages.debug("Failed to save player during stats reset: " + e.getMessage());
+                logFailure("save player " + data.getUuid() + " during the stats reset", e);
             }
         }
         return all.size();
