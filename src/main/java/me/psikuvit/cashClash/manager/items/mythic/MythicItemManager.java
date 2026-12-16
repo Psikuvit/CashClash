@@ -169,10 +169,11 @@ public class MythicItemManager {
     /**
      * Deals damage that armor, Protection and Resistance don't reduce, still credited to
      * {@code source}. Armor is skipped by the damage type itself; the damage listener clears the
-     * rest for targets marked here (see {@link #isTakingTrueDamage}).
+     * rest for targets marked here (see {@link #isTakingTrueDamage}). I-frames don't stop it.
      */
     void dealTrueDamage(LivingEntity target, double amount, Player source) {
         UUID id = target.getUniqueId();
+        target.setNoDamageTicks(0);
         trueDamageTargets.add(id);
         try {
             target.damage(amount, DamageSource.builder(DamageType.INDIRECT_MAGIC)

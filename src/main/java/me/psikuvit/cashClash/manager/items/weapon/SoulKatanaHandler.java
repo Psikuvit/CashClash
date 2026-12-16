@@ -133,10 +133,12 @@ public class SoulKatanaHandler extends WeaponItemHandler {
 
     /**
      * Direct damage call still fires a real EntityDamageByEntityEvent for kill attribution;
-     * the transient flag lets DamageListener zero this hit's armor/effect modifiers.
+     * the transient flag lets DamageListener zero this hit's armor/effect modifiers. I-frames
+     * don't stop it.
      */
     private void dealPhantomSliceDamage(LivingEntity target, Player attacker) {
         double damage = cfg.getSoulKatanaStrikeDamage();
+        target.setNoDamageTicks(0);
         phantomSliceDamageActive.add(attacker.getUniqueId());
         try {
             target.damage(damage, attacker);
