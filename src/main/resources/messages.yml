@@ -894,7 +894,7 @@ messages:
       trail-start: "<aqua><bold>Defense trail {spawn} start</bold></aqua><newline><gray>shown to defenders in blue spawn {spawn} during setup</gray>"
       trail-point: "<aqua>Trail {spawn}, point {point}</aqua>"
       trail-end: "<aqua><bold>Defense trail {spawn} end</bold></aqua>"
-      resistance-zone-start: "<aqua><bold>Resistance zone {spawn} start</bold></aqua><newline><gray>anyone inside gets Resistance</gray>"
+      spawn-zone-start: "<aqua><bold>Resistance zone {spawn} start</bold></aqua><newline><gray>Resistance for whichever team's spawn spots are inside</gray>"
       zone-point: "<aqua>Zone {spawn}, point {point}</aqua>"
       resistance-zone-end: "<aqua><bold>Resistance zone {spawn} end</bold></aqua>"
       mini-shop: "<green><bold>Mini shop</bold></green><newline><gray>{team} spawn {spawn} - serves whoever spawns there</gray>"

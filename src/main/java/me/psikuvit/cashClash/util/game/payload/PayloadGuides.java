@@ -136,7 +136,7 @@ public final class PayloadGuides {
     }
 
     private void addResistanceZone(String spawn, PayloadTrail zone) {
-        if (zone.getStart() != null) addLabel(zone.getStart(), LABEL_HEIGHT, "resistance-zone-start", "spawn", spawn);
+        if (zone.getStart() != null) addLabel(zone.getStart(), LABEL_HEIGHT, "spawn-zone-start", "spawn", spawn);
         zone.getPoints().forEach((number, point) ->
                 addLabel(point, SPOT_LABEL_HEIGHT, "zone-point", "spawn", spawn, "point", String.valueOf(number)));
         if (zone.getEnd() != null) addLabel(zone.getEnd(), LABEL_HEIGHT, "resistance-zone-end", "spawn", spawn);

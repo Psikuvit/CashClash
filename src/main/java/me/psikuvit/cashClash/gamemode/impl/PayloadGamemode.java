@@ -680,15 +680,31 @@ public class PayloadGamemode extends Gamemode {
 
     /**
      * Every spawn's Resistance zone, all match long: its outline drawn in light blue to everyone
-     * in the game, and Resistance for anyone of either team inside it (on its lines counts),
-     * lasting just past the next check so it drops off as they step out.
+     * in the game, and Resistance for the team currently spawning in it while they're inside (on
+     * its lines counts), lasting just past the next check so it drops off as they step out. Whose
+     * it is goes by which team's spawn spots are in the outline, not by the zone's number: a spawn
+     * the attackers took over serves them from then on, and one nobody spawns in serves nobody.
      */
     private void tickResistanceZones() {
         if (template == null || world == null) return;
-        for (int number = 1; number <= TemplateWorld.PAYLOAD_ZONES; number++) tickResistanceZone(number, template.getPayloadZone(number));
+        List<Location> attackerSpots = attackerSpots();
+        List<Location> defenderSpots = defenderSpawn().spots(template);
+        for (int number = 1; number <= TemplateWorld.PAYLOAD_ZONES; number++) {
+            PayloadTrail zone = template.getPayloadZone(number);
+            tickResistanceZone(number, zone, attackerSpots.stream().anyMatch(spot -> isInZone(zone, spot)),
+                    defenderSpots.stream().anyMatch(spot -> isInZone(zone, spot)));
+        }
     }
 
-    private void tickResistanceZone(int number, PayloadTrail zone) {
+    private boolean isInZone(PayloadTrail zone, Location at) {
+        List<Location> shape = zone.getLine();
+        double reach = config.getPayloadDefenderZoneVerticalReach();
+        double minY = shape.stream().mapToDouble(Location::getY).min().orElse(0) - reach;
+        double maxY = shape.stream().mapToDouble(Location::getY).max().orElse(0) + reach;
+        return at.getY() >= minY && at.getY() <= maxY && zone.shapeContains(at.getX(), at.getZ(), ZONE_EDGE_TOLERANCE);
+    }
+
+    private void tickResistanceZone(int number, PayloadTrail zone, boolean servesAttackers, boolean servesDefenders) {
         List<Location> shape = zone.getLine();
         if (shape.size() < 3) return;
 
@@ -705,13 +721,15 @@ public class PayloadGamemode extends Gamemode {
             }
         }
 
-        double minY = shape.stream().mapToDouble(Location::getY).min().orElse(0) - config.getPayloadDefenderZoneVerticalReach();
-        double maxY = shape.stream().mapToDouble(Location::getY).max().orElse(0) + config.getPayloadDefenderZoneVerticalReach();
         int amplifier = Math.max(0, config.getPayloadDefenderZoneResistanceLevel() - 1);
         for (Player player : onlinePlayers()) {
-            if (player.getGameMode() == GameMode.SPECTATOR) continue;
-            Location at = player.getLocation();
-            if (at.getY() < minY || at.getY() > maxY || !zone.shapeContains(at.getX(), at.getZ(), ZONE_EDGE_TOLERANCE)) continue;
+            if (player.getGameMode() == GameMode.SPECTATOR || !isInZone(zone, player.getLocation())) continue;
+            boolean attacker = session.getTeamRed().hasPlayer(player.getUniqueId());
+            if (attacker ? !servesAttackers : !servesDefenders) {
+                if (isDebugTick()) Messages.debug(player, DEBUG, player.getName() + " is in Resistance zone " + number
+                        + ", which isn't their team's spawn right now - no Resistance");
+                continue;
+            }
             CashClashPlayer.applyEffect(player, PotionEffectType.RESISTANCE, interval + RESISTANCE_OVERLAP_TICKS, amplifier);
             if (isDebugTick()) Messages.debug(player, DEBUG, player.getName() + " is in Resistance zone " + number
                     + " - Resistance " + (amplifier + 1));
@@ -799,11 +817,9 @@ public class PayloadGamemode extends Gamemode {
         if (!attacker && !session.getTeamBlue().hasPlayer(playerId)) return null;
 
         SpawnRef ref = attacker ? attackerSpawn() : defenderSpawn();
-        List<Location> spots = ref.spots(template);
+        List<Location> spots = attacker ? attackerSpots() : ref.spots(template);
         String from = ref.color() + " spawn " + ref.number();
-        if (spots.isEmpty() && attacker) {
-            Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
-            if (spawn != null) spots = List.of(spawn);
+        if (attacker && ref.spots(template).isEmpty()) {
             from = "checkpoint " + checkpoint + "'s attackers' spawn (" + from + " has no spots)";
         }
         Player player = Bukkit.getPlayer(playerId);
@@ -842,6 +858,16 @@ public class PayloadGamemode extends Gamemode {
             return new SpawnRef(TeamColor.BLUE, checkpoint - 1);
         }
         return new SpawnRef(TeamColor.RED, checkpoint);
+    }
+
+    /**
+     * The spots of {@link #attackerSpawn}, or the checkpoint's old attackers' spawn when it has none.
+     */
+    private List<Location> attackerSpots() {
+        List<Location> spots = attackerSpawn().spots(template);
+        if (!spots.isEmpty()) return spots;
+        Location spawn = template.getPayloadCheckpoint(checkpoint).getAttackerSpawn();
+        return spawn != null ? List.of(spawn) : List.of();
     }
 
     private SpawnRef defenderSpawn() {

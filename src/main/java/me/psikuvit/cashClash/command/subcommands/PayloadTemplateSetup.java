@@ -312,7 +312,7 @@ public class PayloadTemplateSetup {
     }
 
     /**
-     * The outline around a spawn that gives anyone inside Resistance, attackers included:
+     * The outline around a spawn that gives the team spawning there Resistance inside it:
      * {@code start|end|removestart|removeend defendersspawn spawncount <1-5> <templateId>},
      * {@code addpoint <1-40> defendersspawn spawncount <1-5> <templateId>} and
      * {@code remove addpoint <1-40> defendersspawn spawncount <1-5> <templateId>}.

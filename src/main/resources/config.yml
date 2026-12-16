@@ -499,8 +499,9 @@ gamemodes:
       particles-per-block: 4
       # Ticks between redraws
       interval-ticks: 5
-    # The light blue shape around each spawn (/cc template setpayload ... defendersspawn): anyone
-    # inside it, or on its lines, has Resistance until they step out, attackers and defenders alike
+    # The light blue shape around each spawn (/cc template setpayload ... defendersspawn): the team
+    # currently spawning in it has Resistance inside it, or on its lines, until they step out. The
+    # other team gets nothing. The shape has to go around the spawn's own spots (payloadspawn)
     defender-zone:
       resistance-level: 2
       # Particle density of every spawn's shape: particles per block of line (0 = not drawn)
