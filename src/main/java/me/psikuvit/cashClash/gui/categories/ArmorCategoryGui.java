@@ -351,6 +351,7 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
         if (!ensureCanAffordSet(player, totalPrice)) return;
 
         applySetPurchase(player, armorSet, totalPrice, ccp);
+        refresh();
     }
 
     /**

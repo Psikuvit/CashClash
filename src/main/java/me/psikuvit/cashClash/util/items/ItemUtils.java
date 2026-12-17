@@ -233,7 +233,7 @@ public final class ItemUtils {
      * Checks if the player has a specific custom armor piece (in inventory or equipped).
      */
     public static boolean hasCustomArmorPiece(Player player, CustomArmorItem piece) {
-        return Arrays.stream(player.getInventory().getArmorContents())
+        return Arrays.stream(player.getInventory().getContents())
                 .filter(Objects::nonNull)
                 .filter(ItemStack::hasItemMeta)
                 .map(PDCDetection::getCustomArmor)
