@@ -1111,9 +1111,13 @@ public class DamageListener implements Listener {
     }
 
     /**
-     * Apply combat modifiers (strength nerf, power enchantment nerf/cap).
+     * Apply combat modifiers (strength nerf, power enchantment nerf/cap). Never to true damage:
+     * it never had the Strength or Sharpness bonus they take part of back off.
      */
     private void applyCombatModifiers(EntityDamageByEntityEvent event, Player attacker, ItemStack weapon) {
+        if (mythicManager.isTakingTrueDamage(event.getEntity().getUniqueId())
+                || weaponItemManager.getHandler(SoulKatanaHandler.class).isPhantomSliceDamage(attacker.getUniqueId())) return;
+
         applyStrengthNerf(event, attacker);
         applyWeaknessNerf(event, attacker);
         applySharpnessNerf(event, attacker, weapon);
