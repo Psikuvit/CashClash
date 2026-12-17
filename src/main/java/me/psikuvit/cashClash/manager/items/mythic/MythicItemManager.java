@@ -69,6 +69,9 @@ public class MythicItemManager {
     private final Set<UUID> trueDamageTargets;
     private boolean trueDamageTick;
 
+    // Entities a hit without knockback is landing on right now
+    private final Set<UUID> damageOnlyTargets;
+
     // Handler registry - one handler per mythic item
     private final Map<MythicItem, MythicItemHandler> handlers;
     private final List<MythicItemHandler> allHandlers;
@@ -87,6 +90,7 @@ public class MythicItemManager {
         lingeringTasks = new ConcurrentHashMap<>();
         cooldownFlashUntil = new ConcurrentHashMap<>();
         trueDamageTargets = ConcurrentHashMap.newKeySet();
+        damageOnlyTargets = ConcurrentHashMap.newKeySet();
 
         handlers = new EnumMap<>(MythicItem.class);
         allHandlers = new ArrayList<>();
@@ -196,6 +200,27 @@ public class MythicItemManager {
         } finally {
             trueDamageTick = false;
         }
+    }
+
+    /**
+     * Runs a hit that only deals damage: its knockback is refused ({@code DamageStackingListener})
+     * and a player's client keeps the speed it has.
+     */
+    void withoutKnockback(LivingEntity target, Runnable hit) {
+        UUID id = target.getUniqueId();
+        if (target instanceof Player player) {
+            CashClashPlugin.getInstance().getClientMotionManager().holdVelocity(player, player.getVelocity());
+        }
+        damageOnlyTargets.add(id);
+        try {
+            hit.run();
+        } finally {
+            damageOnlyTargets.remove(id);
+        }
+    }
+
+    public boolean isTakingDamageOnly(UUID uuid) {
+        return damageOnlyTargets.contains(uuid);
     }
 
     public boolean isTakingTrueDamage(UUID uuid) {

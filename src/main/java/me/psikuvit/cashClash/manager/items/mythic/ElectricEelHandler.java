@@ -51,7 +51,7 @@ public class ElectricEelHandler extends MythicItemHandler {
 
     /**
      * Electric Eel Sword chain damage.
-     * Fully charged hits damage nearby enemies in 5 block radius for 0.5 hearts.
+     * Fully charged hits damage nearby enemies in 5 block radius for 0.5 hearts, with no knockback.
      * 1 second cooldown.
      */
     public void handleElectricEelChain(Player attacker, LivingEntity victim) {
@@ -73,7 +73,7 @@ public class ElectricEelHandler extends MythicItemHandler {
         for (LivingEntity target : AbilityTargets.enemiesNear(attacker, victimLoc, radius, radius, radius)) {
             if (target.equals(victim)) continue;
 
-            manager.dealTrueDamage(target, cfg.getEelChainDamage(), attacker);
+            manager.withoutKnockback(target, () -> manager.dealTrueDamage(target, cfg.getEelChainDamage(), attacker));
             chainCount++;
 
             ParticleUtils.spawn(Particle.ENCHANTED_HIT, target.getLocation().add(0, 1, 0), 13, 0.5, 0.5, 0.5, 0);

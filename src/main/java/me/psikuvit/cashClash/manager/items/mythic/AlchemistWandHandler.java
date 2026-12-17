@@ -34,7 +34,6 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.Vector;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -953,13 +952,11 @@ public class AlchemistWandHandler extends MythicItemHandler {
      */
     public void redirectTauntDamage(Player wielder, double amount, Entity damager) {
         UUID uuid = wielder.getUniqueId();
-        Vector velocity = wielder.getVelocity();
         try {
             alchemistTauntRedirecting.add(uuid);
             wielder.setNoDamageTicks(0);
-            wielder.damage(amount, damager);
+            manager.withoutKnockback(wielder, () -> wielder.damage(amount, damager));
             wielder.setNoDamageTicks(0);
-            wielder.setVelocity(velocity);
         } finally {
             alchemistTauntRedirecting.remove(uuid);
         }

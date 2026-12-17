@@ -23,6 +23,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityKnockbackByEntityEvent;
+import org.bukkit.event.entity.EntityKnockbackEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.util.Vector;
 
@@ -353,6 +354,15 @@ public class DamageStackingListener implements Listener {
     public void onStackedKnockback(EntityKnockbackByEntityEvent event) {
         Integer tick = noKnockbackTick.get(event.getEntity().getUniqueId());
         if (tick != null && tick == Bukkit.getCurrentTick()) event.setCancelled(true);
+    }
+
+    /**
+     * Damage redirected to a taunting Alchemist and an Electric Eel's chain hits. A redirected
+     * arrow's knockback has no entity behind it, hence the broader event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDamageOnlyKnockback(EntityKnockbackEvent event) {
+        if (mythicManager.isTakingDamageOnly(event.getEntity().getUniqueId())) event.setCancelled(true);
     }
 
     @EventHandler
