@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gui.ShopGUI;
 import me.psikuvit.cashClash.gui.TransferGUI;
+import me.psikuvit.cashClash.manager.game.EconomyManager;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
@@ -154,6 +155,11 @@ public class TransferInputListener implements Listener {
             return;
         }
 
+        if (EconomyManager.refuseOverTransferLimit(session, sender, amount)) {
+            SchedulerUtils.runTaskLater(() -> TransferGUI.open(sender), 20L);
+            return;
+        }
+
         long fee = (long) (amount * CashClashPlugin.getInstance().getConfigManager().getGuiTransferFee());
         long totalCost = amount + fee;
         if (!senderCcp.canAfford(totalCost)) {
@@ -165,6 +171,7 @@ public class TransferInputListener implements Listener {
 
         senderCcp.deductCoins(totalCost);
         receiverCcp.addCoins(amount);
+        session.getCurrentRoundData().addMoneySent(sender.getUniqueId(), amount);
 
         Messages.send(sender, "transfer.sent", "amount", String.format("%,d", amount), "target", receiver.getName());
         Messages.send(sender, "transfer.fee", "fee", String.format("%,d", fee));

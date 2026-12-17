@@ -7,6 +7,7 @@ public class PlayerRoundStats {
     private int deaths;
     private long poolPayout;
     private long poolTransfers;
+    private long moneySent;
 
     public PlayerRoundStats() {
         this.kills = 0;
@@ -51,5 +52,13 @@ public class PlayerRoundStats {
 
     public void addPoolTransfer(long amount) {
         poolTransfers += amount;
+    }
+
+    public long getMoneySent() {
+        return moneySent;
+    }
+
+    public void addMoneySent(long amount) {
+        moneySent += amount;
     }
 }

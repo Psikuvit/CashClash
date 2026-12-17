@@ -235,6 +235,8 @@ economy:
   gui-transfer-fee: 0.10
   # Smallest amount a player can transfer
   min-transfer-amount: 10
+  # The most a player can transfer in one round, all their transfers together, fees not counted
+  max-transfer-per-round: 10000
 
 # ============================================
 # COMBAT SETTINGS

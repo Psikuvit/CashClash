@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gui.builder.AbstractGui;
 import me.psikuvit.cashClash.gui.builder.GuiButton;
+import me.psikuvit.cashClash.manager.game.EconomyManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import org.bukkit.Bukkit;
@@ -67,6 +68,8 @@ public class TransferGUI extends AbstractGui {
         infoMeta.displayName(Messages.parse("<yellow>Transfer Info</yellow>"));
         infoMeta.lore(List.of(
                 Messages.parse("<gray>Transfer fee: <red>10%</red></gray>"),
+                Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage("transfer.info-amount", "amount",
+                        String.format("%,d", EconomyManager.getTransferLeft(session, viewer.getUniqueId())))),
                 Messages.parse("<gray>Select a teammate to transfer coins</gray>")
         ));
         infoItem.setItemMeta(infoMeta);

@@ -1067,6 +1067,10 @@ messages:
     insufficient-funds: "<red>You don't have enough coins.</red>"
     insufficient-after-fee: "<red>You don't have enough to transfer after the fee!</red>"
     below-minimum: "<red>You can't transfer less than ${minimum}!</red>"
+    # {amount}: what the player can still transfer this round (config.yml economy.max-transfer-per-round)
+    over-round-limit: "<red>You can only transfer up to ${amount} this round!</red>"
+    # The line under the fee on the transfer menu's paper
+    info-amount: "<gray>Amount: <green>${amount}</green></gray>"
     sent: "<green>Transferred {amount} coins to {target} (fee applied).</green>"
     received: "<green>You received {amount} coins from {sender}</green>"
     must-be-in-game: "<red>You must be in a game to transfer money!</red>"

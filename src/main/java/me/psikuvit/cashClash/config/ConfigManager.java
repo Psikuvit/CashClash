@@ -452,6 +452,10 @@ public class ConfigManager {
         return config.getLong("economy.min-transfer-amount", 10);
     }
 
+    public long getMaxTransferPerRound() {
+        return config.getLong("economy.max-transfer-per-round", 10000);
+    }
+
     // ==================== COMBAT ====================
 
     public double getStrengthNerfMultiplier() {

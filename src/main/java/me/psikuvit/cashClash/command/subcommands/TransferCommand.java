@@ -62,6 +62,8 @@ public class TransferCommand extends AbstractArgCommand {
             return true;
         }
 
+        if (EconomyManager.refuseOverTransferLimit(session, player, amount)) return true;
+
         boolean ok = EconomyManager.transferMoney(senderCCP, receiverCCP, amount, session);
         if (!ok) {
             Messages.send(player, "transfer.insufficient-after-fee");

@@ -27,39 +27,31 @@ public class RoundData {
         }
     }
 
+    /**
+     * A player's stats this round, started on the spot for someone who joined partway through it.
+     */
     private PlayerRoundStats getStats(UUID player) {
-        return stats.get(player);
+        return stats.computeIfAbsent(player, uuid -> new PlayerRoundStats());
     }
 
     public void addKill(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        if (s != null) {
-            s.incrementKills();
-        }
+        getStats(player).incrementKills();
     }
 
     public void addDamage(UUID player, double damage) {
-        PlayerRoundStats s = getStats(player);
-        if (s != null) {
-            s.addDamage(damage);
-        }
+        getStats(player).addDamage(damage);
     }
 
     public void recordDeath(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        if (s != null) {
-            s.incrementDeaths();
-        }
+        getStats(player).incrementDeaths();
     }
 
     public int getKills(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        return s == null ? 0 : s.getKills();
+        return getStats(player).getKills();
     }
 
     public double getDamage(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        return s == null ? 0.0 : s.getDamageDealt();
+        return getStats(player).getDamageDealt();
     }
 
     /**
@@ -67,15 +59,11 @@ public class RoundData {
      * share plus the last round's kill transfers.
      */
     public void setPoolPayout(UUID player, long amount) {
-        PlayerRoundStats s = getStats(player);
-        if (s != null) {
-            s.setPoolPayout(amount);
-        }
+        getStats(player).setPoolPayout(amount);
     }
 
     public long getPoolPayout(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        return s == null ? 0 : s.getPoolPayout();
+        return getStats(player).getPoolPayout();
     }
 
     /**
@@ -83,15 +71,22 @@ public class RoundData {
      * at the next buy phase.
      */
     public void addPoolTransfer(UUID player, long amount) {
-        PlayerRoundStats s = getStats(player);
-        if (s != null) {
-            s.addPoolTransfer(amount);
-        }
+        getStats(player).addPoolTransfer(amount);
     }
 
     public long getPoolTransfers(UUID player) {
-        PlayerRoundStats s = getStats(player);
-        return s == null ? 0 : s.getPoolTransfers();
+        return getStats(player).getPoolTransfers();
+    }
+
+    /**
+     * Records money a player sent to teammates this round.
+     */
+    public void addMoneySent(UUID player, long amount) {
+        getStats(player).addMoneySent(amount);
+    }
+
+    public long getMoneySent(UUID player) {
+        return getStats(player).getMoneySent();
     }
 
     public void setFirstBloodPlayer(UUID player) {
@@ -128,4 +123,3 @@ public class RoundData {
         return best;
     }
 }
-

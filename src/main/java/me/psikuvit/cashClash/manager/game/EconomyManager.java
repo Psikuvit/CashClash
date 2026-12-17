@@ -252,6 +252,28 @@ public class EconomyManager {
     }
 
     /**
+     * What a player can still transfer this round, out of {@code economy.max-transfer-per-round}.
+     */
+    public static long getTransferLeft(GameSession session, UUID player) {
+        long limit = CashClashPlugin.getInstance().getConfigManager().getMaxTransferPerRound();
+        RoundData roundData = session.getCurrentRoundData();
+        long sent = roundData == null ? 0 : roundData.getMoneySent(player);
+        return Math.max(0, limit - sent);
+    }
+
+    /**
+     * Whether a transfer would take the player over this round's limit, telling them so if it would.
+     */
+    public static boolean refuseOverTransferLimit(GameSession session, Player sender, long amount) {
+        long left = getTransferLeft(session, sender.getUniqueId());
+        if (amount <= left) return false;
+
+        Messages.send(sender, "transfer.over-round-limit", "amount", String.format("%,d", left));
+        SoundUtils.play(sender, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+        return true;
+    }
+
+    /**
      * The receiver gets the whole amount; the fee is charged to the sender on top of it.
      *
      * @return false if the sender can't cover the amount plus the fee
@@ -266,6 +288,7 @@ public class EconomyManager {
 
         sender.deductCoins(amount + fee);
         receiver.addCoins(amount);
+        session.getCurrentRoundData().addMoneySent(sender.getUuid(), amount);
 
         return true;
     }
