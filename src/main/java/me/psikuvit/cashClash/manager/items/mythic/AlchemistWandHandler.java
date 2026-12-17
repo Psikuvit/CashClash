@@ -311,7 +311,6 @@ public class AlchemistWandHandler extends MythicItemHandler {
         BukkitTask timeoutTask = SchedulerUtils.runTaskLater(() -> endAlchemistTidyUp(wielder, true), durationTicks);
         alchemistTidyUpTimeoutTasks.put(uuid, timeoutTask);
 
-        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TIDY_UP, cfg.getAlchemistTidyUpCooldown());
         Messages.send(wielder, "mythic.alchemist-tidy-up-activated");
         SoundUtils.play(wielder, Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.2f);
     }
@@ -637,14 +636,15 @@ public class AlchemistWandHandler extends MythicItemHandler {
     }
 
     /**
-     * Tears down an active (or expired) Tidy Up window: cancels its tasks and removes every
-     * bottle icon. Safe to call for a player who never had one active. When it ends because the
+     * Tears down an active (or expired) Tidy Up window: cancels its tasks, removes every
+     * bottle icon and starts the cooldown. Safe to call for a player who never had one active. When it ends because the
      * 10s ran out without a qualifying hit ({@code expired}), the wielder gets a "you lost Tidy
      * Up" sound + message - a hit-consumed end already has its own cleanse/strip feedback.
      */
     private void endAlchemistTidyUp(Player wielder, boolean expired) {
         UUID uuid = wielder.getUniqueId();
         boolean wasActive = alchemistTidyUpExpiry.containsKey(uuid);
+        if (wasActive) cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TIDY_UP, cfg.getAlchemistTidyUpCooldown());
 
         BukkitTask timeoutTask = alchemistTidyUpTimeoutTasks.remove(uuid);
         if (timeoutTask != null) timeoutTask.cancel();
@@ -696,6 +696,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
 
         Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt triggered");
 
+        if (alchemistTaunts.containsKey(uuid)) return;
         if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT)) {
             Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt on cooldown - "
                     + cooldownManager.getRemainingCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT) + "s");
@@ -729,8 +730,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         BukkitTask tickTask = startAlchemistTauntTick(wielder, uuid);
         alchemistTaunts.put(uuid, new TauntSession(uuid, chained, liveEdges, expiresAt, tickTask));
 
-        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT, cfg.getAlchemistTauntCooldown());
-        Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt activated with " + chained.size() + " chained players");
+        Messages.debug(wielder,Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Taunt activated with " + chained.size() + " chained players");
         Messages.send(wielder, "mythic.alchemist-taunt-activated");
         SoundUtils.play(wielder, Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 0.8f);
     }
@@ -899,7 +899,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
 
     /**
      * Tears down an active (or expired) Taunt: cancels its tick task, unleashes and removes
-     * every edge's anchor, and drops every redirect entry pointing at this wielder. Safe to
+     * every edge's anchor, drops every redirect entry pointing at this wielder and starts the cooldown. Safe to
      * call for a player who never had one active. {@code natural} distinguishes the 7s timer
      * genuinely running out, or the chain dropping to zero connected players (both play a
      * deactivation sound + message) from a forced end via cleanupPlayer/cleanup (death,
@@ -909,6 +909,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         UUID uuid = wielder.getUniqueId();
         TauntSession taunt = alchemistTaunts.remove(uuid);
         if (taunt == null) return;
+        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.ALCHEMIST_TAUNT, cfg.getAlchemistTauntCooldown());
 
         if (taunt.tickTask() != null) taunt.tickTask().cancel();
         for (TauntEdge edge : taunt.edges()) {

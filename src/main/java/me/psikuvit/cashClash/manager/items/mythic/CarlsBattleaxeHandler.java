@@ -79,12 +79,8 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
             return;
         }
 
-        if (spinningPlayers.contains(uuid)) {
-            Messages.send(attacker, "mythic.carls-battleaxe-already-spinning");
-            return;
-        }
+        if (spinningPlayers.contains(uuid)) return;
 
-        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.CARLS_BATTLEAXE_SLASH, cfg.getCarlsSpinCooldown());
         spinningPlayers.add(uuid);
 
         int slownessLevel = cfg.getCarlsSpinSlownessLevel();
@@ -185,7 +181,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
             }
 
             private void cleanup() {
-                spinningPlayers.remove(uuid);
+                endSpin(attacker);
                 if (axeDisplay.isValid()) {
                     axeDisplay.remove();
                 }
@@ -241,13 +237,21 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
     }
 
     /**
-     * Ends a running spin early (the axe moved to the off hand); the spin's own task cleans up
-     * on its next tick.
+     * Ends a running spin early (the axe moved to the off hand, the buy phase began); the spin's
+     * own task cleans up on its next tick.
      */
     public void stopSpin(Player player) {
-        if (spinningPlayers.remove(player.getUniqueId())) {
-            Messages.debug(player, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin cancelled - axe moved to the off hand");
-        }
+        if (endSpin(player)) Messages.debug(player, Messages.DebugCategory.MYTHIC, "CARLS_BATTLEAXE: Spin cancelled");
+    }
+
+    /**
+     * Takes a player off the spinning list and starts the spin's cooldown.
+     */
+    private boolean endSpin(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (!spinningPlayers.remove(uuid)) return false;
+        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.CARLS_BATTLEAXE_SLASH, cfg.getCarlsSpinCooldown());
+        return true;
     }
 
     /**
@@ -488,7 +492,7 @@ public class CarlsBattleaxeHandler extends MythicItemHandler {
     @Override
     public void cleanupPlayer(Player player) {
         UUID uuid = player.getUniqueId();
-        spinningPlayers.remove(uuid);
+        endSpin(player);
 
         if (carlsThrowing.remove(uuid)) {
             Entity carrier = carlsThrowCarriers.remove(uuid);

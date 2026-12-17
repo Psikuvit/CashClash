@@ -1048,6 +1048,13 @@ public class ItemsConfig {
         return config.getInt("weapons.soul-katana.healing-reduction-duration-seconds", 3);
     }
 
+    /**
+     * How long a Phantom Slice may stay on the ground before it counts as over.
+     */
+    public int getSoulKatanaTakeoffTicks() {
+        return config.getInt("weapons.soul-katana.takeoff-ticks", 20);
+    }
+
     public int getSoulKatanaCooldownSeconds() {
         return config.getInt("weapons.soul-katana.cooldown-seconds", 18);
     }

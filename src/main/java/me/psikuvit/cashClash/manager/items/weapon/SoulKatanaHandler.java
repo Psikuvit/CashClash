@@ -59,12 +59,9 @@ public class SoulKatanaHandler extends WeaponItemHandler {
      */
     public void usePhantomSlice(Player player) {
         UUID uuid = player.getUniqueId();
-        if (cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.SOUL_KATANA_PHANTOM_SLICE)) {
+        if (isDashing(uuid) || cooldownManager.isOnCooldown(uuid, CooldownManager.Keys.SOUL_KATANA_PHANTOM_SLICE)) {
             return;
         }
-
-        cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.SOUL_KATANA_PHANTOM_SLICE, cfg.getSoulKatanaCooldownSeconds());
-        player.setCooldown(Keys.SOUL_KATANA_COOLDOWN_GROUP, cfg.getSoulKatanaCooldownSeconds() * 20);
 
         double leap = cfg.getSoulKatanaLeapDistance();
         Vector dir = player.getLocation().getDirection().normalize();
@@ -154,8 +151,16 @@ public class SoulKatanaHandler extends WeaponItemHandler {
         UUID id = player.getUniqueId();
         soulKatanaLastLocations.put(id, player.getLocation().clone());
         BukkitTask task = SchedulerUtils.runTaskTimer(new BukkitRunnable() {
+            private int ticksOnGround;
+
             @Override
             public void run() {
+                // A dash that never got off the ground has no landing to end it
+                if (player.isOnGround() && !soulKatanaLeftGround.getOrDefault(id, false)
+                        && ++ticksOnGround > cfg.getSoulKatanaTakeoffTicks()) {
+                    endSoulKatanaDash(player);
+                    return;
+                }
                 if (!player.isOnline() || !soulKatanaDashing.containsKey(id)) {
                     cancel();
                     soulKatanaTrailTasks.remove(id);
@@ -196,11 +201,15 @@ public class SoulKatanaHandler extends WeaponItemHandler {
 
     /**
      * Ends a Phantom Slice dash without its strike - on death or a teleport (the void, the
-     * practice range's knock-out), so it doesn't land wherever the player turns up next.
+     * practice range's knock-out), so it doesn't land wherever the player turns up next. The
+     * cooldown starts here, however the dash ended.
      */
     public void endSoulKatanaDash(Player player) {
         UUID id = player.getUniqueId();
-        soulKatanaDashing.remove(id);
+        if (soulKatanaDashing.remove(id) != null) {
+            cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.SOUL_KATANA_PHANTOM_SLICE, cfg.getSoulKatanaCooldownSeconds());
+            player.setCooldown(Keys.SOUL_KATANA_COOLDOWN_GROUP, cfg.getSoulKatanaCooldownSeconds() * 20);
+        }
         soulKatanaLeftGround.remove(id);
         BukkitTask task = soulKatanaTrailTasks.remove(id);
         if (task != null) task.cancel();

@@ -275,7 +275,10 @@ weapons:
     healing-mark-spread: 0.35
     # Sculk souls spawned at each point of that mark, each time it's drawn
     healing-mark-particle-count: 1
+    # Starts once the dash is over
     cooldown-seconds: 18
+    # A dash that still hasn't left the ground after this many ticks (something is in the way) is over
+    takeoff-ticks: 20
     strike-radius: 4
 
 # ============================================

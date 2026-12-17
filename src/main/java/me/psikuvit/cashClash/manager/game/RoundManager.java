@@ -16,7 +16,9 @@ import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.items.armor.FlamebringerSetHandler;
 import me.psikuvit.cashClash.manager.items.armor.TectonicCapHandler;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
+import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.BloodwrenchHandler;
+import me.psikuvit.cashClash.manager.items.mythic.CarlsBattleaxeHandler;
 import me.psikuvit.cashClash.manager.items.mythic.ElectricEelHandler;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.manager.player.BonusManager;
@@ -162,10 +164,13 @@ public class RoundManager {
     /**
      * Puts every item cooldown back to zero for the buy phase, so nothing is left counting down
      * on the action bar: the shared cooldowns, the charge timers Tectonic Cap and Electric Eel
-     * keep themselves, and the gray overlays on the hotbar.
+     * keep themselves, and the gray overlays on the hotbar. A Taunt, Tidy Up or spin still running
+     * is ended first, as its cooldown starts when it ends.
      */
     private void resetCooldowns(Player p) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
+        plugin.getMythicItemManager().getHandler(AlchemistWandHandler.class).cleanupPlayer(p);
+        plugin.getMythicItemManager().getHandler(CarlsBattleaxeHandler.class).stopSpin(p);
         plugin.getCooldownManager().clearAllCooldowns(p.getUniqueId());
         plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(ElectricEelHandler.class).resetCharges(p.getUniqueId());

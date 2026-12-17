@@ -582,7 +582,6 @@ messages:
   # MYTHIC ITEM MESSAGES
   # ============================================
   mythic:
-     carls-battleaxe-already-spinning: "<red>You're already spinning!</red>"
      carls-battleaxe-activated: "<gold>Carl's Battleaxe: SPIN ATTACK!</gold>"
      carls-battleaxe-ended: "<gray>Spin attack ended.</gray>"
      carls-battleaxe-inventory-locked: "<red>You cannot use your inventory while spinning!</red>"
