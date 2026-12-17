@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.shop.items.CustomItem;
+import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
@@ -130,7 +131,11 @@ public class RadiatingLotusHandler extends CustomItemHandler {
         if (session == null) {
             CashClashPlayer.heal(player, healAmount);
             for (LivingEntity teammate : AbilityTargets.alliesNear(player, loc, healRadius, healRadius, healRadius)) {
-                teammate.heal(Math.min(healAmount, AbilityTargets.getMaxHealth(teammate) - teammate.getHealth()));
+                double before = teammate.getHealth();
+                teammate.heal(Math.min(healAmount, AbilityTargets.getMaxHealth(teammate) - before));
+                Messages.send(player, "practice.healed-teammate",
+                        "name", CashClashPlugin.getInstance().getPracticeRangeManager().getPlainName(teammate),
+                        "amount", FormatUtils.formatDecimal(teammate.getHealth() - before, 1));
             }
             return;
         }

@@ -133,9 +133,12 @@ public class HuntersMarkHandler extends CustomItemHandler {
         long durationMillis = cfg.getHuntersMarkDurationSeconds() * 1000L;
         markedUntil.put(target.getUniqueId(), System.currentTimeMillis() + durationMillis);
 
-        Messages.send(hunter, "customitem.hunters-mark-applied", "player_name", target.getName());
         SoundUtils.play(hunter, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.0f, 1.2f);
-        if (target instanceof Player targetPlayer) {
+        if (!(target instanceof Player targetPlayer)) {
+            Messages.send(hunter, "practice.marked", "name",
+                    CashClashPlugin.getInstance().getPracticeRangeManager().getPlainName(target));
+        } else {
+            Messages.send(hunter, "customitem.hunters-mark-applied", "player_name", target.getName());
             Messages.send(targetPlayer, "customitem.hunters-mark-target");
             SoundUtils.play(targetPlayer, Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.8f, 1.4f);
         }

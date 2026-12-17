@@ -16,6 +16,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRule;
@@ -71,6 +72,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -482,12 +484,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         Set<UUID> barred = new HashSet<>();
         for (Map.Entry<UUID, MobSlot> entry : mobs.entrySet()) {
             if (!(Bukkit.getEntity(entry.getKey()) instanceof LivingEntity mob)) continue;
-            String nameKey = switch (entry.getValue().kind()) {
-                case SKELETON -> "practice.name-skeleton";
-                case ZOMBIE -> "practice.name-zombie";
-                case PIGLIN -> "practice.name-piglin";
-            };
-            updateHealthBar(mob, nameKey);
+            updateHealthBar(mob, nameKey(entry.getValue().kind()));
             barred.add(mob.getUniqueId());
         }
         if (boss != null && boss.isValid()) {
@@ -495,6 +492,25 @@ public class PracticeRangeManager implements Shutdownable, Listener {
             barred.add(boss.getUniqueId());
         }
         shownHealthBars.keySet().retainAll(barred);
+    }
+
+    private static String nameKey(MobKind kind) {
+        return switch (kind) {
+            case SKELETON -> "practice.name-skeleton";
+            case ZOMBIE -> "practice.name-zombie";
+            case PIGLIN -> "practice.name-piglin";
+        };
+    }
+
+    /**
+     * A range mob's name for a chat message: no colours, and without the health bar its custom
+     * name carries.
+     */
+    public String getPlainName(LivingEntity mob) {
+        MobSlot slot = mobs.get(mob.getUniqueId());
+        if (slot == null && !isBoss(mob)) return mob.getType().name().toLowerCase(Locale.ROOT);
+        String name = messagesConfig.getRaw(slot == null ? "practice.name-boss" : nameKey(slot.kind()));
+        return PlainTextComponentSerializer.plainText().serialize(Messages.parse(name));
     }
 
     /**

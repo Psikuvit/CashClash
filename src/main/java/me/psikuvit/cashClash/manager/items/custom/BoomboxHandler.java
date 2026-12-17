@@ -31,10 +31,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
 
 /**
  * Boombox: places a 12-second JUKEBOX that pulses 4 times (every 3s), drawing a
@@ -49,14 +49,15 @@ public class BoomboxHandler extends CustomItemHandler {
     private static final int FLOATING_RING_POINTS = 20;
     private static final Color OUTSIDE_GAME_RING_COLOR = Color.fromRGB(20, 20, 20);
 
-    private final Set<Location> activeBoomboxes;
+    // Where each one stands, and who placed it
+    private final Map<Location, UUID> activeBoomboxes;
     private final Map<Location, BukkitTask> floatingRingTasks;
     // The pack's speed box model shown over each placed jukebox
     private final Map<Location, ItemDisplay> boomboxModels;
 
     public BoomboxHandler(CustomItemManager manager) {
         super(manager);
-        this.activeBoomboxes = new HashSet<>();
+        this.activeBoomboxes = new HashMap<>();
         this.floatingRingTasks = new HashMap<>();
         this.boomboxModels = new HashMap<>();
     }
@@ -79,9 +80,15 @@ public class BoomboxHandler extends CustomItemHandler {
             Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
+        int max = CashClashPlugin.getInstance().getConfigManager().getPracticeMaxSpeedboxes();
+        if (boomboxSession == null && Collections.frequency(activeBoomboxes.values(), player.getUniqueId()) >= max) {
+            Messages.send(player, "practice.max-speedboxes", "max", String.valueOf(max));
+            SoundUtils.play(player, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
 
         ItemDisplay model = BlockModelDisplay.place(placeBlock, Material.JUKEBOX, CustomItem.BOOMBOX);
-        activeBoomboxes.add(placeBlock.getLocation());
+        activeBoomboxes.put(placeBlock.getLocation(), player.getUniqueId());
         boomboxModels.put(placeBlock.getLocation(), model);
         startFloatingRing(placeBlock, model, TeamColorUtils.particleColor(player, OUTSIDE_GAME_RING_COLOR));
 
@@ -97,7 +104,7 @@ public class BoomboxHandler extends CustomItemHandler {
         for (int i = 0; i < 4; i++) {
             int delay = i * 3 * 20; // 3 seconds between pulses
             SchedulerUtils.runTaskLater(() -> {
-                if (!activeBoomboxes.contains(placeBlock.getLocation())) return;
+                if (!activeBoomboxes.containsKey(placeBlock.getLocation())) return;
 
                 World world = boomLoc.getWorld();
                 if (world == null) return;
@@ -195,7 +202,7 @@ public class BoomboxHandler extends CustomItemHandler {
 
     public boolean isBoombox(Block block) {
         if (block.getType() != Material.JUKEBOX) return false;
-        return activeBoomboxes.contains(block.getLocation());
+        return activeBoomboxes.containsKey(block.getLocation());
     }
 
     @Override
@@ -204,7 +211,7 @@ public class BoomboxHandler extends CustomItemHandler {
         floatingRingTasks.clear();
         boomboxModels.values().forEach(BlockModelDisplay::remove);
         boomboxModels.clear();
-        activeBoomboxes.forEach(loc -> {
+        activeBoomboxes.keySet().forEach(loc -> {
             Block block = loc.getBlock();
             if (block.getType() == Material.JUKEBOX) {
                 block.setType(Material.AIR);

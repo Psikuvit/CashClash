@@ -1253,6 +1253,14 @@ public class ConfigManager {
         return config.getDouble("practice-range.piglin-lever-damage-percent", 30);
     }
 
+    public int getPracticeMaxSpeedboxes() {
+        return config.getInt("practice-range.max-speedboxes", 3);
+    }
+
+    public int getPracticeMaxBouncePads() {
+        return config.getInt("practice-range.max-bounce-pads", 3);
+    }
+
     public int getPracticePiglinRespawnSeconds() {
         return config.getInt("practice-range.piglin-respawn-seconds", 3);
     }

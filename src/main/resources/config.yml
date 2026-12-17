@@ -1002,6 +1002,9 @@ practice-range:
   piglin-lever-damage-percent: 30
   # How long after dying a piglin comes back (seconds)
   piglin-respawn-seconds: 3
+  # How many Speedboxes and Bounce Pads a player can have down at a time here
+  max-speedboxes: 3
+  max-bounce-pads: 3
 
 # ============================================
 # HUB SETTINGS

@@ -28,6 +28,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Bounce Pad: places a 5-second SLIME_BLOCK pad that launches same-team players
@@ -51,10 +52,11 @@ public class BouncePadHandler extends CustomItemHandler {
      * @param attachedFace The block face the pad was placed against (UP for a floor pad,
      *                      a horizontal face for a wall-mounted pad); also the direction
      *                      players are launched when they touch it.
+     * @param placer       who placed it
      * @param ringTask     redraws the team-coloured ring around the pad until it's removed
      * @param model        the pack's bounce pad model shown over the slime block
      */
-    private record BouncePadInfo(int teamNumber, BlockFace attachedFace, BukkitTask ringTask, ItemDisplay model) {}
+    private record BouncePadInfo(int teamNumber, BlockFace attachedFace, UUID placer, BukkitTask ringTask, ItemDisplay model) {}
 
     public BouncePadHandler(CustomItemManager manager) {
         super(manager);
@@ -85,6 +87,12 @@ public class BouncePadHandler extends CustomItemHandler {
             Messages.send(player, "gamemode-payload.cannot-place-in-payload");
             return;
         }
+        int max = CashClashPlugin.getInstance().getConfigManager().getPracticeMaxBouncePads();
+        if (session == null && bouncePadTeams.values().stream().filter(pad -> pad.placer().equals(player.getUniqueId())).count() >= max) {
+            Messages.send(player, "practice.max-bounce-pads", "max", String.valueOf(max));
+            SoundUtils.play(player, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
 
         ItemDisplay model = BlockModelDisplay.place(placeBlock, Material.SLIME_BLOCK, CustomItem.BOUNCE_PAD);
         Location blockLoc = placeBlock.getLocation();
@@ -97,7 +105,7 @@ public class BouncePadHandler extends CustomItemHandler {
             }
             ParticleUtils.circle(ringCenter, RING_RADIUS, RING_POINTS, 0, ringColor, 1.0f);
         }, 0L, 2L);
-        bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, ringTask, model));
+        bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, player.getUniqueId(), ringTask, model));
 
         consumeItem(player, item, hand);
         Messages.debug(player, Messages.DebugCategory.ITEMS,"Bounce Pad placed from " + hand);

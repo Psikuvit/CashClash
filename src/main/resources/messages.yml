@@ -1235,6 +1235,11 @@ messages:
     name-zombie: "<yellow><bold>Dummy</bold></yellow>"
     name-piglin: "<green><bold>Teammate</bold></green>"
     name-boss: "<dark_red><bold>Boss</bold></dark_red>"
+    # {name}: one of the names above, without its colours
+    marked: "<white>Marked {name}!</white>"
+    healed-teammate: "<green>Healed {name} for <white>{amount}</white> health!</green>"
+    max-speedboxes: "<red>You can only have {max} Speedboxes down at a time!</red>"
+    max-bounce-pads: "<red>You can only have {max} Bounce Pads down at a time!</red>"
     # An enemy's name with its health bar: {name} is one of the names above, {bar} is
     # health-bar-filled for each piece of health it has left, then health-bar-empty for the rest
     health-bar: "{name} {bar}"
