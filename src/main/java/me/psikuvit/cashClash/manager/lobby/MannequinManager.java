@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -29,6 +30,8 @@ import java.util.logging.Level;
  * Mannequins are stored in mannequins.yml and respawned on server start.
  */
 public class MannequinManager implements Shutdownable {
+
+    private static final String SPECTATE_TYPE = "spectate";
 
     private final CashClashPlugin plugin;
     private final File dataFile;
@@ -80,7 +83,6 @@ public class MannequinManager implements Shutdownable {
 
         int count = 0;
         for (String id : mannequins.getKeys(false)) {
-            if (count >= configManager.getMaxLobbyNpcs()) break;
             ConfigurationSection section = mannequins.getConfigurationSection(id);
             if (section == null) continue;
 
@@ -88,11 +90,15 @@ public class MannequinManager implements Shutdownable {
             Location loc = LocationUtils.deserializeLocation(section.getConfigurationSection("loc"));
             if (loc == null) continue;
 
-            if ("arena".equals(type)) {
-                spawnArenaMannequin(loc, id);
+            if (SPECTATE_TYPE.equals(type)) {
+                spawnMannequin(loc, id, Keys.SPECTATE_NPC_KEY);
+            } else if (count >= configManager.getMaxLobbyNpcs()) {
+                continue;
+            } else if ("arena".equals(type)) {
+                spawnMannequin(loc, id, Keys.ARENA_NPC_KEY);
                 count++;
             } else if ("coming-soon".equals(type)) {
-                spawnComingSoonMannequin(loc, id);
+                spawnMannequin(loc, id, Keys.COMING_SOON_NPC_KEY);
                 count++;
             }
         }
@@ -114,7 +120,7 @@ public class MannequinManager implements Shutdownable {
         // Also remove any orphaned mannequins with our key
         for (World world : Bukkit.getWorlds()) {
             for (Villager mannequin : world.getEntitiesByClass(Villager.class)) {
-                if (PDCDetection.isArenaNPC(mannequin) || PDCDetection.isComingSoonNPC(mannequin)) {
+                if (PDCDetection.isArenaNPC(mannequin) || PDCDetection.isComingSoonNPC(mannequin) || PDCDetection.isSpectateNPC(mannequin)) {
                     mannequin.remove();
                 }
             }
@@ -143,18 +149,8 @@ public class MannequinManager implements Shutdownable {
      */
     public void createArenaMannequin(Location loc, Player creator) {
         if (atLimit(creator)) return;
-        String id = UUID.randomUUID().toString().substring(0, 8);
-
-        // Save to config
-        String path = "mannequins." + id;
-        data.set(path + ".type", "arena");
-        LocationUtils.serializeLocation(data, path + ".loc", loc);
-        data.set(path + ".created-by", creator.getName());
-        data.set(path + ".created-at", System.currentTimeMillis());
-        saveData();
-
-        // Spawn the mannequin
-        spawnArenaMannequin(loc, id);
+        String id = save("arena", loc, creator);
+        spawnMannequin(loc, id, Keys.ARENA_NPC_KEY);
 
         Messages.send(creator, "lobby.npc-spawned");
         Messages.send(creator, "lobby.npc-spawned-id",
@@ -162,22 +158,44 @@ public class MannequinManager implements Shutdownable {
     }
 
     /**
+     * Create and save the villager that opens the list of games to watch. It doesn't count toward
+     * {@code npc.max-lobby-npcs}.
+     */
+    public void createSpectateMannequin(Location loc, Player creator) {
+        String id = save(SPECTATE_TYPE, loc, creator);
+        spawnMannequin(loc, id, Keys.SPECTATE_NPC_KEY);
+        Messages.send(creator, "spectate.npc-spawned", "id", id);
+    }
+
+    private String save(String type, Location loc, Player creator) {
+        String id = UUID.randomUUID().toString().substring(0, 8);
+        String path = "mannequins." + id;
+        data.set(path + ".type", type);
+        LocationUtils.serializeLocation(data, path + ".loc", loc);
+        data.set(path + ".created-by", creator.getName());
+        data.set(path + ".created-at", System.currentTimeMillis());
+        saveData();
+        return id;
+    }
+
+    /**
      * Whether the hub already has {@code npc.max-lobby-npcs} NPCs - telling the creator so.
      */
     private boolean atLimit(Player creator) {
         int max = configManager.getMaxLobbyNpcs();
-        if (getCount() < max) return false;
+        ConfigurationSection mannequins = data.getConfigurationSection("mannequins");
+        if (mannequins == null || mannequins.getKeys(false).stream()
+                .filter(id -> !SPECTATE_TYPE.equals(mannequins.getString(id + ".type"))).count() < max) return false;
         Messages.send(creator, "lobby.npc-limit-reached", "max", String.valueOf(max));
         return true;
     }
 
     /**
-     * Spawn an arena mannequin at the given location. Not saved with its chunk: the NPCs are
-     * respawned from mannequins.yml, and a saved copy in a chunk that wasn't loaded during a
-     * reload would come back next to the new one.
+     * Spawn a hub NPC at the given location, {@code key} telling what it opens. Not saved with its
+     * chunk: the NPCs are respawned from mannequins.yml, and a saved copy in a chunk that wasn't
+     * loaded during a reload would come back next to the new one.
      */
-    private void spawnArenaMannequin(Location loc, String id) {
-        String skinUrl = configManager.getArenaNPCSkinURL();
+    private void spawnMannequin(Location loc, String id, NamespacedKey key) {
         loc.setYaw(90);
         loc.setPitch(0);
 
@@ -187,7 +205,7 @@ public class MannequinManager implements Shutdownable {
             mannequin.setAI(false);
             mannequin.setSilent(true);
             mannequin.setPersistent(false);
-            PDCSetter.of(mannequin).set(Keys.ARENA_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
+            PDCSetter.of(mannequin).set(key, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });
         keepLoaded(loc, id);
@@ -207,37 +225,11 @@ public class MannequinManager implements Shutdownable {
      */
     public void createComingSoonMannequin(Location loc, Player creator) {
         if (atLimit(creator)) return;
-        String id = UUID.randomUUID().toString().substring(0, 8);
-
-        String path = "mannequins." + id;
-        data.set(path + ".type", "coming-soon");
-        LocationUtils.serializeLocation(data, path + ".loc", loc);
-        data.set(path + ".created-by", creator.getName());
-        data.set(path + ".created-at", System.currentTimeMillis());
-        saveData();
-
-        spawnComingSoonMannequin(loc, id);
+        String id = save("coming-soon", loc, creator);
+        spawnMannequin(loc, id, Keys.COMING_SOON_NPC_KEY);
 
         Messages.send(creator, "lobby.coming-soon-npc-spawned");
         Messages.send(creator, "lobby.coming-soon-npc-spawned-id", "id", id);
-    }
-
-    /**
-     * Spawn a "Coming Soon" mannequin at the given location.
-     */
-    private void spawnComingSoonMannequin(Location loc, String id) {
-        loc.setYaw(90);
-        loc.setPitch(0);
-
-        loc.getWorld().spawn(loc, Villager.class, mannequin -> {
-            mannequin.setCustomNameVisible(false);
-            mannequin.setAI(false);
-            mannequin.setSilent(true);
-            mannequin.setPersistent(false);
-            PDCSetter.of(mannequin).set(Keys.COMING_SOON_NPC_KEY, PersistentDataType.BYTE, (byte) 1).apply();
-            spawnedMannequins.add(mannequin);
-        });
-        keepLoaded(loc, id);
     }
 
     /**

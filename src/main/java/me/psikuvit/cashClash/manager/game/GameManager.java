@@ -4,10 +4,13 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,6 +22,7 @@ public class GameManager implements Shutdownable {
     private final Map<UUID, GameSession> activeSessions;
     private final Map<UUID, GameSession> playerToSession;
     private final Map<Integer, GameSession> arenaToSession;
+    private final Map<UUID, GameSession> spectatorToSession;
 
     /**
      * Constructed once by {@link CashClashPlugin} at startup (it has no dependencies on other
@@ -29,6 +33,7 @@ public class GameManager implements Shutdownable {
         this.activeSessions = new ConcurrentHashMap<>();
         this.playerToSession = new ConcurrentHashMap<>();
         this.arenaToSession = new ConcurrentHashMap<>();
+        this.spectatorToSession = new ConcurrentHashMap<>();
     }
 
     public GameSession createSession(int arenaNumber) {
@@ -58,7 +63,40 @@ public class GameManager implements Shutdownable {
         return playerToSession.get(player.getUniqueId());
     }
 
+    /**
+     * The game the player is watching from outside it (see {@link SpectatorManager}), or null.
+     * They aren't part of it: {@link #getPlayerSession} is null for them.
+     */
+    public GameSession getSpectatedSession(Player player) {
+        return spectatorToSession.get(player.getUniqueId());
+    }
+
+    /**
+     * The game whose scoreboard the player sees: the one they play in, or else watch.
+     */
+    public GameSession getViewedSession(Player player) {
+        GameSession session = getPlayerSession(player);
+        return session != null ? session : getSpectatedSession(player);
+    }
+
+    /**
+     * Records the game the player watches from now on, null for none.
+     */
+    public void setSpectatedSession(Player player, GameSession session) {
+        if (session == null) spectatorToSession.remove(player.getUniqueId());
+        else spectatorToSession.put(player.getUniqueId(), session);
+    }
+
+    public List<Player> getSpectators(GameSession session) {
+        return spectatorToSession.entrySet().stream()
+                .filter(entry -> entry.getValue() == session)
+                .map(entry -> Bukkit.getPlayer(entry.getKey()))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     public void addPlayerToSession(Player player, GameSession session) {
+        spectatorToSession.remove(player.getUniqueId());
         playerToSession.put(player.getUniqueId(), session);
         Messages.debug(player, Messages.DebugCategory.GAME,"Added to session " + session.getSessionId());
     }

@@ -92,7 +92,7 @@ public class ScoreboardManager implements Shutdownable {
             return lobbyPlayerBoards.containsKey(player.getUniqueId());
         }
 
-        GameSession session = gameManager.getPlayerSession(player);
+        GameSession session = gameManager.getViewedSession(player);
         if (session == null) {
             return false;
         }
@@ -130,7 +130,7 @@ public class ScoreboardManager implements Shutdownable {
      * Create scoreboard for game players
      */
     private void createGameScoreboard(Player player) {
-        GameSession session = gameManager.getPlayerSession(player);
+        GameSession session = gameManager.getViewedSession(player);
         if (session == null || !player.isOnline()) {
             return;
         }
@@ -150,8 +150,8 @@ public class ScoreboardManager implements Shutdownable {
 
         player.setScoreboard(board);
 
-        // Update tab list
-        tabListManager.setPlayerToSession(player, session);
+        // Update tab list - a spectator keeps their own name there
+        if (gameManager.getPlayerSession(player) != null) tabListManager.setPlayerToSession(player, session);
 
         // Update immediately
         updatePlayerScoreboard(player);
@@ -202,7 +202,7 @@ public class ScoreboardManager implements Shutdownable {
             return;
         }
 
-        GameSession session = gameManager.getPlayerSession(player);
+        GameSession session = gameManager.getViewedSession(player);
         ScoreboardContext context = ScoreboardProvider.getContext(player);
 
         Scoreboard board = null;
@@ -249,6 +249,7 @@ public class ScoreboardManager implements Shutdownable {
 
             updatePlayerScoreboard(player);
         }
+        gameManager.getSpectators(session).forEach(this::updatePlayerScoreboard);
     }
 
     /**

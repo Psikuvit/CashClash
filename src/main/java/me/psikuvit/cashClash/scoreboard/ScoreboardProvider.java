@@ -46,7 +46,7 @@ public class ScoreboardProvider {
      * Get the appropriate scoreboard context for a player
      */
     public static ScoreboardContext getContext(Player player) {
-        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getViewedSession(player);
 
         if (session == null) {
             return LOBBY_CONTEXT;

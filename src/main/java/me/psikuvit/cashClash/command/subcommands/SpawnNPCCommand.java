@@ -12,8 +12,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Command to spawn a mannequin NPC - either the arena selector, or a "Coming Soon" placeholder.
- * Usage: /cc spawnnpc [arena|coming-soon|remove]
+ * Command to spawn a mannequin NPC - the arena selector, a "Coming Soon" placeholder or the list of
+ * games to watch. Usage: /cc spawnnpc [arena|coming-soon|spectate|remove]
  */
 public class SpawnNPCCommand extends AbstractArgCommand {
 
@@ -32,6 +32,7 @@ public class SpawnNPCCommand extends AbstractArgCommand {
             Messages.send(player, "spawnnpc.usage");
             Messages.send(player, "spawnnpc.help-arena");
             Messages.send(player, "spawnnpc.help-coming-soon");
+            Messages.send(player, "spawnnpc.help-spectate");
             Messages.send(player, "spawnnpc.help-remove");
             Messages.send(player, "spawnnpc.total-saved", "count", String.valueOf(CashClashPlugin.getInstance().getMannequinManager().getCount()));
             return true;
@@ -42,6 +43,7 @@ public class SpawnNPCCommand extends AbstractArgCommand {
         switch (subAction) {
             case "arena" -> CashClashPlugin.getInstance().getMannequinManager().createArenaMannequin(player.getLocation(), player);
             case "coming-soon" -> CashClashPlugin.getInstance().getMannequinManager().createComingSoonMannequin(player.getLocation(), player);
+            case "spectate" -> CashClashPlugin.getInstance().getMannequinManager().createSpectateMannequin(player.getLocation(), player);
             case "remove" -> {
                 int removed = CashClashPlugin.getInstance().getMannequinManager().removeNearby(player.getLocation(), 5);
                 if (removed > 0) {
@@ -59,7 +61,7 @@ public class SpawnNPCCommand extends AbstractArgCommand {
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, String @NotNull [] args) {
         if (args.length == 1) {
-            return List.of("arena", "coming-soon", "remove");
+            return List.of("arena", "coming-soon", "spectate", "remove");
         }
         return Collections.emptyList();
     }

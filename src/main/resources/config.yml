@@ -924,6 +924,11 @@ combat-log:
 summary:
   link-minutes: 60
 
+# Watching a game (/spectatematch and the spectate villager). In combat spectators can't get past
+# the map's border corners (/cc template set <id> border <1|2>); without them there's no limit.
+spectating:
+  # How far from a player of the game a spectator can get in the buy phase, in blocks
+  buy-phase-distance: 30
 
 # Player reports (/report). The menus' titles and descriptions are in messages.yml (report.items).
 reports:

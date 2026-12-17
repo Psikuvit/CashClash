@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.command.OpMeCommand;
 import me.psikuvit.cashClash.command.PartyCommandHandler;
 import me.psikuvit.cashClash.command.RejoinCommand;
 import me.psikuvit.cashClash.command.ReportCommand;
+import me.psikuvit.cashClash.command.SpectateMatchCommand;
 import me.psikuvit.cashClash.command.StaffReportsCommand;
 import me.psikuvit.cashClash.command.StartCommand;
 import me.psikuvit.cashClash.config.ConfigManager;
@@ -46,6 +47,7 @@ import me.psikuvit.cashClash.manager.game.RejoinManager;
 import me.psikuvit.cashClash.manager.game.RespawnManager;
 import me.psikuvit.cashClash.manager.game.SpawnLineManager;
 //import me.psikuvit.cashClash.manager.game.SpawnRoomManager;
+import me.psikuvit.cashClash.manager.game.SpectatorManager;
 import me.psikuvit.cashClash.manager.game.TeamOutlineManager;
 import me.psikuvit.cashClash.manager.items.armor.CustomArmorManager;
 import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
@@ -131,6 +133,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private ClientMotionManager clientMotionManager;
     private ReportManager reportManager;
     private ReportInputListener reportInputListener;
+    private SpectatorManager spectatorManager;
     // Spawn rooms are paused (full version on the spawn-rooms-wip branch)
     //private SpawnRoomManager spawnRoomManager;
 
@@ -200,6 +203,9 @@ public final class CashClashPlugin extends JavaPlugin {
             // Tier 5: depend on tier 4 managers.
             practiceRangeManager = new PracticeRangeManager(gameManager, configManager, lobbyManager, queueManager, messagesConfig);
 
+            // Tier 6: depend on tier 5 managers.
+            spectatorManager = new SpectatorManager(this);
+
             // Step 3: Initialize arena system
             getLogger().info("Arena system initialized (" + arenaManager.getAllArenas().size() + " arenas loaded)");
 
@@ -222,6 +228,8 @@ public final class CashClashPlugin extends JavaPlugin {
 
             // Step 4.86: Start the practice range (wallet top-ups, zombie patrols)
             practiceRangeManager.start();
+
+            spectatorManager.start();
 
             // Step 4.87: Start drawing the maps' spawn lines
             spawnLineManager.start();
@@ -276,6 +284,7 @@ public final class CashClashPlugin extends JavaPlugin {
         managers.add(leaderboardManager);
         managers.add(queueManager);
         managers.add(practiceRangeManager);
+        managers.add(spectatorManager);
         managers.add(gameManager);
         managers.add(rejoinManager);
         managers.add(respawnManager);
@@ -367,6 +376,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public ClientMotionManager getClientMotionManager() { return clientMotionManager; }
     public ReportManager getReportManager() { return reportManager; }
     public ReportInputListener getReportInputListener() { return reportInputListener; }
+    public SpectatorManager getSpectatorManager() { return spectatorManager; }
     //public SpawnRoomManager getSpawnRoomManager() { return spawnRoomManager; }
 
     private void registerEvents() {
@@ -396,6 +406,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 practiceRangeManager,
                 reportManager,
                 reportInputListener,
+                spectatorManager,
                 launchPadManager
                 //spawnRoomManager
         };
@@ -420,6 +431,7 @@ public final class CashClashPlugin extends JavaPlugin {
         getServer().getCommandMap().register("cashclash", new ReportCommand());
         getServer().getCommandMap().register("cashclash", new StaffReportsCommand(false));
         getServer().getCommandMap().register("cashclash", new StaffReportsCommand(true));
+        getServer().getCommandMap().register("cashclash", new SpectateMatchCommand());
         getLogger().info("Commands registered");
     }
 }

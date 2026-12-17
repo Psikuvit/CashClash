@@ -366,6 +366,24 @@ messages:
     show-match: "<yellow><bold>Click to view match summary</bold></yellow>"
 
   # ============================================
+  # WATCHING A GAME (/cc spawnnpc spectate, /spectatematch)
+  # ============================================
+  spectate:
+    menu-title: "Games being played"
+    # One compass per game being played, the lines from top to bottom
+    map: "<gold>Map: {map}</gold>"
+    gamemode: "<red>Game mode: {gamemode}</red>"
+    players: "<gray>Players: {players}</gray>"
+    started: "<green>You're watching a {gamemode} game on {map}. Use /leave to go back to the hub.</green>"
+    stopped: "<yellow>You stopped watching the game.</yellow>"
+    game-over: "<yellow>The game you were watching is over!</yellow>"
+    in-game: "<red>You can't watch a game while you're in one!</red>"
+    not-playing: "<red>{player} isn't in a game right now!</red>"
+    not-running: "<red>That game isn't being played any more!</red>"
+    usage: "<yellow>Usage: /spectatematch <player></yellow>"
+    npc-spawned: "<green>Spectate NPC spawned and saved! <gray>ID: {id}</gray></green>"
+
+  # ============================================
   # PLAYER REPORTS (/report, /see reports, /hide reports)
   # ============================================
   report:
@@ -571,6 +589,7 @@ messages:
     # The scoreboard's {payload_side}
     side-attacker: "<red>Attacker</red>"
     side-defender: "<blue>Defender</blue>"
+    side-spectator: "<gray>Spectator</gray>"
     overtime-time: "{seconds}s"
     cannot-place-in-payload: "<red>You can't place that inside the payload!</red>"
 
@@ -1009,8 +1028,9 @@ messages:
     arena-spawned-id: "<gray>ID: {id} - Players can right-click it to open the arena selection menu.</gray>"
     removed: "<green>Removed {count} arena NPC(s) within 5 blocks.</green>"
     not-found: "<yellow>No arena NPCs found within 5 blocks.</yellow>"
-    invalid-type: "<red>Unknown NPC type. Use: arena, coming-soon, remove</red>"
-    usage: "<yellow>Usage: /cc spawnnpc <arena|coming-soon|remove></yellow>"
+    invalid-type: "<red>Unknown NPC type. Use: arena, coming-soon, spectate, remove</red>"
+    usage: "<yellow>Usage: /cc spawnnpc <arena|coming-soon|spectate|remove></yellow>"
+    help-spectate: "<gray>  spectate - Spawn the NPC that lists the games to watch at your location</gray>"
     help-arena: "<gray>  arena - Spawn an arena selector NPC at your location</gray>"
     help-coming-soon: "<gray>  coming-soon - Spawn a \"Coming Soon\" placeholder NPC at your location</gray>"
     help-remove: "<gray>  remove - Remove nearby mannequin NPCs (within 5 blocks)</gray>"

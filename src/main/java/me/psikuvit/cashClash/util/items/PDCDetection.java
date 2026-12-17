@@ -360,6 +360,14 @@ public final class PDCDetection {
     }
 
     /**
+     * Check if an entity is the hub villager that opens the list of games to watch.
+     */
+    public static boolean isSpectateNPC(Entity entity) {
+        if (entity == null) return false;
+        return entity.getPersistentDataContainer().has(Keys.SPECTATE_NPC_KEY, PersistentDataType.BYTE);
+    }
+
+    /**
      * Check if an entity is one of the practice range's target mobs (its enemies: skeletons,
      * zombie dummies and the boss).
      */

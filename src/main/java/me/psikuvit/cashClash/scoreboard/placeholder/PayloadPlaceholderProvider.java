@@ -32,7 +32,8 @@ public class PayloadPlaceholderProvider implements PlaceholderProvider {
                     gamemode.isOvertime() ? "gamemode-payload.overtime-label" : "gamemode-payload.time-label");
             case "payload_time" -> gamemode.getTimerText();
             case "payload_side" -> CashClashPlugin.getInstance().getMessagesConfig().getRaw(
-                    gamemode.isAttacker(player) ? "gamemode-payload.side-attacker" : "gamemode-payload.side-defender");
+                    CashClashPlugin.getInstance().getGameManager().getPlayerSession(player) == null ? "gamemode-payload.side-spectator"
+                            : gamemode.isAttacker(player) ? "gamemode-payload.side-attacker" : "gamemode-payload.side-defender");
             default -> null;
         };
     }

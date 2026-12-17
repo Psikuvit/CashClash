@@ -1353,6 +1353,10 @@ public class ConfigManager {
         return config.getInt("summary.link-minutes", 60);
     }
 
+    public double getSpectatorBuyPhaseDistance() {
+        return config.getDouble("spectating.buy-phase-distance", 30.0);
+    }
+
     public int getReportCooldownSeconds() {
         return config.getInt("reports.cooldown-seconds", 300);
     }

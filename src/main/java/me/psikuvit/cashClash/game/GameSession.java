@@ -894,6 +894,7 @@ public class GameSession {
      */
     private void cleanupArena() {
         BlockListener.cleanupSession(sessionId);
+        CashClashPlugin.getInstance().getSpectatorManager().stopAll(this);
         scoreboardManager.removeBoard(sessionId);
 
         if (gameWorld != null) {

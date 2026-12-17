@@ -76,29 +76,19 @@ public class PTPFinalStandUtils {
             return null;
         }
 
-        Location corner1 = template.getBorderCorner(1);
-        Location corner2 = template.getBorderCorner(2);
-        Location from;
-        Location to;
-        double startSize;
-        if (corner1 != null && corner2 != null) {
-            from = corner1;
-            to = corner2;
-            startSize = Math.max(Math.abs(corner1.getX() - corner2.getX()), Math.abs(corner1.getZ() - corner2.getZ()));
-        } else {
-            from = template.getTeamRedSpawn(0);
-            to = template.getTeamBlueSpawn(0);
-            startSize = 100.0;
-        }
-        if (from == null || to == null) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: no border corners or team spawns set");
-            return null;
+        BorderArea area = getBorderArea(template);
+        if (area == null) {
+            Location red = template.getTeamRedSpawn(0);
+            Location blue = template.getTeamBlueSpawn(0);
+            if (red == null || blue == null) {
+                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: no border corners or team spawns set");
+                return null;
+            }
+            area = new BorderArea((red.getX() + blue.getX()) / 2.0, (red.getZ() + blue.getZ()) / 2.0, 100.0);
         }
 
-        Location center = new Location(session.getGameWorld(),
-                (from.getX() + to.getX()) / 2.0,
-                (from.getY() + to.getY()) / 2.0,
-                (from.getZ() + to.getZ()) / 2.0);
+        double startSize = area.size();
+        Location center = new Location(session.getGameWorld(), area.centerX(), 0, area.centerZ());
 
         WorldBorder border = session.getGameWorld().getWorldBorder();
         BorderSnapshot snapshot = new BorderSnapshot(border.getCenter().clone(), border.getSize(), border.getDamageAmount(), border.getDamageBuffer());
@@ -111,6 +101,17 @@ public class PTPFinalStandUtils {
 
         Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border started: center=" + center + ", initial=" + startSize + ", final=20x20 in 30s");
         return snapshot;
+    }
+
+    /**
+     * The square that takes in the map's two border corners, or null when they aren't both set.
+     */
+    public static BorderArea getBorderArea(TemplateWorld template) {
+        Location corner1 = template.getBorderCorner(1);
+        Location corner2 = template.getBorderCorner(2);
+        if (corner1 == null || corner2 == null) return null;
+        return new BorderArea((corner1.getX() + corner2.getX()) / 2.0, (corner1.getZ() + corner2.getZ()) / 2.0,
+                Math.max(Math.abs(corner1.getX() - corner2.getX()), Math.abs(corner1.getZ() - corner2.getZ())));
     }
 
     /**
@@ -131,6 +132,8 @@ public class PTPFinalStandUtils {
         border.setDamageBuffer(snapshot.damageBuffer());
         Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border reset");
     }
+
+    public record BorderArea(double centerX, double centerZ, double size) {}
 
     public record BorderSnapshot(Location center, double size, double damageAmount, double damageBuffer) {}
 }

@@ -62,6 +62,7 @@ public class Keys {
      * Key for "Coming Soon" mannequins (opens the coming-soon placeholder GUI).
      */
     public static final NamespacedKey COMING_SOON_NPC_KEY;
+    public static final NamespacedKey SPECTATE_NPC_KEY;
 
     /**
      * Key for the practice range's target mobs - the only things items hit outside a game.
@@ -279,6 +280,7 @@ public class Keys {
         BLOODWRENCH_MODE = new NamespacedKey(CashClashPlugin.getInstance(), "bloodwrench_mode");
         ARENA_NPC_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "arena_npc");
         COMING_SOON_NPC_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "coming_soon_npc");
+        SPECTATE_NPC_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "spectate_npc");
         PRACTICE_MOB_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "practice_mob");
         PRACTICE_TEAMMATE_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "practice_teammate");
         PRACTICE_SHOP_KEY = new NamespacedKey(CashClashPlugin.getInstance(), "practice_shop");

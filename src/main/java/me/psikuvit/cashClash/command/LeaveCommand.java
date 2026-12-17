@@ -33,6 +33,7 @@ public class LeaveCommand extends Command {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
         GameSession session = plugin.getGameManager().getPlayerSession(player);
         if (session == null) {
+            if (plugin.getSpectatorManager().stop(player, "spectate.stopped")) return true;
             Messages.send(player, "rejoin.not-in-game");
             return true;
         }

@@ -58,9 +58,12 @@ public class AfkManager {
         long now = System.currentTimeMillis();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (gameManager.getPlayerSession(player) != null) continue;
-
             UUID uuid = player.getUniqueId();
+            if (gameManager.getViewedSession(player) != null) {
+                lastActivity.put(uuid, now);
+                continue;
+            }
+
             Long last = lastActivity.get(uuid);
             if (last == null) {
                 lastActivity.put(uuid, now);
