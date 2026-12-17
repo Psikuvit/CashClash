@@ -927,6 +927,7 @@ public class GameSession {
     public void addPlayer(Player player, int teamNumber) {
         // Clear lobby items when joining a game
         lobbyManager.clearLobbyItems(player);
+        CashClashPlayer.clearAllEffects(player);
 
         CashClashPlayer ccPlayer = new CashClashPlayer(player);
         players.put(player.getUniqueId(), ccPlayer);
@@ -1111,7 +1112,6 @@ public class GameSession {
         UUID uuid = player.getUniqueId();
         player.setGameMode(GameMode.SURVIVAL);
         player.getInventory().clear();
-        CashClashPlayer.clearAllEffects(player);
         addPlayer(player, teamNumber);
         gameManager.addPlayerToSession(player, this);
 
