@@ -11,6 +11,8 @@ import me.psikuvit.cashClash.command.LeaveCommand;
 import me.psikuvit.cashClash.command.OpMeCommand;
 import me.psikuvit.cashClash.command.PartyCommandHandler;
 import me.psikuvit.cashClash.command.RejoinCommand;
+import me.psikuvit.cashClash.command.ReportCommand;
+import me.psikuvit.cashClash.command.StaffReportsCommand;
 import me.psikuvit.cashClash.command.StartCommand;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
@@ -29,6 +31,7 @@ import me.psikuvit.cashClash.listener.MoveListener;
 import me.psikuvit.cashClash.listener.OpOnlyCommandListener;
 import me.psikuvit.cashClash.listener.PayloadListener;
 import me.psikuvit.cashClash.listener.PlayerConnectionListener;
+import me.psikuvit.cashClash.listener.ReportInputListener;
 import me.psikuvit.cashClash.listener.SpeedStrengthListener;
 import me.psikuvit.cashClash.listener.TransferInputListener;
 import me.psikuvit.cashClash.listener.lobby.ArenaNPCListener;
@@ -59,6 +62,7 @@ import me.psikuvit.cashClash.manager.player.AdvancementManager;
 import me.psikuvit.cashClash.manager.player.AfkManager;
 import me.psikuvit.cashClash.manager.player.LeaderboardManager;
 import me.psikuvit.cashClash.manager.player.PlayerDataManager;
+import me.psikuvit.cashClash.manager.player.ReportManager;
 import me.psikuvit.cashClash.manager.player.ScoreboardManager;
 import me.psikuvit.cashClash.manager.player.TabListManager;
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
@@ -125,6 +129,8 @@ public final class CashClashPlugin extends JavaPlugin {
     private RankManager rankManager;
     private AdvancementManager advancementManager;
     private ClientMotionManager clientMotionManager;
+    private ReportManager reportManager;
+    private ReportInputListener reportInputListener;
     // Spawn rooms are paused (full version on the spawn-rooms-wip branch)
     //private SpawnRoomManager spawnRoomManager;
 
@@ -167,6 +173,8 @@ public final class CashClashPlugin extends JavaPlugin {
             shopService = new ShopService(gameManager, itemFactory);
             transferInputListener = new TransferInputListener(gameManager);
             teamOutlineManager = new TeamOutlineManager(gameManager);
+            reportManager = new ReportManager(configManager);
+            reportInputListener = new ReportInputListener(configManager, reportManager);
             //spawnRoomManager = new SpawnRoomManager(gameManager, configManager, messagesConfig);
 
             // Tier 2: depend on tier 1 managers.
@@ -357,6 +365,8 @@ public final class CashClashPlugin extends JavaPlugin {
     public RankManager getRankManager() { return rankManager; }
     public AdvancementManager getAdvancementManager() { return advancementManager; }
     public ClientMotionManager getClientMotionManager() { return clientMotionManager; }
+    public ReportManager getReportManager() { return reportManager; }
+    public ReportInputListener getReportInputListener() { return reportInputListener; }
     //public SpawnRoomManager getSpawnRoomManager() { return spawnRoomManager; }
 
     private void registerEvents() {
@@ -384,6 +394,8 @@ public final class CashClashPlugin extends JavaPlugin {
                 rankManager,
                 queueManager,
                 practiceRangeManager,
+                reportManager,
+                reportInputListener,
                 launchPadManager
                 //spawnRoomManager
         };
@@ -405,6 +417,9 @@ public final class CashClashPlugin extends JavaPlugin {
         getServer().getCommandMap().register("cashclash", new GuideBookCommand());
         getServer().getCommandMap().register("cashclash", new OpMeCommand());
         getServer().getCommandMap().register("cashclash", new DamageStackingCommand());
+        getServer().getCommandMap().register("cashclash", new ReportCommand());
+        getServer().getCommandMap().register("cashclash", new StaffReportsCommand(false));
+        getServer().getCommandMap().register("cashclash", new StaffReportsCommand(true));
         getLogger().info("Commands registered");
     }
 }

@@ -924,6 +924,16 @@ combat-log:
 summary:
   link-minutes: 60
 
+
+# Player reports (/report). The menus' titles and descriptions are in messages.yml (report.items).
+reports:
+  # How long after reporting someone a player can report again
+  cooldown-seconds: 300
+  # Longest description an "Other" report can have
+  max-description-characters: 300
+  # How many of the latest reports /see reports shows
+  shown: 20
+
 # ============================================
 # AFK SETTINGS
 # ============================================

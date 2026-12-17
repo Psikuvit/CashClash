@@ -1353,6 +1353,18 @@ public class ConfigManager {
         return config.getInt("summary.link-minutes", 60);
     }
 
+    public int getReportCooldownSeconds() {
+        return config.getInt("reports.cooldown-seconds", 300);
+    }
+
+    public int getReportMaxDescriptionCharacters() {
+        return config.getInt("reports.max-description-characters", 300);
+    }
+
+    public int getReportsShown() {
+        return config.getInt("reports.shown", 20);
+    }
+
     /**
      * Whether /start - anyone starting the queue's game right away - is turned on.
      */

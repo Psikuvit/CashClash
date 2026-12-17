@@ -366,6 +366,65 @@ messages:
     show-match: "<yellow><bold>Click to view match summary</bold></yellow>"
 
   # ============================================
+  # PLAYER REPORTS (/report, /see reports, /hide reports)
+  # ============================================
+  report:
+    menu-title: "Report {player}"
+    # The bar above the anvil a description is typed into
+    anvil-title: "Report Description"
+    # Every item in the report menus. The titles of the categories are also what the reports say.
+    items:
+      gameplay:
+        title: "<aqua>Gameplay</aqua>"
+        description: "<gray>Cheating, feeding, bug abuse and anything else a player does in a game</gray>"
+      text-chat:
+        title: "<aqua>Text Chat</aqua>"
+        description: "<gray>Insults, spam or anything else that doesn't belong in chat</gray>"
+      other:
+        title: "<aqua>Other</aqua>"
+        description: "<gray>Something else - describe it in your own words</gray>"
+      cheating:
+        title: "<aqua>Cheating</aqua>"
+        description: "<gray>Using hacks or mods that give an unfair advantage</gray>"
+      feeding:
+        title: "<aqua>Intentionally Feeding</aqua>"
+        description: "<gray>Dying on purpose to help the other team</gray>"
+      bug-abuse:
+        title: "<aqua>Bug Abuse</aqua>"
+        description: "<gray>Using a bug or glitch on purpose</gray>"
+      attire:
+        title: "<aqua>Inappropriate Attire</aqua>"
+        description: "<gray>Wearing an inappropriate skin or cape</gray>"
+      boosting:
+        title: "<aqua>Boosting Stats</aqua>"
+        description: "<gray>Working with other players to raise their stats</gray>"
+      confirm:
+        title: "<green><bold>Confirm Report</bold></green>"
+        description: "<gray>Report this player for their messages in chat</gray>"
+      cancel:
+        title: "<red><bold>Cancel</bold></red>"
+        description: "<gray>Close without reporting anyone</gray>"
+      # The anvil's result item. Minecraft only fits 50 characters in an anvil's bar.
+      send:
+        title: "<green><bold>Left-click to send</bold></green>"
+        description: "<white>{description}</white>"
+        characters: "<gray>{characters}/{max} characters</gray>"
+        more: "<yellow>Right-click to keep this and write more</yellow>"
+    usage: "<yellow>Usage: /report <player></yellow>"
+    unknown-player: "<red>No player called {player} has been on this server!</red>"
+    yourself: "<red>You can't report yourself!</red>"
+    cooldown: "<red>You can report someone again in {time}!</red>"
+    sent: "<green>You reported <white>{player}</white> for {category}. Thank you!</green>"
+    # Sent to every operator. {total} and {category_total} read like 1st, 2nd, 3rd
+    message: "<gold>⚑</gold> <yellow>{reporter}</yellow> <gray>reported</gray> <yellow>{player}</yellow> <gray>for</gray> {category}<gray>. This is their</gray> <white>{total}</white> <gray>time being reported total and</gray> <white>{category_total}</white> <gray>time being reported for</gray> {category}<gray>. Go check them out.</gray>"
+    message-description: "<gray>  \"<white>{description}</white>\"</gray>"
+    latest-header: "<gold><bold>Latest reports</bold></gold>"
+    none: "<gray>Nobody has been reported yet.</gray>"
+    hidden: "<yellow>Report messages are hidden. Run /hide reports again to show them.</yellow>"
+    unhidden: "<green>Report messages are showing again.</green>"
+    staff-usage: "<yellow>Usage: /{command} reports</yellow>"
+
+  # ============================================
   # GAMEMODE - PROTECT THE PRESIDENT
   # ============================================
   gamemode-ptp:
