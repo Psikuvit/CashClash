@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
@@ -69,7 +70,7 @@ public class RespawnManager implements Shutdownable {
      * {@code increase-payload-respawn-timer} is on each death after the first in a round adds its
      * seconds on top of the last one's.
      */
-    public int recordDeath(Player player, GameSession session, Location deathLocation) {
+    public double recordDeath(Player player, GameSession session, Location deathLocation) {
         boolean payload = session.getGamemode() instanceof PayloadGamemode;
         UUID uuid = player.getUniqueId();
         if (payload) deathZones.put(uuid, DeathZone.PAYLOAD);
@@ -78,13 +79,13 @@ public class RespawnManager implements Shutdownable {
         boolean sameRound = earlier != null && earlier.sessionId().equals(session.getSessionId())
                 && earlier.round() == session.getCurrentRound();
         if (payload) {
-            int added = sameRound ? earlier.seconds() + configManager.getPayloadRespawnIncreaseSeconds() : 0;
+            double added = sameRound ? earlier.seconds() + configManager.getPayloadRespawnIncreaseSeconds() : 0;
             roundPenalties.put(uuid, new RoundPenalty(session.getSessionId(), session.getCurrentRound(), added));
             return configManager.getPayloadRespawnSeconds() + added;
         }
         DeathZone zone = deathZone(player, session, deathLocation);
         deathZones.put(uuid, zone);
-        int added = (sameRound ? earlier.seconds() : 0) + switch (zone) {
+        double added = (sameRound ? earlier.seconds() : 0) + switch (zone) {
             case NONE, PAYLOAD -> 0;
             case OWN -> configManager.getRespawnDelayOwnZone();
             case NEUTRAL -> configManager.getRespawnDelayNeutralZone();
@@ -96,7 +97,7 @@ public class RespawnManager implements Shutdownable {
     }
 
     /** The seconds a player's deaths in one round of one game have added to their timer. */
-    private record RoundPenalty(UUID sessionId, int round, int seconds) {}
+    private record RoundPenalty(UUID sessionId, int round, double seconds) {}
 
     /** Where a death happened, for its respawn seconds and the colour of its countdown title. */
     private enum DeathZone {
@@ -133,15 +134,15 @@ public class RespawnManager implements Shutdownable {
      * Starts a spectating player's respawn timer: the "respawning in" message, the countdown
      * title, and the respawn once it runs out.
      */
-    public void startRespawnTimer(Player player, GameSession session, int seconds) {
+    public void startRespawnTimer(Player player, GameSession session, double seconds) {
         UUID uuid = player.getUniqueId();
         cancel(uuid);
-        deadlines.put(uuid, session.now() + seconds * 1000L);
+        deadlines.put(uuid, session.now() + Math.round(seconds * 1000));
         Messages.debug(player, Messages.DebugCategory.PLAYER, "Respawn timer started: " + seconds + "s");
 
-        Messages.send(player, "listener.respawn-delay", "seconds", String.valueOf(seconds));
+        Messages.send(player, "listener.respawn-delay", "seconds", FormatUtils.formatDecimal(seconds, 2));
         track(countdownTasks, uuid, startCountdown(player, seconds));
-        track(respawnTasks, uuid, session.runTaskLater(() -> respawn(uuid), Math.max(1L, seconds * 20L)));
+        track(respawnTasks, uuid, session.runTaskLater(() -> respawn(uuid), Math.max(1L, Math.round(seconds * 20))));
     }
 
     private static void track(Map<UUID, BukkitTask> tasks, UUID uuid, BukkitTask task) {
@@ -201,11 +202,11 @@ public class RespawnManager implements Shutdownable {
             return true;
         }
 
-        int seconds;
+        double seconds;
         if (waiting) {
             long leftMs = data.respawnAt() - session.now();
             if (leftMs <= 0) return false;
-            seconds = (int) Math.ceil(leftMs / 1000.0);
+            seconds = Math.ceil(leftMs / 1000.0);
         } else {
             seconds = recordDeath(player, session, spot);
         }
@@ -224,10 +225,11 @@ public class RespawnManager implements Shutdownable {
     /**
      * "Respawning in N seconds" as a title, counting down once a second until the respawn. Each
      * title stays a little past the next tick and never fades in, so the count reads as one
-     * steady title; it stops if the round's combat ends first. Its colour says where the death
+     * steady title; it stops if the round's combat ends first. A timer with a fraction shows it
+     * until that's over, then whole seconds (6.5, 6, 5...). Its colour says where the death
      * was: {@code respawn-title-colour-own}, {@code -neutral} or {@code -enemy}.
      */
-    private BukkitTask startCountdown(Player player, int seconds) {
+    private BukkitTask startCountdown(Player player, double seconds) {
         Title.Times times = Title.Times.times(Duration.ZERO, Duration.ofMillis(RESPAWN_TITLE_STAY_MS),
                 Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
         String colour = CashClashPlugin.getInstance().getMessagesConfig().getRaw("listener.respawn-title-colour-"
@@ -235,8 +237,15 @@ public class RespawnManager implements Shutdownable {
         Messages.debug(player, Messages.DebugCategory.PLAYER,"Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
                 + " zone, text colour " + colour + ", number white");
 
+        int wholeSeconds = (int) seconds;
+        long fractionTicks = Math.round((seconds - wholeSeconds) * 20);
+        if (fractionTicks > 0) {
+            Messages.sendTitle(player, "listener.respawn-countdown-title-zone", null, times,
+                    "seconds", FormatUtils.formatDecimal(seconds, 2), "colour", colour);
+        }
+
         return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
-            private int remaining = seconds;
+            private int remaining = wholeSeconds;
 
             @Override
             public void run() {
@@ -251,7 +260,7 @@ public class RespawnManager implements Shutdownable {
                 Messages.sendTitle(player, titleKey, null, times, "seconds", String.valueOf(remaining), "colour", colour);
                 remaining--;
             }
-        }, 0L, 20L);
+        }, fractionTicks, 20L);
     }
 
     /**

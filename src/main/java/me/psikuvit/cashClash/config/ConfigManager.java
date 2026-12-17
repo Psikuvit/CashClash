@@ -222,20 +222,20 @@ public class ConfigManager {
         return config.getInt("game.sudden-death-repeat-cycle-seconds", 180);
     }
 
-    public int getRespawnDelay() {
-        return config.getInt("game.respawn-delay", 5);
+    public double getRespawnDelay() {
+        return config.getDouble("game.respawn-delay", 5);
     }
 
-    public int getRespawnDelayOwnZone() {
-        return config.getInt("game.respawn-delay-own-zone", 2);
+    public double getRespawnDelayOwnZone() {
+        return config.getDouble("game.respawn-delay-own-zone", 2);
     }
 
-    public int getRespawnDelayNeutralZone() {
-        return config.getInt("game.respawn-delay-neutral-zone", 1);
+    public double getRespawnDelayNeutralZone() {
+        return config.getDouble("game.respawn-delay-neutral-zone", 1);
     }
 
-    public int getRespawnDelayEnemyZone() {
-        return config.getInt("game.respawn-delay-enemy-zone", 0);
+    public double getRespawnDelayEnemyZone() {
+        return config.getDouble("game.respawn-delay-enemy-zone", 0);
     }
 
     /**
@@ -768,16 +768,16 @@ public class ConfigManager {
         return config.getDouble("gamemodes.payload.push-ahead", 0.1);
     }
 
-    public int getPayloadRespawnSeconds() {
-        return config.getInt("gamemodes.payload.respawn-seconds", 8);
+    public double getPayloadRespawnSeconds() {
+        return config.getDouble("gamemodes.payload.respawn-seconds", 8);
     }
 
     public boolean isPayloadRespawnIncreasing() {
         return config.getBoolean("gamemodes.payload.increase-payload-respawn-timer.enabled", false);
     }
 
-    public int getPayloadRespawnIncreaseSeconds() {
-        return config.getInt("gamemodes.payload.increase-payload-respawn-timer.seconds", 1);
+    public double getPayloadRespawnIncreaseSeconds() {
+        return config.getDouble("gamemodes.payload.increase-payload-respawn-timer.seconds", 1);
     }
 
     public int getPayloadProjectileStuckSeconds() {

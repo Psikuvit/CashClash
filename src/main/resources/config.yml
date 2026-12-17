@@ -108,7 +108,7 @@ game:
 
   # Respawn settings: a player's respawn timer starts each round at respawn-delay seconds, and
   # every death adds the seconds below for where it happened - so with the defaults, a death in
-  # your own zone then one in the neutral zone wait 7s, then 8s.
+  # your own zone then one in the neutral zone wait 7s, then 8s. All of them can have decimals (1.5).
   respawn-delay: 5
   # On maps with both teams' spawn lines set (/cc template set <id> spawnline ...): in their own
   # team's spawn zone, in the neutral zone between the teams' zones, or in the enemy team's
