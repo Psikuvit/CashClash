@@ -38,6 +38,10 @@ public class RoundData {
         getStats(player).incrementKills();
     }
 
+    public void addAssist(UUID player) {
+        getStats(player).incrementAssists();
+    }
+
     public void addDamage(UUID player, double damage) {
         getStats(player).addDamage(damage);
     }
@@ -48,6 +52,14 @@ public class RoundData {
 
     public int getKills(UUID player) {
         return getStats(player).getKills();
+    }
+
+    public int getAssists(UUID player) {
+        return getStats(player).getAssists();
+    }
+
+    public int getDeaths(UUID player) {
+        return getStats(player).getDeaths();
     }
 
     public double getDamage(UUID player) {

@@ -303,6 +303,7 @@ public class GameListener implements Listener {
         armorManager.getHandler(FlamebringerSetHandler.class).onFlamebringerKill(killer);
 
         for (UUID assisterId : EconomyManager.getAssisters(session, victim, killer)) {
+            session.getCurrentRoundData().addAssist(assisterId);
             Player assister = Bukkit.getPlayer(assisterId);
             if (assister == null) continue;
             armorManager.getHandler(DeathmaulerSetHandler.class).onPlayerAssist(assister);

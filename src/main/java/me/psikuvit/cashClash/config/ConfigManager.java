@@ -1349,6 +1349,10 @@ public class ConfigManager {
         return config.getInt("combat-log.seconds", 10);
     }
 
+    public int getSummaryLinkMinutes() {
+        return config.getInt("summary.link-minutes", 60);
+    }
+
     /**
      * Whether /start - anyone starting the queue's game right away - is turned on.
      */

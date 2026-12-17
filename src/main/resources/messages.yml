@@ -347,6 +347,25 @@ messages:
     shopping-area-missing: "<red>Your team's shopping area is not set. Teleporting to spectator area.</red>"
 
   # ============================================
+  # ROUND AND MATCH SUMMARY
+  # ============================================
+  # Every player gets their own stats after each round. After the last one it links to the match
+  # summary: the whole team's stats, every round added up. The lines are centred in chat.
+  summary:
+    line: "<dark_gray><st>                                                                              </st></dark_gray>"
+    round-title: "<gold><bold>Round Summary</bold></gold>"
+    match-title: "<gold><bold>Match Summary</bold></gold>"
+    team: "<white>Team {team}</white>"
+    won: "<gold><bold>Win!</bold></gold>"
+    lost: "<red><bold>Lost!</bold></red>"
+    draw: "<yellow><bold>Draw!</bold></yellow>"
+    stats: "<gray>{player_name}</gray>  <yellow>{damage}⚡</yellow> <green>{kills}⚔</green> <aqua>{assists}★</aqua> <red>{deaths}☠</red>"
+    show-key: "<gold><bold>Click to show key</bold></gold>"
+    # Sent when the line above is clicked
+    key: "<yellow>⚡ Damage</yellow>  <green>⚔ Kills</green>  <aqua>★ Assists</aqua>  <red>☠ Deaths</red>"
+    show-match: "<yellow><bold>Click to view match summary</bold></yellow>"
+
+  # ============================================
   # GAMEMODE - PROTECT THE PRESIDENT
   # ============================================
   gamemode-ptp:

@@ -29,6 +29,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.SummaryUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRule;
@@ -487,6 +488,9 @@ public class RoundManager {
 
         EconomyManager.resolveRoundInvestments(session);
 
+        // The last round's goes out with the end-of-game messages
+        if (session.hasRoundsLeft()) SummaryUtils.sendRoundSummaries(session, winningTeam, false);
+
         // Hold the win/loss result on screen (shopping-phase-parity restrictions + damage
         // off, movement stays free) before moving to the next round or ending the game.
         session.getSequenceManager().playRestricted(Sequences.roundEnd(winningTeam), () -> {
@@ -538,6 +542,7 @@ public class RoundManager {
      */
     private void awardRound(int winnerTeam) {
         session.incrementRoundWins(winnerTeam);
+        session.setRoundWinner(winnerTeam);
         Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " won by team " + winnerTeam + " with " + timeRemaining
                 + "s left - rounds " + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         if (checkGameEndCondition(winnerTeam)) {
@@ -554,6 +559,7 @@ public class RoundManager {
         Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " is a draw - rounds "
                 + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         Messages.broadcast(session.getPlayers(), "round.round-draw");
+        session.setRoundWinner(0);
         endCombatPhase(0);
     }
 

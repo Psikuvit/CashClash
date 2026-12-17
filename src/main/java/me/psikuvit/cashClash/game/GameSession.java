@@ -42,6 +42,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.game.SummaryUtils;
 import me.psikuvit.cashClash.util.items.GuideBooks;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
@@ -90,6 +91,8 @@ public class GameSession {
 
     private RoundData currentRoundData;
     private RoundData previousRoundData;
+    private final List<RoundData> playedRounds = new ArrayList<>();
+    private int roundWinner = SummaryUtils.NO_RESULT;
 
     private RoundManager roundManager;
     //private CashQuakeManager cashQuakeManager;
@@ -225,6 +228,20 @@ public class GameSession {
      */
     public RoundData getPreviousRoundData() {
         return previousRoundData;
+    }
+
+    /**
+     * The data of every round so far, the current one included.
+     */
+    public List<RoundData> getPlayedRounds() {
+        return playedRounds;
+    }
+
+    /**
+     * Remembers who won the round that just ended (0 for a draw), for its summary in chat.
+     */
+    public void setRoundWinner(int roundWinner) {
+        this.roundWinner = roundWinner;
     }
 
     public BonusManager getBonusManager() {
@@ -464,6 +481,7 @@ public class GameSession {
         stateMachine.transitionTo(GameState.SHOPPING);
 
         currentRoundData = new RoundData(players.keySet());
+        playedRounds.add(currentRoundData);
         players.values().forEach(CashClashPlayer::initializeRound1);
 
         roundManager = new RoundManager(this);
@@ -695,7 +713,9 @@ public class GameSession {
      */
     private void initializeRoundData() {
         previousRoundData = currentRoundData;
+        roundWinner = SummaryUtils.NO_RESULT;
         currentRoundData = new RoundData(players.keySet());
+        playedRounds.add(currentRoundData);
         players.values().forEach(p -> p.initializeRound(currentRound));
     }
 
@@ -990,6 +1010,7 @@ public class GameSession {
         String loserList = formatPlayerList(loser);
 
         players.keySet().forEach(uuid -> sendGameEndMessages(uuid, winner, winnerList, loserList, finalSpawn));
+        SummaryUtils.sendRoundSummaries(this, roundWinner, true);
     }
 
     /**

@@ -920,6 +920,10 @@ rejoin:
 combat-log:
   seconds: 10
 
+# How many minutes the "Click to ..." lines of a round or match summary in chat keep working
+summary:
+  link-minutes: 60
+
 # ============================================
 # AFK SETTINGS
 # ============================================

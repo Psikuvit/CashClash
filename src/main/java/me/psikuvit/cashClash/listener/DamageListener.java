@@ -7,7 +7,6 @@ import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.ItemsConfig;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
-import me.psikuvit.cashClash.game.round.RoundData;
 import me.psikuvit.cashClash.manager.game.GameManager;
 //import me.psikuvit.cashClash.manager.game.SpawnRoomManager;
 import me.psikuvit.cashClash.manager.items.armor.BullseyePantsHandler;
@@ -192,7 +191,6 @@ public class DamageListener implements Listener {
             }
 
             handleArmorDefenseEffects(event, player);
-            trackDamageForBonuses(event, player);
 
             boolean byAlly = event instanceof EntityDamageByEntityEvent byEntity && resolveAttacker(byEntity) instanceof Player attacker
                     && AbilityTargets.isAlly(attacker, player);
@@ -464,8 +462,9 @@ public class DamageListener implements Listener {
     // ==================== KILL ASSISTS ====================
 
     /**
-     * Remembers who landed damage on whom, so a kill can credit assisting teammates. Runs at
-     * MONITOR so only hits that actually went through count.
+     * Remembers who landed damage on whom, so a kill can credit assisting teammates, and counts
+     * the damage for the round's stats and the Most Damage bonus. Runs at MONITOR so only hits
+     * that actually went through count, at what they ended up dealing.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamageRecordAssist(EntityDamageByEntityEvent event) {
@@ -479,6 +478,9 @@ public class DamageListener implements Listener {
         if (session == null || session != gameManager.getPlayerSession(attacker)) return;
 
         session.getAssistTracker().recordDamage(attacker.getUniqueId(), victim.getUniqueId());
+        if (session.getCurrentRoundData() != null && session.getPlayerTeam(attacker) != session.getPlayerTeam(victim)) {
+            session.getCurrentRoundData().addDamage(attacker.getUniqueId(), event.getFinalDamage());
+        }
         armorManager.getHandler(DeathmaulerSetHandler.class).recordHit(attacker, victim);
     }
 
@@ -940,35 +942,6 @@ public class DamageListener implements Listener {
             }, 40L);
         }
         bullseye.trackStorm(stormArrows);
-    }
-
-    // ==================== DAMAGE TRACKING & BONUSES ====================
-
-    /**
-     * Track damage for bonus calculations.
-     */
-    private void trackDamageForBonuses(EntityDamageEvent event, Player player) {
-        GameSession session = gameManager.getPlayerSession(player);
-        if (session == null) {
-            return;
-        }
-
-        RoundData currentRound = session.getCurrentRoundData();
-        if (currentRound == null) {
-            return;
-        }
-
-        if (event.getDamage() <= 0) {
-            return;
-        }
-
-        // Attribute damage dealt to the attacker (for the Most Damage bonus), not the victim
-        if (event instanceof EntityDamageByEntityEvent byEntity) {
-            Player attacker = resolveAttacker(byEntity);
-            if (attacker != null) {
-                currentRound.addDamage(attacker.getUniqueId(), event.getFinalDamage());
-            }
-        }
     }
 
     // ==================== ATTACKER EFFECTS ====================
