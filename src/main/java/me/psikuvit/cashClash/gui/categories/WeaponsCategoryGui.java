@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.gui.builder.GuiButton;
 import me.psikuvit.cashClash.shop.ShopCategory;
+import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.shop.items.UtilityItem;
 import me.psikuvit.cashClash.shop.items.WeaponItem;
 import me.psikuvit.cashClash.util.Messages;
@@ -34,7 +35,9 @@ public class WeaponsCategoryGui extends AbstractShopCategoryGui {
         // Sword progression
         boolean hasIronSword = hasItem(Material.IRON_SWORD);
         boolean hasDiamondSword = hasItem(Material.DIAMOND_SWORD);
-        if (hasDiamondSword) {
+        if (hasStrongerSword()) {
+            setButton(11, createPurchasableButtonMaxed(WeaponItem.DIAMOND_SWORD, true, "shop.stronger-sword-owned"));
+        } else if (hasDiamondSword) {
             setButton(11, createPurchasableButtonMaxed(WeaponItem.DIAMOND_SWORD, true));
         } else if (hasIronSword) {
             setButton(11, createPurchasableButtonMaxed(WeaponItem.DIAMOND_SWORD, false));
@@ -68,6 +71,17 @@ public class WeaponsCategoryGui extends AbstractShopCategoryGui {
         for (int i = 0; i < 2; i++) {
             setItem(SEPARATOR_COLUMN_BASE_SLOT + i * 18, createPane(Material.LIGHT_BLUE_STAINED_GLASS_PANE));
         }
+    }
+
+    /**
+     * Whether the viewer has a Soul Katana or Warden Gloves, which max out the shop's sword line.
+     */
+    private boolean hasStrongerSword() {
+        for (ItemStack is : viewer.getInventory().getContents()) {
+            if (is != null && (PDCDetection.getWeapon(is) == WeaponItem.SOUL_KATANA
+                    || PDCDetection.getMythic(is) == MythicItem.WARDEN_GLOVES)) return true;
+        }
+        return false;
     }
 
     /**

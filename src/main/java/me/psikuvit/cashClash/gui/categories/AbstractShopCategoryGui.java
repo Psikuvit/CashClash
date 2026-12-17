@@ -190,10 +190,14 @@ public abstract class AbstractShopCategoryGui extends AbstractGui {
      * Create a purchasable button with click handler.
      */
     protected GuiButton createPurchasableButtonMaxed(Purchasable item, boolean maxed) {
+        return createPurchasableButtonMaxed(item, maxed, "shop.max-tier-reached");
+    }
+
+    protected GuiButton createPurchasableButtonMaxed(Purchasable item, boolean maxed, String maxedMessageKey) {
         ItemStack itemStack = CashClashPlugin.getInstance().getItemFactory().createUpgradableGuiItem(item, maxed);
         return GuiButton.of(itemStack).onClick((p, clickType) -> {
             if (maxed) {
-                Messages.send(p, "shop.max-tier-reached");
+                Messages.send(p, maxedMessageKey);
                 SoundUtils.play(p, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }

@@ -241,6 +241,7 @@ messages:
     not-enough-coins: "<red>Not enough coins! (Cost: ${cost})</red>"
     no-purchase-undo-category: "<red>No purchase to undo in this category.</red>"
     max-tier-reached: "<yellow>You already have the maximum tier of this item!</yellow>"
+    stronger-sword-owned: "<gold>You already have a stronger version of this sword</gold>"
     investment-round-locked: "<red>Investments cannot be purchased in Round 6 or later!</red>"
     investment-already-active: "<red>You already have an active investment! ({type})</red>"
     investment-purchased: "<green>You invested <gold>${cost}</gold> in a <yellow>{type}</yellow>!</green>"
