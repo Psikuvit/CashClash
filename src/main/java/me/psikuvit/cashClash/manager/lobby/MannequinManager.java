@@ -253,17 +253,9 @@ public class MannequinManager implements Shutdownable {
         List<String> toRemove = new ArrayList<>();
 
         for (String id : mannequins.getKeys(false)) {
-            ConfigurationSection section = mannequins.getConfigurationSection(id);
-            if (section == null) continue;
+            Location mannequinLoc = LocationUtils.deserializeLocation(mannequins.getConfigurationSection(id + ".loc"));
+            if (mannequinLoc == null || !center.getWorld().equals(mannequinLoc.getWorld())) continue;
 
-            String worldName = section.getString("world");
-            if (!center.getWorld().getName().equals(worldName)) continue;
-
-            double x = section.getDouble("x");
-            double y = section.getDouble("y");
-            double z = section.getDouble("z");
-
-            Location mannequinLoc = new Location(center.getWorld(), x, y, z);
             if (mannequinLoc.distance(center) <= radius) {
                 toRemove.add(id);
             }
