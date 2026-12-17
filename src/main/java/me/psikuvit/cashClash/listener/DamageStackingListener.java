@@ -235,7 +235,8 @@ public class DamageStackingListener implements Listener {
         Window window = windows.get(victimId);
         boolean open = window != null && tick - window.startTick < configManager.getDamageStackingWindowTicks();
         double firstPercent = configManager.getDamageStackingFirstHitPercent();
-        double stackedPercent = configManager.getDamageStackingStackedHitPercent();
+        double stackedPercent = mythicManager.getHandler(AlchemistWandHandler.class).isTaunting(victimId)
+                ? configManager.getDamageStackingTauntStackedHitPercent() : configManager.getDamageStackingStackedHitPercent();
 
         if (attacker == null) {
             String cause = event.getCause().name().toLowerCase().replace('_', ' ');

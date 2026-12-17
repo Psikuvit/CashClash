@@ -302,6 +302,10 @@ public class ConfigManager {
         return Math.max(0, config.getDouble("damage-stacking.stacked-hit-percent", 50));
     }
 
+    public double getDamageStackingTauntStackedHitPercent() {
+        return Math.max(0, config.getDouble("damage-stacking.alchemist-taunt-stacked-hit-percent", 75));
+    }
+
     public int getDamageStackingWindowTicks() {
         return Math.max(1, config.getInt("damage-stacking.window-ticks", 10));
     }

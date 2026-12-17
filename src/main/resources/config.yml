@@ -1120,6 +1120,9 @@ damage-stacking:
   enabled: true
   first-hit-percent: 100
   stacked-hit-percent: 50
+  # In place of stacked-hit-percent for a player using the Alchemist Wand's Taunt, the hits they
+  # take for their teammates included
+  alchemist-taunt-stacked-hit-percent: 75
   window-ticks: 10
   # Chat lines to the victim and attackers for every hit, for testing
   debug-chat: false
