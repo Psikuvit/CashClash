@@ -325,12 +325,15 @@ public class InteractListener implements Listener {
     }
 
     /**
-     * No attacking while spinning with Carl's Battleaxe - the spin does the hitting. This stops the
-     * player's own swing only, so the spin's hits (dealt by the spin itself) still land.
+     * No attacking while spinning with Carl's Battleaxe or dashing with the Soul Katana - the spin
+     * and the dash's strike do the hitting. This stops the player's own swing only, so those
+     * hits (dealt by the abilities themselves) still land.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpinningAttack(PrePlayerAttackEntityEvent event) {
-        if (mythicManager.getHandler(CarlsBattleaxeHandler.class).isSpinning(event.getPlayer().getUniqueId())) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        if (mythicManager.getHandler(CarlsBattleaxeHandler.class).isSpinning(uuid)
+                || weaponItemManager.getHandler(SoulKatanaHandler.class).isDashing(uuid)) {
             event.setCancelled(true);
         }
     }
