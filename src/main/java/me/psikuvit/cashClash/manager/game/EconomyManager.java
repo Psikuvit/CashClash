@@ -156,7 +156,7 @@ public class EconomyManager {
     public static List<UUID> getAssisters(GameSession session, Player victim, Player killer) {
         Team killerTeam = session.getPlayerTeam(killer);
         if (killerTeam == null) return List.of();
-        long windowMs = CashClashPlugin.getInstance().getConfigManager().getAssistWindowSeconds() * 1000L;
+        long windowMs = CashClashPlugin.getInstance().getConfigManager().getAssistWindowSeconds(gamemodeKey(session)) * 1000L;
         return session.getAssistTracker().getRecentAttackers(victim.getUniqueId(), killer.getUniqueId(), windowMs)
                 .stream()
                 .filter(killerTeam::hasPlayer)
@@ -184,7 +184,7 @@ public class EconomyManager {
 
         List<UUID> assisters = getAssisters(session, victim, killer);
         long assistShare = assisters.isEmpty() ? 0
-                : Math.min((long) (transfer * cfg.getKillTransferAssistSharePercent() / 100.0), transfer / assisters.size());
+                : Math.min((long) (transfer * cfg.getKillTransferAssistSharePercent(gamemodeKey(session)) / 100.0), transfer / assisters.size());
         long killerShare = transfer - assistShare * assisters.size();
 
         roundData.addPoolTransfer(victim.getUniqueId(), -transfer);
@@ -223,11 +223,28 @@ public class EconomyManager {
         ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
         long killerTeamMoney = nextPool / 2 + teamTransfers(session, killerTeam);
         long otherTeamMoney = nextPool / 2 + teamTransfers(session, session.getOpposingTeam(killerTeam));
-        if (otherTeamMoney <= killerTeamMoney) return cfg.getKillTransferBasePercent();
+        String key = gamemodeKey(session);
+        if (otherTeamMoney <= killerTeamMoney) return cfg.getKillTransferBasePercent(key);
 
         double deficitPercent = (otherTeamMoney - killerTeamMoney) * 100.0 / otherTeamMoney;
-        Map.Entry<Double, Double> tier = cfg.getComebackTransferPercents().floorEntry(deficitPercent);
-        return tier != null ? tier.getValue() : cfg.getKillTransferBasePercent();
+        Map.Entry<Double, Double> tier = cfg.getComebackTransferPercents(key).floorEntry(deficitPercent);
+        return tier != null ? tier.getValue() : cfg.getKillTransferBasePercent(key);
+    }
+
+    /**
+     * The extra percent a gamemode money bonus pays {@code team}: its {@code gamemode-bonus-comeback-tiers}
+     * rate while it's behind on this round's kill transfers, measured as for the comeback kill rates.
+     */
+    public static double gamemodeBonusComebackPercent(GameSession session, Team team) {
+        long nextPool = getNextRoundPool(session);
+        long teamMoney = nextPool / 2 + teamTransfers(session, team);
+        long otherMoney = nextPool / 2 + teamTransfers(session, session.getOpposingTeam(team));
+        if (otherMoney <= teamMoney) return 0;
+
+        double deficitPercent = (otherMoney - teamMoney) * 100.0 / otherMoney;
+        Map.Entry<Double, Double> tier = CashClashPlugin.getInstance().getConfigManager()
+                .getGamemodeBonusComebackPercents().floorEntry(deficitPercent);
+        return tier != null ? tier.getValue() : 0;
     }
 
     private static long teamTransfers(GameSession session, Team team) {

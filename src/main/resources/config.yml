@@ -220,6 +220,25 @@ economy:
       10: 1.00
       20: 1.25
       30: 1.50
+  # Gamemode money bonuses (KC money tag, CTF carrier kill bonus, PTP kill bonus) pay a team that
+  # is behind on this round's kill transfers this many percent more, by the same deficit
+  # thresholds as comeback-tiers. Format: <minimum deficit percent>: <extra percent>
+  # (10% extra on a 2,500 share pays 2,750)
+  gamemode-bonus-comeback-tiers:
+    10: 10
+    20: 20
+    30: 30
+  # Gamemodes with kill-transfer settings of their own, used instead of kill-transfer above. Any
+  # setting left out falls back to kill-transfer's.
+  gamemode-kill-transfer:
+    payload:
+      base-percent: 0.75
+      assist-share-percent: 20
+      assist-window-seconds: 5
+      comeback-tiers:
+        10: 1.00
+        20: 1.25
+        30: 1.50
 
   # Transfer fees (percentage, 0.5 = 50%)
   round-1-transfer-fee: 0.50

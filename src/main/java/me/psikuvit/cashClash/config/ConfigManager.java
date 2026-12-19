@@ -397,25 +397,46 @@ public class ConfigManager {
         return config.getInt("economy.pool-split", 8);
     }
 
-    public double getKillTransferBasePercent() {
-        return config.getDouble("economy.kill-transfer.base-percent", 0.75);
+    /**
+     * A kill-transfer setting for a gamemode: {@code economy.gamemode-kill-transfer.<gamemode>.<key>}
+     * when set (e.g. Payload), {@code economy.kill-transfer.<key>} otherwise.
+     */
+    private String killTransferPath(String gamemodeKey, String key) {
+        String own = "economy.gamemode-kill-transfer." + gamemodeKey + "." + key;
+        return gamemodeKey != null && config.contains(own) ? own : "economy.kill-transfer." + key;
     }
 
-    public double getKillTransferAssistSharePercent() {
-        return config.getDouble("economy.kill-transfer.assist-share-percent", 20);
+    public double getKillTransferBasePercent(String gamemodeKey) {
+        return config.getDouble(killTransferPath(gamemodeKey, "base-percent"), 0.75);
     }
 
-    public int getAssistWindowSeconds() {
-        return config.getInt("economy.kill-transfer.assist-window-seconds", 5);
+    public double getKillTransferAssistSharePercent(String gamemodeKey) {
+        return config.getDouble(killTransferPath(gamemodeKey, "assist-share-percent"), 20);
+    }
+
+    public int getAssistWindowSeconds(String gamemodeKey) {
+        return config.getInt(killTransferPath(gamemodeKey, "assist-window-seconds"), 5);
     }
 
     /**
      * Comeback kill-transfer rates, keyed by the minimum team money deficit (percent) each one
      * applies from.
      */
-    public NavigableMap<Double, Double> getComebackTransferPercents() {
+    public NavigableMap<Double, Double> getComebackTransferPercents(String gamemodeKey) {
+        return readTiers(killTransferPath(gamemodeKey, "comeback-tiers"));
+    }
+
+    /**
+     * Extra percent a gamemode money bonus pays a team that's behind on this round's kill
+     * transfers, keyed like the comeback tiers by the minimum deficit percent.
+     */
+    public NavigableMap<Double, Double> getGamemodeBonusComebackPercents() {
+        return readTiers("economy.gamemode-bonus-comeback-tiers");
+    }
+
+    private NavigableMap<Double, Double> readTiers(String path) {
         NavigableMap<Double, Double> tiers = new TreeMap<>();
-        ConfigurationSection section = config.getConfigurationSection("economy.kill-transfer.comeback-tiers");
+        ConfigurationSection section = config.getConfigurationSection(path);
         if (section == null) return tiers;
 
         for (String key : section.getKeys(false)) {

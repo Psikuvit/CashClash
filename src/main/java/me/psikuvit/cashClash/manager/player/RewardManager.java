@@ -1,8 +1,9 @@
 package me.psikuvit.cashClash.manager.player;
 
 import me.psikuvit.cashClash.CashClashPlugin;
-
 import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.game.Team;
+import me.psikuvit.cashClash.manager.game.EconomyManager;
 import me.psikuvit.cashClash.manager.items.armor.InvestorSetHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
@@ -10,6 +11,8 @@ import me.psikuvit.cashClash.util.enums.RewardType;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,11 +22,13 @@ import java.util.UUID;
  * transactions rather than earned rewards and don't go through here.
  *
  * <p>Centralizes three things that used to be duplicated at each call site: the coin
- * multiplier hook (currently a pass-through, but a real extension point for a future
- * global/per-round multiplier), the {@code messages.yml} key to announce a reward with (via
+ * multiplier (the comeback percent on gamemode money bonuses), the {@code messages.yml} key to announce a reward with (via
  * {@link RewardType}), and the Investor's Set kill/objective bonus trigger.</p>
  */
 public class RewardManager {
+
+    private static final Set<RewardType> GAMEMODE_BONUSES = EnumSet.of(
+            RewardType.CTF_CARRIER_KILL_BONUS, RewardType.KC_CONFIRM_BONUS, RewardType.PTP_KILL_STREAK_BONUS);
 
     private final GameSession session;
 
@@ -56,17 +61,30 @@ public class RewardManager {
         CashClashPlayer ccp = session.getCashClashPlayer(playerUuid);
         if (ccp == null) return 0;
 
-        long finalAmount = applyMultiplier(type, amount);
-        Messages.debug(ccp.getPlayer(), Messages.DebugCategory.ECONOMY, "Reward " + type + ": " + finalAmount);
+        long finalAmount = applyMultiplier(playerUuid, type, amount);
+        Messages.debug(ccp.getPlayer(), Messages.DebugCategory.ECONOMY, "Reward " + type + ": " + finalAmount
+                + (finalAmount != amount ? " (base " + amount + ")" : ""));
         ccp.addCoins(finalAmount);
 
         if (type.getMessageKey() == null) return finalAmount;
 
         Player player = Bukkit.getPlayer(playerUuid);
         if (player != null && player.isOnline()) {
-            Messages.send(player, type.getMessageKey(), placeholders);
+            Messages.send(player, type.getMessageKey(), withAmount(placeholders, amount, finalAmount));
         }
         return finalAmount;
+    }
+
+    /**
+     * The placeholders with {@code amount} showing what was actually paid.
+     */
+    private static String[] withAmount(String[] placeholders, long base, long paid) {
+        if (base == paid) return placeholders;
+        String[] copy = placeholders.clone();
+        for (int i = 0; i + 1 < copy.length; i += 2) {
+            if (copy[i].equals("amount")) copy[i + 1] = String.format("%,d", paid);
+        }
+        return copy;
     }
 
     /**
@@ -105,10 +123,14 @@ public class RewardManager {
     }
 
     /**
-     * Extension point for a future global/per-round coin multiplier - currently a
-     * pass-through, kept as its own method so the hook exists in one obvious place.
+     * Gamemode money bonuses pay a team that's behind on this round's kill transfers its
+     * comeback percent more ({@link EconomyManager#gamemodeBonusComebackPercent}).
      */
-    private long applyMultiplier(RewardType type, long amount) {
-        return amount;
+    private long applyMultiplier(UUID playerUuid, RewardType type, long amount) {
+        if (!GAMEMODE_BONUSES.contains(type)) return amount;
+        Team team = session.getPlayerTeam(playerUuid);
+        if (team == null) return amount;
+        double percent = EconomyManager.gamemodeBonusComebackPercent(session, team);
+        return Math.round(amount * (1 + percent / 100.0));
     }
 }
