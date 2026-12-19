@@ -59,7 +59,7 @@ public final class ParticleUtils {
     public static void spawn(Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra) {
         if (particle == null || location == null) return;
         if (location.getWorld() == null) return;
-        atDensity(count, n -> location.getWorld().spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra));
+        atDensity(count, n -> location.getWorld().spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra, null, true));
     }
 
     /**
@@ -83,7 +83,7 @@ public final class ParticleUtils {
     public static void spawn(Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra, Object data) {
         if (particle == null || location == null) return;
         if (location.getWorld() == null) return;
-        atDensity(count, n -> location.getWorld().spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra, data));
+        atDensity(count, n -> location.getWorld().spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra, data, true));
     }
 
     /**
@@ -99,7 +99,7 @@ public final class ParticleUtils {
     public static void spawnDust(Location location, Color color, float size, int count, double offsetX, double offsetY, double offsetZ) {
         if (location == null || location.getWorld() == null || color == null) return;
         atDensity(count, n -> location.getWorld().spawnParticle(Particle.DUST, location, n, offsetX, offsetY, offsetZ,
-                new Particle.DustOptions(color, size)));
+                0, new Particle.DustOptions(color, size), true));
     }
 
     /**
@@ -118,7 +118,7 @@ public final class ParticleUtils {
 
     public static void spawnForPlayer(Player player, Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra) {
         if (player == null || !player.isOnline() || particle == null || location == null) return;
-        atDensity(count, n -> player.spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra));
+        atDensity(count, n -> player.spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra, null, true));
     }
 
     /**
@@ -131,7 +131,7 @@ public final class ParticleUtils {
             for (UUID u : players) {
                 Player p = u != null ? Bukkit.getPlayer(u) : null;
                 if (p == null || !p.isOnline() || !p.getWorld().equals(location.getWorld())) continue;
-                p.spawnParticle(Particle.DUST, location, n, 0, 0, 0, 0, dust);
+                p.spawnParticle(Particle.DUST, location, n, 0, 0, 0, 0, dust, true);
             }
         });
     }
@@ -143,7 +143,7 @@ public final class ParticleUtils {
                 if (u == null) continue;
                 Player p = Bukkit.getPlayer(u);
                 if (p == null || !p.isOnline()) continue;
-                p.spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra);
+                p.spawnParticle(particle, location, n, offsetX, offsetY, offsetZ, extra, null, true);
             }
         });
     }
