@@ -372,7 +372,9 @@ public class GameListener implements Listener {
 
         if (session == null) return;
         ItemStack dropped = event.getItemDrop().getItemStack();
-        if (PDCDetection.hasPurchaseTag(dropped)) {
+        if (PDCDetection.isBuffSelectionPotion(dropped)) {
+            event.setCancelled(true);
+        } else if (PDCDetection.hasPurchaseTag(dropped)) {
             event.setCancelled(true);
             Messages.send(player, "listener.item-cannot-drop");
         } else if (KitService.isStarterItem(dropped) || dropped.getType() == Material.WATER_BUCKET
