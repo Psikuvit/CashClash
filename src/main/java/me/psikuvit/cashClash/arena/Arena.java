@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 public class Arena {
 
     private String name;
+    private String displayName;
     private String templateId;
 
     // Track recently-deleted worlds to avoid reattempt storms (worldName -> skipUntilEpochMs)
@@ -439,6 +440,18 @@ public class Arena {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    /**
+     * The map's name as players see it - its file's {@code display-name} (MiniMessage allowed),
+     * or the arena's name when there is none.
+     */
+    public String getDisplayName() {
+        return displayName == null || displayName.isBlank() ? name : displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 
     public String getTemplateId() {

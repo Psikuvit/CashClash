@@ -81,7 +81,7 @@ messages:
     name-taken: "<red>There's already an arena called {arena_name}.</red>"
     in-use: "<red>{arena_name} has a game on it right now. Try again once it's over.</red>"
     list-header: "<gold>Arenas ({count}):</gold>"
-    list-entry: "<gray>#{arena_number}</gray> <yellow>{arena_name}</yellow> <gray>- template:</gray> <white>{template_id}</white> <gray>-</gray> {state}"
+    list-entry: "<gray>#{arena_number}</gray> <yellow>{arena_name}</yellow> <gray>(</gray>{display_name}<gray>) - template:</gray> <white>{template_id}</white> <gray>-</gray> {state}"
     list-empty: "<yellow>No arenas yet. Make one with /cc arena create <name> [templateId].</yellow>"
     list-ready: "<green>ready</green>"
     list-not-ready: "<red>not ready</red>"

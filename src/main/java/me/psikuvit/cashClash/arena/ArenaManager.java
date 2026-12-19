@@ -689,10 +689,22 @@ public class ArenaManager {
         byNumber.forEach((number, f) -> {
             FileConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             Arena arena = new Arena(cfg.getString("name", "Arena" + number), cfg.getString("template", null));
+            arena.setDisplayName(cfg.getString("display-name"));
             arena.setConfiguredFromFile(true);
             arenas.put(number, arena);
             arenaPlayerCounts.put(number, 0);
+            if (!cfg.contains("display-name")) saveArena(number);
             Messages.debug(Messages.DebugCategory.ARENA, "Loaded arena file: " + f.getName() + " -> " + arena.getName());
+        });
+    }
+
+    /**
+     * Re-reads each arena file's {@code display-name}, for {@code /cc reload}.
+     */
+    public void reloadDisplayNames() {
+        arenas.forEach((number, arena) -> {
+            File f = arenaFile(number);
+            if (f.exists()) arena.setDisplayName(YamlConfiguration.loadConfiguration(f).getString("display-name"));
         });
     }
 
@@ -711,7 +723,9 @@ public class ArenaManager {
         YamlConfiguration cfg = new YamlConfiguration();
 
         cfg.set("name", arena.getName());
+        cfg.set("display-name", arena.getDisplayName());
         cfg.set("template", arena.getTemplateId());
+        cfg.setComments("display-name", List.of("The map's name everywhere players see it (MiniMessage allowed)"));
 
         try {
             cfg.save(f);

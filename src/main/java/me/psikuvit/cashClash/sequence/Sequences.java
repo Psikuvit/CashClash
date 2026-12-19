@@ -49,12 +49,13 @@ public final class Sequences {
     }
 
     /**
-     * Round 1 start: blind + freeze all players, "Selecting Gamemode...", a 5-second
+     * Round 1 start: freeze all players, the map's name a second in (timed like the SUDDEN DEATH
+     * title), then blind them, "Selecting Gamemode...", a 5-second
      * countdown, then reveal the chosen gamemode and its objective. Payload counts down its own
      * {@code reveal-countdown-seconds}, then reveals the sides: "Determining sides...", a
      * countdown, and "Attackers" / "Defenders" to each team.
      */
-    public static Sequence roundStart(Gamemode gamemode) {
+    public static Sequence roundStart(Gamemode gamemode, String mapName) {
         String gamemodeName = gamemode.getType().getDisplayName();
         String objective = gamemode.getObjectiveShort();
         String subtitleKey = "round-start." + subtitleKeySuffixFor(gamemode.getType());
@@ -64,7 +65,13 @@ public final class Sequences {
         boolean payload = gamemode.getType() == GamemodeType.PAYLOAD;
         int countdownSeconds = payload ? cfg.getPayloadRevealCountdownSeconds() : 5;
 
+        var titleCfg = CashClashPlugin.getInstance().getConfigManager();
+        long mapTitleTicks = (titleCfg.getSuddenDeathTitleFadeInMs() + titleCfg.getSuddenDeathTitleStayMs()) / 50L;
         Sequence sequence = Sequence.create()
+                .pause(20)
+                .run(s -> SequenceEffects.showTitle(s.getPlayers(),
+                        component(MSG.getMessage("round-start.map-title", "map", mapName)), Component.empty(), suddenDeathTimes()))
+                .pause(mapTitleTicks)
                 .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
                 .pause(40)
                 .run(s -> SequenceEffects.showTitle(s.getPlayers(),

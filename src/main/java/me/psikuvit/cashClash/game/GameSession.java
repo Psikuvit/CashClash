@@ -494,7 +494,8 @@ public class GameSession {
         // Get players to the shop area before the round-start sequence freezes/blinds them
         roundManager.teleportToBuyPhase();
 
-        sequenceManager.play(Sequences.roundStart(gamemode), true, () -> {
+        Arena arena = arenaManager.getArena(arenaNumber);
+        sequenceManager.play(Sequences.roundStart(gamemode, arena != null ? arena.getDisplayName() : ""), true, () -> {
             for (UUID uuid : players.keySet()) {
                 Player player = Bukkit.getPlayer(uuid);
                 Team team = getPlayerTeam(uuid);

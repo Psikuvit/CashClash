@@ -148,6 +148,7 @@ public class ArenaCommand extends AbstractArgCommand {
         arenas.forEach((number, arena) -> Messages.send(sender, "chat.list-entry",
                 "arena_number", String.valueOf(number),
                 "arena_name", arena.getName(),
+                "display_name", arena.getDisplayName(),
                 "template_id", arena.getTemplateId() == null ? "-" : arena.getTemplateId(),
                 "state", CashClashPlugin.getInstance().getMessagesConfig().getRaw(arenaManager.isArenaInUse(number) ? "chat.list-in-game"
                         : arena.isReady() ? "chat.list-ready" : "chat.list-not-ready")));
@@ -221,7 +222,7 @@ public class ArenaCommand extends AbstractArgCommand {
         if (ccp != null) {
             ccp.setRespawnProtection(0L);
         }
-        Messages.send(player, "chat.teleported", "{arena_name}", arena.getName());
+        Messages.send(player, "chat.teleported", "{arena_name}", arena.getDisplayName());
     }
 
     private void arenaAssign(CommandSender sender, String[] args) {

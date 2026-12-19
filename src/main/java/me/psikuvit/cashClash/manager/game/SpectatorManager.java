@@ -88,7 +88,7 @@ public class SpectatorManager implements Listener, Shutdownable {
 
     public String getMapName(GameSession session) {
         Arena arena = arenaManager.getArena(session.getArenaNumber());
-        return arena == null ? "?" : arena.getName();
+        return arena == null ? "?" : arena.getDisplayName();
     }
 
     /**

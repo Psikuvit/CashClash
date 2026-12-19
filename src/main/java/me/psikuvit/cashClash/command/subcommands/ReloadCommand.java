@@ -34,6 +34,7 @@ public class ReloadCommand extends AbstractArgCommand {
                 case "config" -> {
                     CashClashPlugin.getInstance().reloadConfig();
                     CashClashPlugin.getInstance().getConfigManager().reload();
+                    CashClashPlugin.getInstance().getArenaManager().reloadDisplayNames();
                     reloaded = 1;
                     Messages.send(sender, "reload.config-success");
                 }
@@ -70,6 +71,7 @@ public class ReloadCommand extends AbstractArgCommand {
                     CashClashPlugin.getInstance().getSequencesConfig().reload();
                     CashClashPlugin.getInstance().getMessagesConfig().reload();
                     CashClashPlugin.getInstance().getMannequinManager().reload();
+                    CashClashPlugin.getInstance().getArenaManager().reloadDisplayNames();
                     reloaded = 6;
                     Messages.send(sender, "reload.all-success");
                 }
