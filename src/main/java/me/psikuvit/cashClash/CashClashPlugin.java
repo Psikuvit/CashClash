@@ -2,9 +2,11 @@ package me.psikuvit.cashClash;
 
 import me.psikuvit.cashClash.arena.ArenaManager;
 import me.psikuvit.cashClash.chat.ChatManager;
+import me.psikuvit.cashClash.command.BuilderCommand;
 import me.psikuvit.cashClash.command.CommandHandler;
 import me.psikuvit.cashClash.command.DamageStackingCommand;
 import me.psikuvit.cashClash.command.DiscordCommand;
+import me.psikuvit.cashClash.command.GamemodeShortcutCommand;
 import me.psikuvit.cashClash.command.GuideBookCommand;
 import me.psikuvit.cashClash.command.HubCommand;
 import me.psikuvit.cashClash.command.LeaveCommand;
@@ -76,6 +78,7 @@ import me.psikuvit.cashClash.shop.ShopService;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.items.ItemFactory;
+import org.bukkit.GameMode;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -432,6 +435,11 @@ public final class CashClashPlugin extends JavaPlugin {
         getServer().getCommandMap().register("cashclash", new StaffReportsCommand(false));
         getServer().getCommandMap().register("cashclash", new StaffReportsCommand(true));
         getServer().getCommandMap().register("cashclash", new SpectateMatchCommand());
+        getServer().getCommandMap().register("cashclash", new BuilderCommand(false));
+        getServer().getCommandMap().register("cashclash", new BuilderCommand(true));
+        getServer().getCommandMap().register("cashclash", new GamemodeShortcutCommand("gmc", GameMode.CREATIVE));
+        getServer().getCommandMap().register("cashclash", new GamemodeShortcutCommand("gms", GameMode.SURVIVAL));
+        getServer().getCommandMap().register("cashclash", new GamemodeShortcutCommand("gmsp", GameMode.SPECTATOR));
         getLogger().info("Commands registered");
     }
 }

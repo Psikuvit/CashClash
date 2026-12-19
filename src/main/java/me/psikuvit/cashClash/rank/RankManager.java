@@ -13,15 +13,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerCommandSendEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.permissions.PermissionAttachment;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,10 +42,12 @@ public class RankManager implements Listener {
 
     private final PlayerDataManager playerDataManager;
     private final Map<UUID, PermissionAttachment> ownerAttachments;
+    private final Set<UUID> builders;
 
     public RankManager(PlayerDataManager playerDataManager) {
         this.playerDataManager = playerDataManager;
         this.ownerAttachments = new HashMap<>();
+        this.builders = new HashSet<>();
     }
 
     /**
@@ -114,6 +121,67 @@ public class RankManager implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         PermissionAttachment attachment = ownerAttachments.remove(event.getPlayer().getUniqueId());
         if (attachment != null) attachment.remove();
+        builders.remove(event.getPlayer().getUniqueId());
+    }
+
+    public boolean isBuilder(Player player) {
+        return builders.contains(player.getUniqueId());
+    }
+
+    /**
+     * A builder runs only {@code builder.commands}, and {@code /tp} and {@code /teleport} only to
+     * coordinates.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onBuilderCommand(PlayerCommandPreprocessEvent event) {
+        if (!isBuilder(event.getPlayer())) return;
+        String[] parts = event.getMessage().substring(1).trim().split("\\s+");
+        if (isBuilderCommand(parts[0]) && (!isTeleport(parts[0]) || isCoordinates(parts))) return;
+        if (isBuilderGive(parts)) return;
+
+        event.setCancelled(true);
+        Messages.send(event.getPlayer(), "builder.command-blocked");
+    }
+
+    /**
+     * A builder's auto-fill only offers the commands they may run.
+     */
+    @EventHandler
+    public void onBuilderCommandList(PlayerCommandSendEvent event) {
+        if (isBuilder(event.getPlayer())) {
+            event.getCommands().removeIf(command -> !isBuilderCommand(command) && !bare(command).equals("give"));
+        }
+    }
+
+    /**
+     * {@code /give <player> <item>} of one of {@code builder.give-items}.
+     */
+    private static boolean isBuilderGive(String[] parts) {
+        if (parts.length < 3 || !bare(parts[0]).equals("give")) return false;
+        String item = bare(parts[2].replaceFirst("[\\[{].*$", ""));
+        return CashClashPlugin.getInstance().getConfigManager().getBuilderGiveItems().contains(item);
+    }
+
+    private static String bare(String id) {
+        String lower = id.toLowerCase(Locale.ROOT);
+        return lower.substring(lower.indexOf(':') + 1);
+    }
+
+    private static boolean isBuilderCommand(String command) {
+        return CashClashPlugin.getInstance().getConfigManager().getBuilderCommands().contains(bare(command));
+    }
+
+    private static boolean isTeleport(String command) {
+        String label = bare(command);
+        return label.equals("tp") || label.equals("teleport");
+    }
+
+    private static boolean isCoordinates(String[] parts) {
+        if (parts.length < 4) return false;
+        for (int i = 1; i <= 3; i++) {
+            if (!parts[i].matches("[~^]?-?\\d*(\\.\\d+)?") || parts[i].isEmpty()) return false;
+        }
+        return true;
     }
 
     /**
@@ -122,6 +190,11 @@ public class RankManager implements Listener {
     private void apply(Player player) {
         Rank rank = getRank(player);
         if (rank != null && !player.isOp()) player.setOp(true);
+        if (rank == Rank.BUILDER) {
+            builders.add(player.getUniqueId());
+        } else {
+            builders.remove(player.getUniqueId());
+        }
 
         PermissionAttachment attachment = ownerAttachments.remove(player.getUniqueId());
         if (attachment != null) attachment.remove();

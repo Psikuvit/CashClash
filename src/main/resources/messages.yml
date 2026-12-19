@@ -1504,7 +1504,7 @@ messages:
   ranks:
     # Sent to everyone in the world an owner joins into
     owner-joined: "<gradient:#FFD700:#FF8C00>✦ Owner <bold>{player}</bold> has joined the server! ✦</gradient>"
-    usage: "<red>Usage: /cc rank set <player> <owner|admin|none>, /cc rank list</red>"
+    usage: "<red>Usage: /cc rank set <player> <owner|admin|builder|none>, /cc rank list</red>"
     player-unknown: "<red>No player named {player} has ever joined.</red>"
     set: "<green>{player} is now {rank}.</green>"
     removed: "<green>{player} no longer has a rank.</green>"
@@ -1521,6 +1521,19 @@ messages:
     reset-stats-cancelled: "<gray>Stats reset cancelled.</gray>"
     reset-stats-done: "<green>Reset the stats of {count} players.</green>"
     reset-stats-broadcast: "<gold>All player stats have been reset by {player}.</gold>"
+
+  builder:
+    usage: "<red>Usage: /builder <player></red>"
+    remove-usage: "<red>Usage: /remove builder <player></red>"
+    given: "<green>{player} is now a builder.</green>"
+    removed: "<green>{player} is no longer a builder.</green>"
+    given-you: "<gold><bold>You are now a builder!</bold></gold>"
+    removed-you: "<gray>You are no longer a builder.</gray>"
+    already: "<red>{player} is already a builder.</red>"
+    not-builder: "<red>{player} isn't a builder.</red>"
+    has-rank: "<red>{player} already has the {rank} rank.</red>"
+    command-blocked: "<red>Builders can't use that command.</red>"
+    gamemode-set: "<gray>Game mode set to <white>{mode}</white>.</gray>"
 
   admin-tools:
     coins-given: "<green>Gave ${amount} to {player}.</green>"

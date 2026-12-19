@@ -1160,6 +1160,23 @@ op-only-commands:
   - armorcolor
 
 # ============================================
+# Builders (/builder <player>, /remove builder <player>): op so they can get and use command
+# blocks and structure blocks, but they can only run these commands (names without the slash).
+# /tp and /teleport only ever take them to coordinates.
+builder:
+  commands:
+    - gmc
+    - gms
+    - gmsp
+    - tp
+  # Items a builder can /give (anyone, themselves included). /give of anything else is refused.
+  give-items:
+    - command_block
+    - chain_command_block
+    - repeating_command_block
+    - structure_void
+
+# ============================================
 # OWNER COMMANDS
 # ============================================
 owner-commands:

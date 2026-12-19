@@ -115,7 +115,7 @@ public class RankCommand extends AbstractArgCommand {
             case 2 -> args[0].equalsIgnoreCase("set")
                     ? Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()
                     : List.of();
-            case 3 -> args[0].equalsIgnoreCase("set") ? List.of("owner", "admin", NO_RANK) : List.of();
+            case 3 -> args[0].equalsIgnoreCase("set") ? List.of("owner", "admin", "builder", NO_RANK) : List.of();
             default -> List.of();
         };
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(partial)).toList();

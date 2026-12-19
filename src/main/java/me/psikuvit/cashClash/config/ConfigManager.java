@@ -286,6 +286,16 @@ public class ConfigManager {
         return config.getStringList("owner-commands.opme-players");
     }
 
+    public List<String> getBuilderCommands() {
+        return config.getStringList("builder.commands").stream()
+                .map(command -> command.toLowerCase(Locale.ROOT).replaceFirst("^/", "")).toList();
+    }
+
+    public List<String> getBuilderGiveItems() {
+        return config.getStringList("builder.give-items").stream()
+                .map(item -> item.toLowerCase(Locale.ROOT).replaceFirst("^minecraft:", "")).toList();
+    }
+
     public double getHuntersMarkTextRemoveRadius() {
         return config.getDouble("admin-tools.hunters-mark-text-radius", 5.0);
     }

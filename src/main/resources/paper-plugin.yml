@@ -35,6 +35,9 @@ permissions:
   cashclash.owner:
     description: Owner-only commands (/cc rank) - given to players with the owner rank
     default: false
+  cashclash.gamemode:
+    description: /gmc, /gms and /gmsp
+    default: op
   cashclash.vip:
     description: VIP rank permissions
     default: false
