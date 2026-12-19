@@ -978,6 +978,12 @@ public class AlchemistWandHandler extends MythicItemHandler {
         List<HudSegment> segments = new ArrayList<>();
         UUID uuid = player.getUniqueId();
         addCooldownSegment(segments, uuid, CooldownManager.Keys.ALCHEMIST_BLINK_SWAP, "blink-swap");
+        Long tidyUpEnds = alchemistTidyUpExpiry.get(uuid);
+        long tidyUpLeft = tidyUpEnds == null ? 0 : tidyUpEnds - System.currentTimeMillis();
+        if (tidyUpLeft > 0) {
+            segments.add(new HudSegment(hudText("duration", "ability", hudText("ability.tidy-up"),
+                    "seconds", String.valueOf(ceilSeconds(tidyUpLeft))), false));
+        }
         addCooldownSegment(segments, uuid, CooldownManager.Keys.ALCHEMIST_TIDY_UP, "tidy-up");
         addCooldownSegment(segments, uuid, CooldownManager.Keys.ALCHEMIST_TAUNT, "taunt");
         return segments;

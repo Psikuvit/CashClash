@@ -661,6 +661,8 @@ messages:
   mythic-hud:
     separator: "<dark_gray>  |  </dark_gray>"
     cooldown: "{ability}: {seconds}s"
+    # An ability that's running, before its cooldown starts
+    duration: "{ability} Duration: {seconds}s"
     silenced: "Silenced"
     eel-charges: "{charges}/{max}"
     eel-recharge: "{seconds}s"
