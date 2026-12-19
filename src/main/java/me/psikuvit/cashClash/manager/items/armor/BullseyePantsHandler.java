@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.manager.items.armor;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.util.ChanceBag;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -65,7 +66,7 @@ public class BullseyePantsHandler extends ArmorSetHandler {
     public boolean rollStormArrow(Player player) {
         if (!hasBullseyePants(player)) return false;
         boolean storm = stormArrowChance.roll(player.getUniqueId(), cfg.getBullseyeStormChancePercent());
-        Messages.debug(player, Messages.DebugCategory.ARMOR, "Bullseye Pants shot: " + (storm ? "storm arrow" : "plain arrow"));
+        Messages.debug(player, DebugCategory.ARMOR, "Bullseye Pants shot: " + (storm ? "storm arrow" : "plain arrow"));
         return storm;
     }
 

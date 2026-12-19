@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.config;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -31,16 +32,16 @@ public class ShopConfig {
 
         // Validate and auto-add missing fields
         if (!validator.validateShopConfig(config, true)) {
-            Messages.debug(Messages.DebugCategory.CONFIG, "Shop configuration has errors - check warnings above");
+            Messages.debug(DebugCategory.CONFIG, "Shop configuration has errors - check warnings above");
         }
 
         // Save if any fields were added
         if (validator.getAddedCount() > 0) {
             try {
                 config.save(configFile);
-                Messages.debug(Messages.DebugCategory.CONFIG, "Saved shop.yml with " + validator.getAddedCount() + " new default values");
+                Messages.debug(DebugCategory.CONFIG, "Saved shop.yml with " + validator.getAddedCount() + " new default values");
             } catch (Exception e) {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Failed to save shop.yml: " + e.getMessage());
+                Messages.debug(DebugCategory.CONFIG, "Failed to save shop.yml: " + e.getMessage());
             }
         }
     }

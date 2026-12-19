@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -98,7 +99,7 @@ public class RespawnAnchorHandler extends CustomItemHandler {
         respawnAnchorTargets.put(reviverUuid, targetUuid);
         consumeItem(reviver, item);
         respawnAnchorsUsedThisRound.merge(reviverUuid, 1, Integer::sum);
-        Messages.debug(reviver, Messages.DebugCategory.ITEMS, "Respawn Anchor: reviving " + target.getName() + ", use " + (usesThisRound + 1) + " this round");
+        Messages.debug(reviver, DebugCategory.ITEMS, "Respawn Anchor: reviving " + target.getName() + ", use " + (usesThisRound + 1) + " this round");
 
         Messages.send(reviver, "customitem.revive-start-reviver", "player_name", target.getName());
         Messages.send(target, "customitem.revive-start-target", "player_name", reviver.getName());
@@ -150,7 +151,7 @@ public class RespawnAnchorHandler extends CustomItemHandler {
         if (task != null) task.cancel();
 
         Player reviver = Bukkit.getPlayer(reviverUuid);
-        Messages.debug(reviver, Messages.DebugCategory.ITEMS, "Respawn Anchor: " + message);
+        Messages.debug(reviver, DebugCategory.ITEMS, "Respawn Anchor: " + message);
         if (reviver != null) {
             Messages.send(reviver, "customitem.revive-failed-generic", "reason", message);
             SoundUtils.play(reviver, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 1.0f, 0.5f);
@@ -166,7 +167,7 @@ public class RespawnAnchorHandler extends CustomItemHandler {
         // Grant 1 life
         targetCcp.setLives(targetCcp.getLives() + 1);
         playersRevivedThisRound.add(targetUuid);
-        Messages.debug(reviver, Messages.DebugCategory.ITEMS, "Respawn Anchor: revived " + target.getName());
+        Messages.debug(reviver, DebugCategory.ITEMS, "Respawn Anchor: revived " + target.getName());
 
         // Grant +2 bonus hearts (4 max health increase) via the centralized health system
         targetCcp.addHealthModifier(4.0);

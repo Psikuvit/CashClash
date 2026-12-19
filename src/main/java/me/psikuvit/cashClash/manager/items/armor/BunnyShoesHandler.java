@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -114,7 +115,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
         }
 
         int duration = cfg.getBunnyShoesDuration();
-        Messages.debug(p, Messages.DebugCategory.ARMOR, "Bunny Shoes used - " + duration + "s of Speed");
+        Messages.debug(p, DebugCategory.ARMOR, "Bunny Shoes used - " + duration + "s of Speed");
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, duration * 20, 1);
         bindShoesUntilCooldownEnds(p, duration);
         speedActive.put(id, SchedulerUtils.runTaskLater(() -> startCooldownAfterSpeed(p), duration * 20L));
@@ -134,7 +135,7 @@ public class BunnyShoesHandler extends ArmorSetHandler {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
         if (session != null && session.getState() != GameState.COMBAT) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.BUNNY_SHOES, cfg.getBunnyShoesCooldown());
-        Messages.debug(p, Messages.DebugCategory.ARMOR,"Bunny Shoes speed ended - " + cfg.getBunnyShoesCooldown() + "s cooldown started");
+        Messages.debug(p, DebugCategory.ARMOR,"Bunny Shoes speed ended - " + cfg.getBunnyShoesCooldown() + "s cooldown started");
     }
 
     /**

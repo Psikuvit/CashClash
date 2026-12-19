@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.WorldFolders;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -73,14 +74,14 @@ public class ArenaManager {
         File templatesDir = new File(CashClashPlugin.getInstance().getDataFolder(), "templates");
         if (!templatesDir.exists()) {
             if (!templatesDir.mkdirs()) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Could not create templates directory: " + templatesDir.getAbsolutePath());
+                Messages.debug(DebugCategory.ARENA, "Could not create templates directory: " + templatesDir.getAbsolutePath());
             }
             return;
         }
 
         File[] templateFiles = templatesDir.listFiles((dir, name) -> name.endsWith(".yml"));
         if (templateFiles == null || templateFiles.length == 0) {
-            Messages.debug(Messages.DebugCategory.ARENA, "No template files found in templates folder");
+            Messages.debug(DebugCategory.ARENA, "No template files found in templates folder");
             return;
         }
 
@@ -90,7 +91,7 @@ public class ArenaManager {
 
             String worldName = cfg.getString("world");
             if (worldName == null) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Template " + id + " has no world configured, skipping");
+                Messages.debug(DebugCategory.ARENA, "Template " + id + " has no world configured, skipping");
                 continue;
             }
 
@@ -100,13 +101,13 @@ public class ArenaManager {
                     try {
                         w = Bukkit.createWorld(new WorldCreator(worldName));
                     } catch (Exception ex) {
-                        Messages.debug(Messages.DebugCategory.ARENA, "Failed to load world for template " + id + ": " + ex.getMessage());
+                        Messages.debug(DebugCategory.ARENA, "Failed to load world for template " + id + ": " + ex.getMessage());
                     }
                 }
             }
 
             if (w == null) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Could not load world '" + worldName + "' for template " + id);
+                Messages.debug(DebugCategory.ARENA, "Could not load world '" + worldName + "' for template " + id);
                 continue;
             }
 
@@ -229,7 +230,7 @@ public class ArenaManager {
             loadPayload(cfg, tpl);
 
             templates.put(id, tpl);
-            Messages.debug(Messages.DebugCategory.ARENA, "Loaded template: " + id + " -> " + w.getName());
+            Messages.debug(DebugCategory.ARENA, "Loaded template: " + id + " -> " + w.getName());
         }
     }
 
@@ -243,7 +244,7 @@ public class ArenaManager {
         File templatesDir = new File(CashClashPlugin.getInstance().getDataFolder(), "templates");
         if (!templatesDir.exists()) {
             if (!templatesDir.mkdirs()) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Could not create templates directory");
+                Messages.debug(DebugCategory.ARENA, "Could not create templates directory");
                 return;
             }
         }
@@ -353,9 +354,9 @@ public class ArenaManager {
 
         try {
             cfg.save(file);
-            Messages.debug(Messages.DebugCategory.ARENA, "Saved template: " + id + " to " + file.getName());
+            Messages.debug(DebugCategory.ARENA, "Saved template: " + id + " to " + file.getName());
         } catch (IOException e) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Failed to save template " + id + ": " + e.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Failed to save template " + id + ": " + e.getMessage());
         }
     }
 
@@ -389,7 +390,7 @@ public class ArenaManager {
                     try {
                         checkpoint.setSubPoint(Integer.parseInt(key), loadPayloadPoint(cfg, path + ".points." + key));
                     } catch (NumberFormatException ignored) {
-                        Messages.debug(Messages.DebugCategory.ARENA, "Template " + tpl.getId() + " has a bad payload sub point number: " + key);
+                        Messages.debug(DebugCategory.ARENA, "Template " + tpl.getId() + " has a bad payload sub point number: " + key);
                     }
                 }
             }
@@ -403,7 +404,7 @@ public class ArenaManager {
                     checkpoint.addBarrierBlock(new BlockVector(Integer.parseInt(parts[0].trim()),
                             Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim())));
                 } catch (NumberFormatException ignored) {
-                    Messages.debug(Messages.DebugCategory.ARENA, "Template " + tpl.getId() + " has a bad payload barrier block: " + block);
+                    Messages.debug(DebugCategory.ARENA, "Template " + tpl.getId() + " has a bad payload barrier block: " + block);
                 }
             }
         }
@@ -418,7 +419,7 @@ public class ArenaManager {
             try {
                 trail.setPoint(Integer.parseInt(key), LocationUtils.deserializeLocation(points.getConfigurationSection(key)));
             } catch (NumberFormatException ignored) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Template " + templateId + " has a bad trail point number: " + key);
+                Messages.debug(DebugCategory.ARENA, "Template " + templateId + " has a bad trail point number: " + key);
             }
         }
     }
@@ -496,7 +497,7 @@ public class ArenaManager {
                 try {
                     w = Bukkit.createWorld(new WorldCreator(worldName));
                 } catch (Exception ex) {
-                    Messages.debug(Messages.DebugCategory.ARENA, "Failed to load world for template '" + id + "': " + ex.getMessage());
+                    Messages.debug(DebugCategory.ARENA, "Failed to load world for template '" + id + "': " + ex.getMessage());
                     return false;
                 }
             } else {
@@ -640,7 +641,7 @@ public class ArenaManager {
         try {
             Files.deleteIfExists(f.toPath());
         } catch (IOException e) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Failed to delete arena file " + f.getAbsolutePath() + ": " + e.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Failed to delete arena file " + f.getAbsolutePath() + ": " + e.getMessage());
         }
     }
 
@@ -669,7 +670,7 @@ public class ArenaManager {
     private void loadArenas() {
         File dir = arenasDir();
         if (!dir.exists() && !dir.mkdirs()) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Could not create arenas directory: " + dir.getAbsolutePath());
+            Messages.debug(DebugCategory.ARENA, "Could not create arenas directory: " + dir.getAbsolutePath());
         }
 
         File[] files = dir.listFiles();
@@ -682,7 +683,7 @@ public class ArenaManager {
             try {
                 byNumber.put(Integer.parseInt(matcher.group(1)), f);
             } catch (NumberFormatException e) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Skipping arena file with a bad number: " + f.getName());
+                Messages.debug(DebugCategory.ARENA, "Skipping arena file with a bad number: " + f.getName());
             }
         }
 
@@ -694,7 +695,7 @@ public class ArenaManager {
             arenas.put(number, arena);
             arenaPlayerCounts.put(number, 0);
             if (!cfg.contains("display-name")) saveArena(number);
-            Messages.debug(Messages.DebugCategory.ARENA, "Loaded arena file: " + f.getName() + " -> " + arena.getName());
+            Messages.debug(DebugCategory.ARENA, "Loaded arena file: " + f.getName() + " -> " + arena.getName());
         });
     }
 
@@ -717,7 +718,7 @@ public class ArenaManager {
 
         File dir = arenasDir();
         if (!dir.exists() && !dir.mkdirs()) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Could not create arenas directory: " + dir.getAbsolutePath());
+            Messages.debug(DebugCategory.ARENA, "Could not create arenas directory: " + dir.getAbsolutePath());
         }
         File f = arenaFile(arenaNumber);
         YamlConfiguration cfg = new YamlConfiguration();
@@ -729,9 +730,9 @@ public class ArenaManager {
 
         try {
             cfg.save(f);
-            Messages.debug(Messages.DebugCategory.ARENA, "Saved arena file: " + f.getName() + " -> " + arena.getName());
+            Messages.debug(DebugCategory.ARENA, "Saved arena file: " + f.getName() + " -> " + arena.getName());
         } catch (IOException e) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Failed to save arena file: " + f.getAbsolutePath() + " - " + e.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Failed to save arena file: " + f.getAbsolutePath() + " - " + e.getMessage());
         }
     }
 
@@ -756,7 +757,7 @@ public class ArenaManager {
         Location loc = LocationUtils.deserializeLocation(section);
         if (loc != null && loc.getWorld() != null) {
             this.serverLobbySpawn = loc;
-            Messages.debug(Messages.DebugCategory.ARENA, "Loaded server lobby spawn: " + loc.getWorld().getName());
+            Messages.debug(DebugCategory.ARENA, "Loaded server lobby spawn: " + loc.getWorld().getName());
         }
     }
 
@@ -767,7 +768,7 @@ public class ArenaManager {
         else cfg.set("lobby", null);
 
         CashClashPlugin.getInstance().saveConfig();
-        Messages.debug(Messages.DebugCategory.ARENA, "Saved server lobby spawn to config");
+        Messages.debug(DebugCategory.ARENA, "Saved server lobby spawn to config");
     }
 
     /**
@@ -790,7 +791,7 @@ public class ArenaManager {
         Location loc = LocationUtils.deserializeLocation(section);
         if (loc != null && loc.getWorld() != null) {
             this.waitingLobbySpawn = loc;
-            Messages.debug(Messages.DebugCategory.ARENA, "Loaded waiting lobby spawn: " + loc.getWorld().getName());
+            Messages.debug(DebugCategory.ARENA, "Loaded waiting lobby spawn: " + loc.getWorld().getName());
         }
     }
 

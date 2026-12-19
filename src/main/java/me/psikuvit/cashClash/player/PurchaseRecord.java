@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.player;
 
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.shop.items.Purchasable;
+import me.psikuvit.cashClash.util.enums.ArmorSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Collections;
@@ -79,16 +80,6 @@ public record PurchaseRecord(
      */
     public List<CustomArmorItem> getSetItemsSafe() {
         return setItems != null ? setItems : Collections.emptyList();
-    }
-
-    /**
-     * Enum representing armor slots for set tracking.
-     */
-    public enum ArmorSlot {
-        HELMET,
-        CHESTPLATE,
-        LEGGINGS,
-        BOOTS
     }
 }
 

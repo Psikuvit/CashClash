@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -38,7 +39,7 @@ public class DebugCommand extends AbstractArgCommand {
             return true;
         }
 
-        List<Messages.DebugCategory> modes = findModes(args[0]);
+        List<DebugCategory> modes = findModes(args[0]);
         if (!modes.isEmpty()) {
             boolean enabled = !cfg.getDebugModes().containsAll(modes);
             if (args.length > 1) {
@@ -95,15 +96,15 @@ public class DebugCommand extends AbstractArgCommand {
     /**
      * The debug mode called {@code name}, every mode for "all", or none.
      */
-    private List<Messages.DebugCategory> findModes(String name) {
-        if (name.equalsIgnoreCase("all")) return List.of(Messages.DebugCategory.values());
-        return Arrays.stream(Messages.DebugCategory.values()).filter(mode -> mode.key().equalsIgnoreCase(name)).toList();
+    private List<DebugCategory> findModes(String name) {
+        if (name.equalsIgnoreCase("all")) return List.of(DebugCategory.values());
+        return Arrays.stream(DebugCategory.values()).filter(mode -> mode.key().equalsIgnoreCase(name)).toList();
     }
 
     private void sendModes(CommandSender sender, ConfigManager cfg) {
         MessagesConfig messages = CashClashPlugin.getInstance().getMessagesConfig();
         Messages.send(sender, "debug.mode-list-header");
-        for (Messages.DebugCategory mode : Messages.DebugCategory.values()) {
+        for (DebugCategory mode : DebugCategory.values()) {
             Messages.send(sender, cfg.isDebugEnabled(mode) ? "debug.mode-list-on" : "debug.mode-list-off",
                     "mode", mode.key(), "description", messages.getMessage("debug.modes." + mode.key()));
         }
@@ -114,7 +115,7 @@ public class DebugCommand extends AbstractArgCommand {
     public List<String> onTabComplete(@NotNull CommandSender sender, String @NotNull [] args) {
         Stream<String> options = switch (args.length) {
             case 1 -> Stream.of(Stream.of("list", "all"),
-                    Arrays.stream(Messages.DebugCategory.values()).map(Messages.DebugCategory::key),
+                    Arrays.stream(DebugCategory.values()).map(DebugCategory::key),
                     Bukkit.getOnlinePlayers().stream().map(Player::getName)).flatMap(names -> names);
             case 2 -> findModes(args[0]).isEmpty() ? Stream.empty() : Stream.of("on", "off");
             default -> Stream.empty();

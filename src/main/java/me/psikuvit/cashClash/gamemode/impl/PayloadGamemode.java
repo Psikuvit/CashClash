@@ -21,6 +21,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.OvertimeSong;
 import me.psikuvit.cashClash.util.game.payload.PayloadAnimation;
@@ -74,7 +75,7 @@ public class PayloadGamemode extends Gamemode {
     public static final int ATTACKERS = 1;
     public static final int DEFENDERS = 2;
 
-    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
+    private static final DebugCategory DEBUG = DebugCategory.PAYLOAD;
     // The defense trail floats this far over the ground it was set on
     private static final double TRAIL_HEIGHT = 0.15;
     private static final float TRAIL_PARTICLE_SIZE = 1.2f;

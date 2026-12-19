@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.util.game.ptp;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -25,7 +26,7 @@ public class PresidentialEffectsUtils {
     public static void applyGlowEffect(Player player) {
         if (player != null && player.isOnline()) {
             CashClashPlayer.applyEffect(player, PotionEffectType.GLOWING, PotionEffect.INFINITE_DURATION, 0, false, false);
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Applied glowing to president: " + player.getName());
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Applied glowing to president: " + player.getName());
         }
     }
 
@@ -58,7 +59,7 @@ public class PresidentialEffectsUtils {
 
         ccp.addHealthModifier(extraHealth);
         ccp.heal(extraHealth);
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Added +" + extraHealth + " max health to president: " + player.getName());
+        Messages.debug(DebugCategory.GAMEMODE, "[PTP] Added +" + extraHealth + " max health to president: " + player.getName());
     }
 
     /**
@@ -70,7 +71,7 @@ public class PresidentialEffectsUtils {
     public static void applyPotionEffect(Player player, PotionEffectType effect) {
         if (player != null && effect != null) {
             CashClashPlayer.applyEffect(player, effect, PotionEffect.INFINITE_DURATION, 0, false, false);
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Applied " + effect.getKey().getKey() + " to president: " + player.getName());
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Applied " + effect.getKey().getKey() + " to president: " + player.getName());
         }
     }
 

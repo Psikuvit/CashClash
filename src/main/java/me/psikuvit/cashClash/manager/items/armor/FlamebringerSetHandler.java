@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -143,7 +144,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
                 pullIndicatorAt.put(id, cue + interval > now ? cue + interval : now + interval);
                 SoundUtils.play(player, Sound.ITEM_FIRECHARGE_USE, cfg.getFlamebringerPullIndicatorVolume(), 0.6f);
                 pullFadeStart.put(id, now);
-                Messages.debug(player, Messages.DebugCategory.ARMOR,"Flamebringer pull reminder");
+                Messages.debug(player, DebugCategory.ARMOR,"Flamebringer pull reminder");
             }
         } else {
             pullIndicatorAt.remove(id);
@@ -165,7 +166,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
             item.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
             lit = true;
         }
-        Messages.debug(player, Messages.DebugCategory.ARMOR,"Furnace blood reminder" + (lit ? " (lava bucket glint)" : ""));
+        Messages.debug(player, DebugCategory.ARMOR,"Furnace blood reminder" + (lit ? " (lava bucket glint)" : ""));
         if (!lit) return;
         SchedulerUtils.runTaskLater(() -> {
             for (ItemStack item : player.getInventory().getContents()) {
@@ -224,7 +225,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         CashClashPlayer.applyEffect(p, PotionEffectType.SPEED, cfg.getFlamebringerSpeedDuration() * 20, cfg.getFlamebringerSpeedLevel(), false, false, true);
         SoundUtils.play(p, Sound.ITEM_FIRECHARGE_USE, 1.5f, 1.0f);
         flamebringerTrailEndTime.put(id, System.currentTimeMillis() + (cfg.getFlamebringerSpeedDuration() * 1000L));
-        Messages.debug(p, Messages.DebugCategory.ARMOR, "Furnace blood triggered - " + cfg.getFlamebringerSpeedDuration() + "s of Speed and fire trail");
+        Messages.debug(p, DebugCategory.ARMOR, "Furnace blood triggered - " + cfg.getFlamebringerSpeedDuration() + "s of Speed and fire trail");
         startFlamebringerTrail(p);
         Messages.send(p, "armor.flamebringer-lava-activated");
     }
@@ -279,7 +280,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(p);
         if (session != null && session.getState() != GameState.COMBAT) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.FLAMEBRINGER_LAVA_COOLDOWN, cfg.getFlamebringerAbilityCooldownSeconds());
-        Messages.debug(p, Messages.DebugCategory.ARMOR,"Flamebringer trail ended - " + cfg.getFlamebringerAbilityCooldownSeconds() + "s cooldown started");
+        Messages.debug(p, DebugCategory.ARMOR,"Flamebringer trail ended - " + cfg.getFlamebringerAbilityCooldownSeconds() + "s cooldown started");
     }
 
     /**
@@ -319,7 +320,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
 
         double after = Math.min(needed, before + credit);
         flamebringerKills.put(id, after);
-        Messages.debug(player, Messages.DebugCategory.ARMOR, "Flamebringer pull charge " + before + " -> " + after + " of " + needed);
+        Messages.debug(player, DebugCategory.ARMOR, "Flamebringer pull charge " + before + " -> " + after + " of " + needed);
         if (after >= needed) {
             Messages.send(player, "armor.flamebringer-pull-ready");
             SoundUtils.play(player, Sound.ITEM_FIRECHARGE_USE, 1.0f, 0.6f);
@@ -367,7 +368,7 @@ public class FlamebringerSetHandler extends ArmorSetHandler {
      * duration.
      */
     private void startGravitationalPull(Player player) {
-        Messages.debug(player, Messages.DebugCategory.ARMOR, "Flamebringer pull used");
+        Messages.debug(player, DebugCategory.ARMOR, "Flamebringer pull used");
         Messages.send(player, "armor.flamebringer-pull-activated");
         SoundUtils.play(player, Sound.ENTITY_BLAZE_SHOOT, 1.0f, 0.8f);
 

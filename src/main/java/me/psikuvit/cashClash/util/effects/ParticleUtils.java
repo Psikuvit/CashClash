@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.util.effects;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -725,7 +726,7 @@ public final class ParticleUtils {
         UUID uuid = player.getUniqueId();
         RISING.computeIfAbsent(uuid, k -> new EnumMap<>(RiseSide.class)).merge(side, 1, Integer::sum);
         RiseSide other = side == RiseSide.MONEY ? RiseSide.BUFFIE : RiseSide.MONEY;
-        Messages.debug(player, Messages.DebugCategory.EFFECTS,"Shoulder rise of " + item.getType() + " (" + side + "), pop colour " + popColor);
+        Messages.debug(player, DebugCategory.EFFECTS,"Shoulder rise of " + item.getType() + " (" + side + "), pop colour " + popColor);
         List<ItemDisplay> pair = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             pair.add(player.getWorld().spawn(shoulder(player, i, 0, 0), ItemDisplay.class, d -> {

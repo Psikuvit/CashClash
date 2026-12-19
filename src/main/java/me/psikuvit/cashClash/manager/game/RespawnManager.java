@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.SpawnZoneUtils;
 import net.kyori.adventure.title.Title;
@@ -138,7 +139,7 @@ public class RespawnManager implements Shutdownable {
         UUID uuid = player.getUniqueId();
         cancel(uuid);
         deadlines.put(uuid, session.now() + Math.round(seconds * 1000));
-        Messages.debug(player, Messages.DebugCategory.PLAYER, "Respawn timer started: " + seconds + "s");
+        Messages.debug(player, DebugCategory.PLAYER, "Respawn timer started: " + seconds + "s");
 
         Messages.send(player, "listener.respawn-delay", "seconds", FormatUtils.formatDecimal(seconds, 2));
         track(countdownTasks, uuid, startCountdown(player, seconds));
@@ -165,7 +166,7 @@ public class RespawnManager implements Shutdownable {
         BukkitTask respawn = respawnTasks.remove(uuid);
         if (respawn != null) {
             respawn.cancel();
-            Messages.debug(Bukkit.getPlayer(uuid), Messages.DebugCategory.PLAYER, "Respawn timer stopped");
+            Messages.debug(Bukkit.getPlayer(uuid), DebugCategory.PLAYER, "Respawn timer stopped");
         }
         BukkitTask countdown = countdownTasks.remove(uuid);
         if (countdown != null) countdown.cancel();
@@ -187,7 +188,7 @@ public class RespawnManager implements Shutdownable {
         Location spot = data.leftAt();
         boolean waiting = data.respawnAt() > 0;
         boolean leftAlive = !waiting && data.lives() > 0;
-        Messages.debug(player, Messages.DebugCategory.PLAYER, "Back in the round they left - " + (waiting
+        Messages.debug(player, DebugCategory.PLAYER, "Back in the round they left - " + (waiting
                 ? "was waiting to respawn, " + (data.respawnAt() - session.now()) + "ms left"
                 : leftAlive ? "left alive, counts as a death" : "was out of lives"));
         if (leftAlive) ccp.handleDeath();
@@ -234,7 +235,7 @@ public class RespawnManager implements Shutdownable {
                 Duration.ofMillis(configManager.getDefaultTitleFadeOutMs()));
         String colour = CashClashPlugin.getInstance().getMessagesConfig().getRaw("listener.respawn-title-colour-"
                 + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE).colourKey);
-        Messages.debug(player, Messages.DebugCategory.PLAYER,"Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
+        Messages.debug(player, DebugCategory.PLAYER,"Respawn title: died in " + deathZones.getOrDefault(player.getUniqueId(), DeathZone.NONE)
                 + " zone, text colour " + colour + ", number white");
 
         int wholeSeconds = (int) seconds;
@@ -307,7 +308,7 @@ public class RespawnManager implements Shutdownable {
         }
 
         int respawnProtectionSec = configManager.getRespawnProtection();
-        Messages.debug(player, Messages.DebugCategory.PLAYER,"Respawning " + player.getName() + " with " + respawnProtectionSec + "s protection");
+        Messages.debug(player, DebugCategory.PLAYER,"Respawning " + player.getName() + " with " + respawnProtectionSec + "s protection");
 
         Location spawnLocation = session.getSpawnForPlayer(uuid);
         if (spawnLocation != null) player.teleport(spawnLocation);

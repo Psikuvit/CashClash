@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -62,7 +63,7 @@ public class InvisCloakHandler extends CustomItemHandler {
             }
 
             invisCloakActive.add(uuid);
-            Messages.debug(player, Messages.DebugCategory.ITEMS, "Invis Cloak on");
+            Messages.debug(player, DebugCategory.ITEMS, "Invis Cloak on");
 
             CashClashPlayer ccp = CashClashPlayer.from(player);
 
@@ -193,7 +194,7 @@ public class InvisCloakHandler extends CustomItemHandler {
      * Starts the cloak's cooldown, shown on the cloak itself as the vanilla gray cooldown overlay.
      */
     private void startCooldown(Player player) {
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Invis Cloak off");
+        Messages.debug(player, DebugCategory.ITEMS, "Invis Cloak off");
         cooldownManager.setCooldownSeconds(player.getUniqueId(), CooldownManager.Keys.INVIS_CLOAK, cfg.getInvisCloakCooldown());
         player.setCooldown(Keys.INVIS_CLOAK_COOLDOWN_GROUP, cfg.getInvisCloakCooldown() * 20);
     }

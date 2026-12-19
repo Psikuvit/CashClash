@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 
 import java.util.function.Consumer;
 
@@ -61,7 +62,7 @@ public class SequenceManager {
             activeRelease = () -> flagSetter.accept(false);
         }
 
-        Messages.debug(Messages.DebugCategory.SEQUENCE,"Starting sequence playback for session " + session.getSessionId()
+        Messages.debug(DebugCategory.SEQUENCE,"Starting sequence playback for session " + session.getSessionId()
                 + " (" + sequence.getEntries().size() + " step(s))");
 
         activePlayer = new SequencePlayer(session);
@@ -71,7 +72,7 @@ public class SequenceManager {
             }
             activePlayer = null;
             activeRelease = null;
-            Messages.debug(Messages.DebugCategory.SEQUENCE,"Sequence completed normally for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SEQUENCE,"Sequence completed normally for session " + session.getSessionId());
             if (onComplete != null) onComplete.run();
         });
     }
@@ -86,12 +87,12 @@ public class SequenceManager {
             activePlayer.cancel();
             activePlayer = null;
             SequenceEffects.clearBlindness(session.getPlayers());
-            Messages.debug(Messages.DebugCategory.SEQUENCE,"Pre-empted an in-flight sequence for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SEQUENCE,"Pre-empted an in-flight sequence for session " + session.getSessionId());
         }
         if (activeRelease != null) {
             activeRelease.run();
             activeRelease = null;
-            Messages.debug(Messages.DebugCategory.SEQUENCE,"Released the pre-empted sequence's restriction flag for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SEQUENCE,"Released the pre-empted sequence's restriction flag for session " + session.getSessionId());
         }
     }
 

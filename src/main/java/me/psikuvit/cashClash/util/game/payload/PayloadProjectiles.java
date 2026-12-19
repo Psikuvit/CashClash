@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -92,7 +93,7 @@ public final class PayloadProjectiles {
     private static void land(Projectile projectile, RayTraceResult hit, Vector direction, long stuckTicks) {
         Location loc = projectile.getLocation();
         Vector at = hit.getHitPosition().subtract(direction.clone().multiply(STOP_SHORT));
-        Messages.debug(Messages.DebugCategory.PAYLOAD,"projectile " + projectile.getType() + " from "
+        Messages.debug(DebugCategory.PAYLOAD,"projectile " + projectile.getType() + " from "
                 + (projectile.getShooter() instanceof Player shooter ? shooter.getName() : String.valueOf(projectile.getShooter()))
                 + " stopped at the payload's " + hit.getHitBlockFace() + " face at " + at + " (was at " + loc.toVector()
                 + ", speed " + String.format("%.3f", projectile.getVelocity().length()) + ")");

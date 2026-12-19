@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
@@ -215,7 +216,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
             pulled.add(target);
         }
 
-        Messages.debug(owner, Messages.DebugCategory.ITEMS, "Orb of Gravitation went off - pulls "
+        Messages.debug(owner, DebugCategory.ITEMS, "Orb of Gravitation went off - pulls "
                 + pulled.stream().map(LivingEntity::getName).toList() + " for " + durationTicks + " ticks");
 
         Color pullYellow = Color.fromRGB(255, 220, 60);

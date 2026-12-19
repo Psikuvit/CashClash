@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -55,7 +56,7 @@ public class GrenadeHandler extends CustomItemHandler {
 
             Location loc = thrownItem.getLocation();
             thrownItem.remove();
-            Messages.debug(player, Messages.DebugCategory.ITEMS, (isSmoke ? "Smoke grenade" : "Grenade") + " went off at "
+            Messages.debug(player, DebugCategory.ITEMS, (isSmoke ? "Smoke grenade" : "Grenade") + " went off at "
                     + loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ());
 
             if (isSmoke) {

@@ -3,8 +3,8 @@ package me.psikuvit.cashClash.command;
 import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.game.GameSession;
-import me.psikuvit.cashClash.manager.lobby.QueueManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.LeaveResult;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -34,7 +34,7 @@ public class HubCommand extends Command {
             return true;
         }
 
-        if (CashClashPlugin.getInstance().getQueueManager().leave(player) == QueueManager.LeaveResult.PARTY_MEMBER) {
+        if (CashClashPlugin.getInstance().getQueueManager().leave(player) == LeaveResult.PARTY_MEMBER) {
             return true;
         }
 

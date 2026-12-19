@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.player.Investment;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -91,7 +92,7 @@ public class EconomyManager {
         for (UUID uuid : everyone) {
             long transfers = previousRound != null ? previousRound.getPoolTransfers(uuid) : 0;
             if (rejoinManager.recordMissedShare(uuid, session, Math.max(0, share + transfers))) {
-                Messages.debug(Messages.DebugCategory.ECONOMY, uuid + " is away - payout of share " + share + " + transfers " + transfers
+                Messages.debug(DebugCategory.ECONOMY, uuid + " is away - payout of share " + share + " + transfers " + transfers
                         + " kept for their rejoin");
                 continue;
             }
@@ -99,7 +100,7 @@ public class EconomyManager {
             long paid = session.getRewardManager().grant(uuid, RewardType.ROUND_DISTRIBUTION, Math.max(0, share + transfers));
             session.getCurrentRoundData().setPoolPayout(uuid, paid);
             Player player = Bukkit.getPlayer(uuid);
-            Messages.debug(player, Messages.DebugCategory.ECONOMY, "Buy phase payout " + paid + " (share " + share + ", transfers " + transfers + ")");
+            Messages.debug(player, DebugCategory.ECONOMY, "Buy phase payout " + paid + " (share " + share + ", transfers " + transfers + ")");
             if (previousRound == null && player != null) {
                 Messages.send(player, "economy.round-share-paid",
                         "pool", String.format("%,d", pool),
@@ -107,7 +108,7 @@ public class EconomyManager {
             }
         }
 
-        Messages.debug(Messages.DebugCategory.ECONOMY,"Round " + session.getCurrentRound() + " (economy round " + getEconomyRound(session)
+        Messages.debug(DebugCategory.ECONOMY,"Round " + session.getCurrentRound() + " (economy round " + getEconomyRound(session)
                 + ") pool " + pool + " - share " + share);
     }
 
@@ -209,7 +210,7 @@ public class EconomyManager {
             session.getRewardManager().grantAssist(assister, 0);
         }
 
-        Messages.debug(Messages.DebugCategory.ECONOMY,victim.getName() + " killed by " + killer.getName() + " - transfer " + transfer
+        Messages.debug(DebugCategory.ECONOMY,victim.getName() + " killed by " + killer.getName() + " - transfer " + transfer
                 + " (" + percent + "% of next pool " + nextPool + ", victim had " + victimPayout + " coming; killer " + killerShare + ", " + assisters.size() + " assist(s) at " + assistShare + ")");
     }
 
@@ -301,7 +302,7 @@ public class EconomyManager {
             return false;
         }
 
-        Messages.debug(Messages.DebugCategory.ECONOMY,"Transfer: " + sender.getPlayer().getName() + " -> " + receiver.getPlayer().getName() + " Amount: " + amount + " Fee: " + fee);
+        Messages.debug(DebugCategory.ECONOMY,"Transfer: " + sender.getPlayer().getName() + " -> " + receiver.getPlayer().getName() + " Amount: " + amount + " Fee: " + fee);
 
         sender.deductCoins(amount + fee);
         receiver.addCoins(amount);
@@ -323,7 +324,7 @@ public class EconomyManager {
             Player p = Bukkit.getPlayer(ccp.getUuid());
             long returnAmount = investment.calculateReturn();
             String typeName = investment.getType().name().replace("_", " ");
-            Messages.debug(p, Messages.DebugCategory.ECONOMY, "Investment " + typeName + " returns " + returnAmount);
+            Messages.debug(p, DebugCategory.ECONOMY, "Investment " + typeName + " returns " + returnAmount);
 
             if (investment.isProfitable()) {
                 // 0-1 deaths: Bonus

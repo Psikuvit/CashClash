@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -129,7 +130,7 @@ public class TectonicCapHandler extends ArmorSetHandler {
         UUID id = player.getUniqueId();
         if (pulledAtTick.remove(id) != null || CashClashPlugin.getInstance().getMythicItemManager()
                 .getHandler(GoblinSpearHandler.class).isCaughtOrInChargeReach(player)) {
-            Messages.debug(player, Messages.DebugCategory.ARMOR,"Tectonic Cap slam stopped - " + player.getName() + " was caught or pulled");
+            Messages.debug(player, DebugCategory.ARMOR,"Tectonic Cap slam stopped - " + player.getName() + " was caught or pulled");
             return;
         }
         long now = System.currentTimeMillis();
@@ -157,7 +158,7 @@ public class TectonicCapHandler extends ArmorSetHandler {
         double damage = cfg.getTectonicCapDamage()
                 * (1.0 + fallDistance / cfg.getTectonicCapDamageScaleBlocks() * cfg.getTectonicCapDamageScalePercent() / 100.0);
 
-        Messages.debug(player, Messages.DebugCategory.ARMOR, "Tectonic Cap slam after a " + fallDistance + " block fall - " + damage
+        Messages.debug(player, DebugCategory.ARMOR, "Tectonic Cap slam after a " + fallDistance + " block fall - " + damage
                 + " damage within " + radius + ", charge " + (charge1Ready ? 1 : 2) + " used");
 
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {

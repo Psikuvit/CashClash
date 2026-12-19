@@ -7,13 +7,14 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gui.builder.GuiButton;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.player.PurchaseRecord;
-import me.psikuvit.cashClash.player.PurchaseRecord.ArmorSlot;
 import me.psikuvit.cashClash.shop.DiscountService;
 import me.psikuvit.cashClash.shop.ShopCategory;
 import me.psikuvit.cashClash.shop.items.ArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.ArmorSet;
+import me.psikuvit.cashClash.util.enums.ArmorSlot;
 import me.psikuvit.cashClash.util.items.ItemUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Material;
@@ -236,11 +237,11 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * Deathmauler set consists of 2 pieces (chestplate + leggings).
      */
     private void populateDeathmaulerSet() {
-        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(CustomArmorItem.ArmorSet.DEATHMAULER, viewer);
+        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(ArmorSet.DEATHMAULER, viewer);
         int[] pieceSlots = {DEATHMAULER_PIECE_1_SLOT, DEATHMAULER_PIECE_2_SLOT};
         int[] barrierSlots = {DEATHMAULER_BARRIER_LEFT_SLOT, DEATHMAULER_BARRIER_RIGHT_SLOT};
 
-        placeArmorSetPiecesWithBarriers(CustomArmorItem.ArmorSet.DEATHMAULER, pieces, pieceSlots, barrierSlots);
+        placeArmorSetPiecesWithBarriers(ArmorSet.DEATHMAULER, pieces, pieceSlots, barrierSlots);
     }
 
     /**
@@ -248,11 +249,11 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * Dragon set consists of 3 pieces (helmet + chestplate + boots).
      */
     private void populateDragonSet() {
-        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(CustomArmorItem.ArmorSet.DRAGON, viewer);
+        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(ArmorSet.DRAGON, viewer);
         int[] pieceSlots = {DRAGON_PIECE_1_SLOT, DRAGON_PIECE_2_SLOT, DRAGON_PIECE_3_SLOT};
         int[] barrierSlots = {DRAGON_BARRIER_SLOT};
 
-        placeArmorSetPiecesWithBarriers(CustomArmorItem.ArmorSet.DRAGON, pieces, pieceSlots, barrierSlots);
+        placeArmorSetPiecesWithBarriers(ArmorSet.DRAGON, pieces, pieceSlots, barrierSlots);
     }
 
     /**
@@ -260,11 +261,11 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * Flamebringer set consists of 2 pieces (leggings + boots).
      */
     private void populateFlamebringerSet() {
-        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(CustomArmorItem.ArmorSet.FLAMEBRINGER, viewer);
+        ItemStack[] pieces = CashClashPlugin.getInstance().getItemFactory().createArmorSetGuiItems(ArmorSet.FLAMEBRINGER, viewer);
         int[] pieceSlots = {FLAMEBRINGER_PIECE_1_SLOT, FLAMEBRINGER_PIECE_2_SLOT};
         int[] barrierSlots = {FLAMEBRINGER_BARRIER_LEFT_SLOT, FLAMEBRINGER_BARRIER_RIGHT_SLOT};
 
-        placeArmorSetPiecesWithBarriers(CustomArmorItem.ArmorSet.FLAMEBRINGER, pieces, pieceSlots, barrierSlots);
+        placeArmorSetPiecesWithBarriers(ArmorSet.FLAMEBRINGER, pieces, pieceSlots, barrierSlots);
     }
 
     /**
@@ -277,7 +278,7 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * @param pieceSlots  Array of slot indices where pieces should be placed
      * @param barrierSlots Array of slot indices where barriers should be placed
      */
-    private void placeArmorSetPiecesWithBarriers(CustomArmorItem.ArmorSet armorSet, ItemStack[] pieces,
+    private void placeArmorSetPiecesWithBarriers(ArmorSet armorSet, ItemStack[] pieces,
                                                   int[] pieceSlots, int[] barrierSlots) {
         // Place barriers in all barrier slots
         for (int barrierSlot : barrierSlots) {
@@ -319,7 +320,7 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
     /**
      * Creates a button for an armor set piece that triggers set purchase.
      */
-    private GuiButton createArmorSetButton(ItemStack itemStack, CustomArmorItem.ArmorSet set) {
+    private GuiButton createArmorSetButton(ItemStack itemStack, ArmorSet set) {
         return GuiButton.of(itemStack).onClick(p -> handleArmorSetPurchase(p, set));
     }
 
@@ -332,7 +333,7 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * @param player   The player purchasing the set
      * @param armorSet The armor set to purchase
      */
-    public void handleArmorSetPurchase(Player player, CustomArmorItem.ArmorSet armorSet) {
+    public void handleArmorSetPurchase(Player player, ArmorSet armorSet) {
         CashClashPlayer ccp = getCashClashPlayer();
         if (ccp == null) return;
 
@@ -379,7 +380,7 @@ public class ArmorCategoryGui extends AbstractShopCategoryGui {
      * @param totalPrice The total price of the set
      * @param ccp        The CashClashPlayer instance
      */
-    private void applySetPurchase(Player player, CustomArmorItem.ArmorSet armorSet,
+    private void applySetPurchase(Player player, ArmorSet armorSet,
                                    long totalPrice, CashClashPlayer ccp) {
         CashClashPlugin.getInstance().getShopService().deductCoins(player, totalPrice);
         int round = CashClashPlugin.getInstance().getShopService().getShopRound(player);

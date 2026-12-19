@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -35,7 +36,7 @@ public class MedicPouchHandler extends CustomItemHandler {
         double currentHealth = player.getHealth();
         double maxHealth = getMaxHealth(player);
         double healAmount = cfg.getMedicPouchSelfHeal();
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Medic Pouch on themselves at " + currentHealth + "/" + maxHealth + ", heals " + healAmount);
+        Messages.debug(player, DebugCategory.ITEMS, "Medic Pouch on themselves at " + currentHealth + "/" + maxHealth + ", heals " + healAmount);
 
         if (currentHealth >= maxHealth) {
             CashClashPlayer.applyEffect(player, PotionEffectType.ABSORPTION, 20 * 30, 0, false, true);
@@ -77,7 +78,7 @@ public class MedicPouchHandler extends CustomItemHandler {
         double currentHealth = target.getHealth();
         double maxHealth = getMaxHealth(target);
         double healAmount = cfg.getMedicPouchAllyHeal();
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Medic Pouch on " + target.getName() + " at " + currentHealth + "/" + maxHealth
+        Messages.debug(player, DebugCategory.ITEMS, "Medic Pouch on " + target.getName() + " at " + currentHealth + "/" + maxHealth
                 + ", heals " + healAmount);
 
         if (currentHealth >= maxHealth) {

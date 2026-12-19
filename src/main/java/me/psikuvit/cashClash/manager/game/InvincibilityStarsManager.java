@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -98,7 +99,7 @@ public class InvincibilityStarsManager implements Shutdownable {
             if (!showsStars(player)) continue;
             ItemDisplay[] displays = stars.computeIfAbsent(player.getUniqueId(), id -> new ItemDisplay[4]);
             if (displays[0] == null && displays[2] == null) {
-                Messages.debug(player, Messages.DebugCategory.COMBAT,"Invincibility stars on: head yaw " + player.getYaw()
+                Messages.debug(player, DebugCategory.COMBAT,"Invincibility stars on: head yaw " + player.getYaw()
                         + ", body yaw " + bodyYaw + " (server's own body yaw " + player.getBodyYaw() + ")");
             }
             double scale = player.getHeight() / STANDING_HEIGHT;

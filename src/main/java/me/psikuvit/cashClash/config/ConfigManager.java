@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.config;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
@@ -32,7 +33,7 @@ public class ConfigManager {
     private FileConfiguration config;
     private final ConfigValidator validator = new ConfigValidator();
     // Read on every debug call, from packet and async threads too - replaced whole, never changed
-    private volatile Set<Messages.DebugCategory> debugModes = EnumSet.noneOf(Messages.DebugCategory.class);
+    private volatile Set<DebugCategory> debugModes = EnumSet.noneOf(DebugCategory.class);
 
     public ConfigManager() {
         loadConfig();
@@ -105,8 +106,8 @@ public class ConfigManager {
     // ==================== GAME SETTINGS ====================
 
     private void loadDebugModes() {
-        Set<Messages.DebugCategory> enabled = EnumSet.noneOf(Messages.DebugCategory.class);
-        for (Messages.DebugCategory category : Messages.DebugCategory.values()) {
+        Set<DebugCategory> enabled = EnumSet.noneOf(DebugCategory.class);
+        for (DebugCategory category : DebugCategory.values()) {
             if (config.getBoolean("debug." + category.key(), false)) enabled.add(category);
         }
         this.debugModes = enabled;
@@ -115,14 +116,14 @@ public class ConfigManager {
     /**
      * Whether {@code category}'s debug mode is on.
      */
-    public boolean isDebugEnabled(Messages.DebugCategory category) {
+    public boolean isDebugEnabled(DebugCategory category) {
         return debugModes.contains(category);
     }
 
     /**
      * Every debug mode that's on.
      */
-    public Set<Messages.DebugCategory> getDebugModes() {
+    public Set<DebugCategory> getDebugModes() {
         return Collections.unmodifiableSet(debugModes);
     }
 
@@ -130,9 +131,9 @@ public class ConfigManager {
      * Turns debug modes on or off and saves them to config.yml, through the plugin's own copy
      * (see {@link #setHubBlockBreaking}).
      */
-    public void setDebugModes(Collection<Messages.DebugCategory> categories, boolean enabled) {
+    public void setDebugModes(Collection<DebugCategory> categories, boolean enabled) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
-        for (Messages.DebugCategory category : categories) {
+        for (DebugCategory category : categories) {
             config.set("debug." + category.key(), enabled);
             plugin.getConfig().set("debug." + category.key(), enabled);
         }
@@ -453,7 +454,7 @@ public class ConfigManager {
             try {
                 tiers.put(Double.parseDouble(key), section.getDouble(key));
             } catch (NumberFormatException e) {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Ignoring non-numeric comeback tier '" + key + "'");
+                Messages.debug(DebugCategory.CONFIG, "Ignoring non-numeric comeback tier '" + key + "'");
             }
         }
         return tiers;
@@ -936,7 +937,7 @@ public class ConfigManager {
             if (key != null) {
                 frames.add(key);
             } else {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown payload animation frame: " + frame);
+                Messages.debug(DebugCategory.CONFIG, "Unknown payload animation frame: " + frame);
             }
         }
         return frames;
@@ -972,7 +973,7 @@ public class ConfigManager {
             try {
                 types.add(EntityType.valueOf(name.toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException e) {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown payload collision entity type: " + name);
+                Messages.debug(DebugCategory.CONFIG, "Unknown payload collision entity type: " + name);
             }
         }
         return types;

@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -71,7 +72,7 @@ public class GamemodeManager implements Shutdownable {
      * Create a specific gamemode
      */
     private Gamemode createGamemode(GameSession session, GamemodeType type) {
-        Messages.debug(Messages.DebugCategory.GAMEMODE,"Selected " + type.getDisplayName() + " for session " + session.getSessionId());
+        Messages.debug(DebugCategory.GAMEMODE,"Selected " + type.getDisplayName() + " for session " + session.getSessionId());
 
         Function<GameSession, Gamemode> factory = registry.get(type);
         if (factory == null) {

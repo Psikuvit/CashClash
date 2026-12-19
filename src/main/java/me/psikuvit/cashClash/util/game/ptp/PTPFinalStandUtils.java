@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.arena.Arena;
 import me.psikuvit.cashClash.arena.TemplateWorld;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.WorldBorder;
@@ -66,13 +67,13 @@ public class PTPFinalStandUtils {
 
         Arena arena = CashClashPlugin.getInstance().getArenaManager().getArena(session.getArenaNumber());
         if (arena == null) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: arena not found");
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Cannot start border: arena not found");
             return null;
         }
 
         TemplateWorld template = CashClashPlugin.getInstance().getArenaManager().getTemplate(arena.getTemplateId());
         if (template == null) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: template not found");
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Cannot start border: template not found");
             return null;
         }
 
@@ -81,7 +82,7 @@ public class PTPFinalStandUtils {
             Location red = template.getTeamRedSpawn(0);
             Location blue = template.getTeamBlueSpawn(0);
             if (red == null || blue == null) {
-                Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Cannot start border: no border corners or team spawns set");
+                Messages.debug(DebugCategory.GAMEMODE, "[PTP] Cannot start border: no border corners or team spawns set");
                 return null;
             }
             area = new BorderArea((red.getX() + blue.getX()) / 2.0, (red.getZ() + blue.getZ()) / 2.0, 100.0);
@@ -99,7 +100,7 @@ public class PTPFinalStandUtils {
         border.setDamageBuffer(0.0);
         border.setSize(20.0, 30L);
 
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border started: center=" + center + ", initial=" + startSize + ", final=20x20 in 30s");
+        Messages.debug(DebugCategory.GAMEMODE, "[PTP] Final-stand border started: center=" + center + ", initial=" + startSize + ", final=20x20 in 30s");
         return snapshot;
     }
 
@@ -130,7 +131,7 @@ public class PTPFinalStandUtils {
         border.setSize(snapshot.size());
         border.setDamageAmount(snapshot.damageAmount());
         border.setDamageBuffer(snapshot.damageBuffer());
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Final-stand border reset");
+        Messages.debug(DebugCategory.GAMEMODE, "[PTP] Final-stand border reset");
     }
 
     public record BorderArea(double centerX, double centerZ, double size) {}

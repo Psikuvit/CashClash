@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.shop.items.CustomItem;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -89,7 +90,7 @@ public class HuntersMarkHandler extends CustomItemHandler {
 
         LivingEntity target = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), false);
         lastUses.put(player.getUniqueId(), new LastUse(now, target != null));
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Hunter's Mark from " + hand + ": " + (target != null ? "marked " + target.getName() : "no enemy in range"));
+        Messages.debug(player, DebugCategory.ITEMS, "Hunter's Mark from " + hand + ": " + (target != null ? "marked " + target.getName() : "no enemy in range"));
         if (target == null) {
             if (sayIfNoTarget) {
                 boolean onlyMarked = findNearestMarkTarget(player, cfg.getHuntersMarkRange(), true) != null;

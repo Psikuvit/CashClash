@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -94,7 +95,7 @@ public final class TabListManager implements Shutdownable {
             String shown = PlainTextComponentSerializer.plainText().serialize(player.playerListName());
             if (SESSION_PREFIXES.stream().noneMatch(shown::startsWith)) continue;
 
-            Messages.debug(player, Messages.DebugCategory.GAME, "Game tab name left on a player out of every game: \"" + shown + "\" - reset");
+            Messages.debug(player, DebugCategory.GAME, "Game tab name left on a player out of every game: \"" + shown + "\" - reset");
             setPlayerToLobby(player);
         }
     }

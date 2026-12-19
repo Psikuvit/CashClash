@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.storage;
 
 import com.google.gson.Gson;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 
 import java.io.File;
 import java.io.IOException;
@@ -93,7 +94,7 @@ public class SQLiteProvider implements DatabaseProvider {
         try {
             if (conn != null && !conn.isClosed()) conn.close();
         } catch (SQLException ex) {
-            Messages.debug(Messages.DebugCategory.STORAGE,"Unable to close SQLite provider: " + ex.getMessage());
+            Messages.debug(DebugCategory.STORAGE,"Unable to close SQLite provider: " + ex.getMessage());
         }
     }
 }

@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
@@ -158,7 +159,7 @@ public class DamageStackingListener implements Listener {
             OwnHit own = ownHits.getOrDefault(victimId, Map.of()).get(source);
             if (own != null && Bukkit.getCurrentTick() - own.tick() < I_FRAME_TICKS) {
                 if (event.getDamage() <= own.damage()) {
-                    Messages.debug(victim, Messages.DebugCategory.COMBAT, "Hit by " + (attacker != null ? attacker.getName() : source)
+                    Messages.debug(victim, DebugCategory.COMBAT, "Hit by " + (attacker != null ? attacker.getName() : source)
                             + " (" + event.getCause() + ", " + format(event.getDamage()) + ") ignored - inside their own i-frames from a "
                             + format(own.damage()) + " hit");
                     takeSwing(victimId, attacker);
@@ -190,7 +191,7 @@ public class DamageStackingListener implements Listener {
     public void onHitLanded(EntityDamageEvent event) {
         Hit hit = landing.remove(event);
         if (hit == null || !(event.getEntity() instanceof Player victim)) return;
-        Messages.debug(victim, Messages.DebugCategory.COMBAT, (hit.attacker() != null ? "Hit by " + hit.attacker().getName() : "Damaged")
+        Messages.debug(victim, DebugCategory.COMBAT, (hit.attacker() != null ? "Hit by " + hit.attacker().getName() : "Damaged")
                 + " (" + event.getCause() + (hit.trueDamage() ? ", true damage" : "") + "): started at " + format(hit.damage())
                 + (event.isCancelled() ? ", cancelled" : ", dealt " + format(dealt(event)) + " at " + format(victim.getHealth()) + " health"));
         if (event.isCancelled()) return;
@@ -384,7 +385,7 @@ public class DamageStackingListener implements Listener {
     }
 
     private void debug(Player victim, Player attacker, String key, String... placeholders) {
-        Messages.debug(victim, Messages.DebugCategory.COMBAT, "Stacking: " + key.substring(key.indexOf("debug-") + 6)
+        Messages.debug(victim, DebugCategory.COMBAT, "Stacking: " + key.substring(key.indexOf("debug-") + 6)
                 + " - " + String.join(" ", placeholders));
         if (!configManager.isDamageStackingDebugChat()) return;
         int tick = Bukkit.getCurrentTick();

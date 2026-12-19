@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.CustomModelDataMapper;
 import me.psikuvit.cashClash.util.items.ItemFactory;
 import me.psikuvit.cashClash.util.items.ItemUtils;
@@ -296,7 +297,7 @@ public class MythicItemManager {
      */
     public void registerMythicPurchase(GameSession session, UUID playerUuid, MythicItem mythic) {
         if (session == null || playerUuid == null || mythic == null) return;
-        Messages.debug(Bukkit.getPlayer(playerUuid), Messages.DebugCategory.MYTHIC, "Bought " + mythic);
+        Messages.debug(Bukkit.getPlayer(playerUuid), DebugCategory.MYTHIC, "Bought " + mythic);
         UUID sessionId = session.getSessionId();
         playerMythics.computeIfAbsent(sessionId, k -> new ConcurrentHashMap<>())
                    .put(playerUuid, mythic);
@@ -356,7 +357,7 @@ public class MythicItemManager {
 
         sessionAvailableMythics.put(sessionId, selectedMythics);
 
-        Messages.debug(Messages.DebugCategory.MYTHIC,"Selected " + count + " legendaries for session " + sessionId + ": " +
+        Messages.debug(DebugCategory.MYTHIC,"Selected " + count + " legendaries for session " + sessionId + ": " +
             selectedMythics.stream().map(MythicItem::getDisplayName).reduce((a, b) -> a + ", " + b).orElse("none")
         );
     }

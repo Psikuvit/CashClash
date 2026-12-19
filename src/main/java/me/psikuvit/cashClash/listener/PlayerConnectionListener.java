@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.manager.player.TabListManager;
 import me.psikuvit.cashClash.manager.player.WorldVisibilityManager;
 import me.psikuvit.cashClash.party.PartyManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -66,14 +67,14 @@ public class PlayerConnectionListener implements Listener {
         // Load player data first
         playerDataManager.getOrLoadData(player.getUniqueId());
         playerDataManager.markJoined(player.getUniqueId(), System.currentTimeMillis());
-        Messages.debug(player, Messages.DebugCategory.PLAYER, "Player joined and data loaded");
+        Messages.debug(player, DebugCategory.PLAYER, "Player joined and data loaded");
 
         // Still in a game with no rejoin kept: their quit never got handled (a kick or time-out
         // can cut it short), so the game still holds their old, offline player. Leave it now -
         // the inventory and spot they logged out with are what they'd have left with.
         var staleSession = gameManager.getPlayerSession(player);
         if (staleSession != null && !rejoinManager.hasPendingRejoin(player.getUniqueId())) {
-            Messages.debug(player, Messages.DebugCategory.PLAYER, "Joined still mapped to session " + staleSession.getSessionId() + " - leaving it first");
+            Messages.debug(player, DebugCategory.PLAYER, "Joined still mapped to session " + staleSession.getSessionId() + " - leaving it first");
             rejoinManager.leaveGame(player, staleSession, true);
         }
 
@@ -89,7 +90,7 @@ public class PlayerConnectionListener implements Listener {
             // Process the rejoin
             boolean rejoined = rejoinManager.processRejoin(player);
             if (rejoined) {
-                Messages.debug(player, Messages.DebugCategory.PLAYER, "Successfully rejoined game");
+                Messages.debug(player, DebugCategory.PLAYER, "Successfully rejoined game");
                 worldVisibilityManager.refreshVisibility(player);
                 return; // Don't set up lobby state if they rejoined a game
             } else {
@@ -120,7 +121,7 @@ public class PlayerConnectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
-        Messages.debug(player, Messages.DebugCategory.PLAYER, "Changed world: " + event.getFrom().getName() + " -> " + player.getWorld().getName());
+        Messages.debug(player, DebugCategory.PLAYER, "Changed world: " + event.getFrom().getName() + " -> " + player.getWorld().getName());
         worldVisibilityManager.refreshVisibility(player);
         if (gameManager.getPlayerSession(player) == null) {
             tabListManager.setPlayerToLobby(player);
@@ -138,11 +139,11 @@ public class PlayerConnectionListener implements Listener {
         // still leaves the game properly and keeps the player's spot for a rejoin
         var session = gameManager.getPlayerSession(player);
         if (session != null) {
-            Messages.debug(player, Messages.DebugCategory.PLAYER, "Quit (" + event.getReason() + ") while in session " + session.getSessionId());
+            Messages.debug(player, DebugCategory.PLAYER, "Quit (" + event.getReason() + ") while in session " + session.getSessionId());
             boolean kept = rejoinManager.leaveGame(player, session, true);
-            Messages.debug(player, Messages.DebugCategory.PLAYER, kept ? "Rejoin data saved for player" : "Player removed from session (rejoin not applicable)");
+            Messages.debug(player, DebugCategory.PLAYER, kept ? "Rejoin data saved for player" : "Player removed from session (rejoin not applicable)");
         } else {
-            Messages.debug(player, Messages.DebugCategory.PLAYER, "Quit (" + event.getReason() + ") outside a game");
+            Messages.debug(player, DebugCategory.PLAYER, "Quit (" + event.getReason() + ") outside a game");
         }
 
         // Accumulate playtime and persist player data

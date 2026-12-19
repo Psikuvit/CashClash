@@ -29,6 +29,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.SummaryUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -82,7 +83,7 @@ public class RoundManager {
     }
 
     public void startShoppingPhase(int roundNumber) {
-        Messages.debug(Messages.DebugCategory.GAME,"Starting shopping phase for round " + roundNumber + " in session " + session.getSessionId());
+        Messages.debug(DebugCategory.GAME,"Starting shopping phase for round " + roundNumber + " in session " + session.getSessionId());
         shoppingRunning = false;
 
         // Get players to the shop area before any freeze/reveal sequence plays (PTP
@@ -237,7 +238,7 @@ public class RoundManager {
         } else {
             timeRemaining = config.getShoppingPhaseDuration();
         }
-        Messages.debug(Messages.DebugCategory.GAME, "Round " + roundNumber + " " + phaseType + " phase: " + timeRemaining + "s");
+        Messages.debug(DebugCategory.GAME, "Round " + roundNumber + " " + phaseType + " phase: " + timeRemaining + "s");
 
         // Broadcast phase messages
         if (phaseType == GameState.BUFF_SELECTION) {
@@ -359,7 +360,7 @@ public class RoundManager {
             phaseTask = null;
         }
         shoppingRunning = false;
-        Messages.debug(Messages.DebugCategory.GAME, "Buy phase over with " + timeRemaining + "s left");
+        Messages.debug(DebugCategory.GAME, "Buy phase over with " + timeRemaining + "s left");
 
         // Unready all players when combat phase starts
         Team teamRed = session.getTeamRed();
@@ -381,7 +382,7 @@ public class RoundManager {
     }
 
     public void startCombatPhase() {
-        Messages.debug(Messages.DebugCategory.GAME,"Starting combat phase for round " + session.getCurrentRound() + " in session " + session.getSessionId());
+        Messages.debug(DebugCategory.GAME,"Starting combat phase for round " + session.getCurrentRound() + " in session " + session.getSessionId());
         // ensure previous task is cancelled to avoid double timers
         if (phaseTask != null) {
             phaseTask.cancel();
@@ -396,7 +397,7 @@ public class RoundManager {
         Gamemode roundGamemode = session.getGamemode();
         timeRemaining = suddenDeathRound ? suddenDeathPhaseSeconds
                 : roundGamemode != null ? roundGamemode.getCombatPhaseDuration(session.getCurrentRound()) : config.getCombatPhaseDuration();
-        Messages.debug(Messages.DebugCategory.GAME, "Combat phase: " + timeRemaining + "s");
+        Messages.debug(DebugCategory.GAME, "Combat phase: " + timeRemaining + "s");
 
         // fireDamage can be switched off on a loaded world from outside the plugin - lava then stops hurting
         if (session.getGameWorld() != null) {
@@ -426,7 +427,7 @@ public class RoundManager {
             if (!finalStandActive && timeRemaining <= 0) {
                 if (suddenDeathRound) {
                     timeRemaining = suddenDeathPhaseSeconds;
-                    Messages.debug(Messages.DebugCategory.GAME, "Sudden death cycle expired; restarting combat timer for the next cycle");
+                    Messages.debug(DebugCategory.GAME, "Sudden death cycle expired; restarting combat timer for the next cycle");
                 } else if (gamemode == null || !gamemode.onRoundTimerExpired()) {
                     resolveRoundOnTimer();
                     return;
@@ -463,7 +464,7 @@ public class RoundManager {
         // a tick after the combat teleport, and from each player's own body: a sound left at the
         // spot they were teleported away from goes silent
         SchedulerUtils.runTaskLater(() -> {
-            Messages.debug(Messages.DebugCategory.GAME,"Combat start horn, round " + session.getCurrentRound() + ", to "
+            Messages.debug(DebugCategory.GAME,"Combat start horn, round " + session.getCurrentRound() + ", to "
                     + session.getPlayers().size() + " player(s) at volume " + volume);
             SoundUtils.playFollowing(session.getPlayers(), Sound.ITEM_GOAT_HORN_SOUND_0, volume, 1.0f);
         }, 1L);
@@ -543,7 +544,7 @@ public class RoundManager {
     private void awardRound(int winnerTeam) {
         session.incrementRoundWins(winnerTeam);
         session.setRoundWinner(winnerTeam);
-        Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " won by team " + winnerTeam + " with " + timeRemaining
+        Messages.debug(DebugCategory.GAME, "Round " + session.getCurrentRound() + " won by team " + winnerTeam + " with " + timeRemaining
                 + "s left - rounds " + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         if (checkGameEndCondition(winnerTeam)) {
             return;
@@ -556,7 +557,7 @@ public class RoundManager {
      * end (a round 8 or later if it has to).
      */
     private void endRoundAsDraw() {
-        Messages.debug(Messages.DebugCategory.GAME, "Round " + session.getCurrentRound() + " is a draw - rounds "
+        Messages.debug(DebugCategory.GAME, "Round " + session.getCurrentRound() + " is a draw - rounds "
                 + session.getRoundWins(1) + ":" + session.getRoundWins(2));
         Messages.broadcast(session.getPlayers(), "round.round-draw");
         session.setRoundWinner(0);
@@ -600,7 +601,7 @@ public class RoundManager {
             Messages.broadcast(session.getPlayers(), "round.team-wins-match",
                     "team_name", winnerName,
                     "score", winnerWins + "-" + loserWins);
-            Messages.debug(Messages.DebugCategory.GAME,"Game ended early: " + winnerName + " wins " + winnerWins + "-" + loserWins +
+            Messages.debug(DebugCategory.GAME,"Game ended early: " + winnerName + " wins " + winnerWins + "-" + loserWins +
                     " (" + winsNeededToTie + " wins needed to tie, only " + roundsRemaining + " rounds remain)");
             session.end();
             return true;
@@ -629,7 +630,7 @@ public class RoundManager {
             return;
         }
 
-        Messages.debug(Messages.DebugCategory.GAME, "Round timer ran out with the score level - Final Stand");
+        Messages.debug(DebugCategory.GAME, "Round timer ran out with the score level - Final Stand");
         finalStand.startUntilWin();
     }
 

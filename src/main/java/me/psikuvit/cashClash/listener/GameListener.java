@@ -53,6 +53,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.items.GuideBooks;
@@ -213,7 +214,7 @@ public class GameListener implements Listener {
         // A round-end/victory Sequence is holding the result on screen - deaths during
         // this window must not affect lives, bonuses, or win conditions.
         boolean deathConsequencesGated = session.isSequenceLocked() || session.isActionsRestricted() || session.isRoundEnding();
-        Messages.debug(player, Messages.DebugCategory.PLAYER, "Died to " + event.getDamageSource().getDamageType().key().value()
+        Messages.debug(player, DebugCategory.PLAYER, "Died to " + event.getDamageSource().getDamageType().key().value()
                 + ", killer " + (player.getKiller() != null ? player.getKiller().getName() : "none")
                 + (deathmaulerHitter != null ? ", recent Deathmauler hit by " + deathmaulerHitter.getName() : "")
                 + " at " + deathLocation.getBlockX() + " " + deathLocation.getBlockY() + " " + deathLocation.getBlockZ()
@@ -272,7 +273,7 @@ public class GameListener implements Listener {
 
         UUID hitterId = session.getAssistTracker().getLastAttacker(leaver.getUniqueId(), window * 1000L);
         Player hitter = hitterId != null ? Bukkit.getPlayer(hitterId) : null;
-        Messages.debug(leaver, Messages.DebugCategory.PLAYER, "Left mid-combat - "
+        Messages.debug(leaver, DebugCategory.PLAYER, "Left mid-combat - "
                 + (hitter != null ? "last hit by " + hitter.getName() : "nobody online hit them") + " within " + window + "s");
         if (hitter == null || gameManager.getPlayerSession(hitter) != session || !AbilityTargets.isEnemy(hitter, leaver)) return;
 
@@ -637,7 +638,7 @@ public class GameListener implements Listener {
         if (p.getGameMode() == GameMode.SPECTATOR) return;
         if (event.isSneaking() && mythicManager.getHandler(GoblinSpearHandler.class).isGoblinSpearCharging(p.getUniqueId())) {
             event.setCancelled(true);
-            Messages.debug(p, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Crouch refused during a charge (pose held standing)");
+            Messages.debug(p, DebugCategory.MYTHIC, "GOBLIN_SPEAR: Crouch refused during a charge (pose held standing)");
             return;
         }
         GameSession session = gameManager.getPlayerSession(p);
@@ -956,7 +957,7 @@ public class GameListener implements Listener {
             trident.getPersistentDataContainer().set(Keys.GOBLIN_SPEAR_HIT_PROCESSED, PersistentDataType.BYTE, (byte) 1);
 
             mythicManager.getHandler(GoblinSpearHandler.class).handleThrownHit(shooter, target, trident);
-            Messages.debug(Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: hit handled for " + target.getName());
+            Messages.debug(DebugCategory.MYTHIC, "GOBLIN_SPEAR: hit handled for " + target.getName());
         }
     }
 

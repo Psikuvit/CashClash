@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.WorldFolders;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.World;
@@ -78,7 +79,7 @@ public class Arena {
         // If we already created a copy for this session, return it.
         if (activeSessionId != null && activeSessionId.equals(sessionId) && activeCopiedWorld != null) {
             if (Bukkit.getWorld(activeCopiedWorld.getName()) != null) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Reusing existing copied world for arena " + name + " session " + sessionId);
+                Messages.debug(DebugCategory.ARENA, "Reusing existing copied world for arena " + name + " session " + sessionId);
                 return activeCopiedWorld;
             } else {
                 // World object stale, clear references and continue to recreate
@@ -89,7 +90,7 @@ public class Arena {
 
         World templateWorld = getTemplateWorldInternal();
         if (templateWorld == null) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Template world not set for arena " + name);
+            Messages.debug(DebugCategory.ARENA, "Template world not set for arena " + name);
             return null;
         }
 
@@ -105,7 +106,7 @@ public class Arena {
             for (World w : Bukkit.getWorlds()) {
                 if (w.getName().startsWith(name + "_session_")) {
                     // If found reuse it for this session (helps across reloads where names match)
-                    Messages.debug(Messages.DebugCategory.ARENA, "Found already loaded copy for arena " + name + ": " + w.getName());
+                    Messages.debug(DebugCategory.ARENA, "Found already loaded copy for arena " + name + ": " + w.getName());
                     activeCopiedWorld = w;
                     activeSessionId = sessionId;
                     return activeCopiedWorld;
@@ -125,19 +126,19 @@ public class Arena {
                         World loaded = Bukkit.getWorld(fname);
                         if (loaded != null) {
                             try {
-                                Messages.debug(Messages.DebugCategory.ARENA, "Unloading stale loaded world before pruning: " + fname);
+                                Messages.debug(DebugCategory.ARENA, "Unloading stale loaded world before pruning: " + fname);
                                 Bukkit.unloadWorld(loaded, false);
                             } catch (Exception t) {
-                                Messages.debug(Messages.DebugCategory.ARENA, "Failed to unload stale world " + fname + ": " + t.getMessage());
+                                Messages.debug(DebugCategory.ARENA, "Failed to unload stale world " + fname + ": " + t.getMessage());
                                 continue;
                             }
                         }
 
                         try {
                             deleteWorld(child);
-                            Messages.debug(Messages.DebugCategory.ARENA, "Pruned stale arena world folder: " + child.getAbsolutePath());
+                            Messages.debug(DebugCategory.ARENA, "Pruned stale arena world folder: " + child.getAbsolutePath());
                         } catch (Exception t) {
-                            Messages.debug(Messages.DebugCategory.ARENA, "Failed to prune stale folder " + child.getAbsolutePath() + ": " + t.getMessage());
+                            Messages.debug(DebugCategory.ARENA, "Failed to prune stale folder " + child.getAbsolutePath() + ": " + t.getMessage());
                         }
                     }
                 }
@@ -146,7 +147,7 @@ public class Arena {
             if (copyWorldFolder.exists()) {
                 World maybeLoaded = Bukkit.getWorld(copyWorldName);
                 if (maybeLoaded != null) {
-                    Messages.debug(Messages.DebugCategory.ARENA, "World copy already loaded: " + copyWorldName + " - reusing it.");
+                    Messages.debug(DebugCategory.ARENA, "World copy already loaded: " + copyWorldName + " - reusing it.");
                     activeCopiedWorld = maybeLoaded;
                     activeSessionId = sessionId;
                     return activeCopiedWorld;
@@ -155,7 +156,7 @@ public class Arena {
                 // Attempt a best-effort delete of the old folder before copying new
                 deleteWorld(copyWorldFolder);
                 if (copyWorldFolder.exists()) {
-                    Messages.debug(Messages.DebugCategory.ARENA, "Existing world folder couldn't be deleted: " + copyWorldFolder.getAbsolutePath());
+                    Messages.debug(DebugCategory.ARENA, "Existing world folder couldn't be deleted: " + copyWorldFolder.getAbsolutePath());
                 }
             }
 
@@ -172,7 +173,7 @@ public class Arena {
                 if (sessionLock.exists()) Files.deleteIfExists(sessionLock.toPath());
             } catch (IOException ignored) {}
 
-            Messages.debug(Messages.DebugCategory.ARENA, "Starting world creator for " + copyWorldName);
+            Messages.debug(DebugCategory.ARENA, "Starting world creator for " + copyWorldName);
             WorldCreator creator = new WorldCreator(copyWorldName);
             creator.environment(templateWorld.getEnvironment());
             creator.generator(templateWorld.getGenerator());
@@ -193,20 +194,20 @@ public class Arena {
                 copiedWorld.setGameRule(GameRule.DO_IMMEDIATE_RESPAWN, true);
                 copiedWorld.setGameRule(GameRule.FIRE_DAMAGE, true);
 
-                Messages.debug(Messages.DebugCategory.ARENA, "Created world copy: " + copyWorldName + " for arena " + name);
+                Messages.debug(DebugCategory.ARENA, "Created world copy: " + copyWorldName + " for arena " + name);
 
                 // Track active copy for lifecycle management
                 activeCopiedWorld = copiedWorld;
                 activeSessionId = sessionId;
                 return copiedWorld;
             } else {
-                Messages.debug(Messages.DebugCategory.ARENA, "WorldCreator returned null when creating " + copyWorldName);
+                Messages.debug(DebugCategory.ARENA, "WorldCreator returned null when creating " + copyWorldName);
             }
 
         } catch (IOException e) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Failed to copy world for arena " + name + ": " + e.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Failed to copy world for arena " + name + ": " + e.getMessage());
         } catch (Exception t) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Unexpected error while creating world copy for arena " + name + ": " + t.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Unexpected error while creating world copy for arena " + name + ": " + t.getMessage());
         }
 
         return null;
@@ -225,14 +226,14 @@ public class Arena {
         Long skipUntil = skipUnloadUntil.get(worldName);
         long now = System.currentTimeMillis();
         if (skipUntil != null && now < skipUntil) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Skipping delete for world " + worldName + " because a recent attempt is in progress.");
+            Messages.debug(DebugCategory.ARENA, "Skipping delete for world " + worldName + " because a recent attempt is in progress.");
             return;
         }
 
         // mark cooldown to avoid another simultaneous/quick retry for 60s
         skipUnloadUntil.put(worldName, now + TimeUnit.SECONDS.toMillis(60));
 
-        Messages.debug(Messages.DebugCategory.ARENA, "Attempting to delete world copy: " + worldName);
+        Messages.debug(DebugCategory.ARENA, "Attempting to delete world copy: " + worldName);
 
         // If this world equals the template world, ignore
         if (world.equals(getTemplateWorldInternal())) {
@@ -242,14 +243,14 @@ public class Arena {
 
         // If the world was already fully deleted earlier in this runtime, skip
         if (deletedWorlds.contains(worldName)) {
-            Messages.debug(Messages.DebugCategory.ARENA, "World " + worldName + " already deleted earlier in this runtime - skipping.");
+            Messages.debug(DebugCategory.ARENA, "World " + worldName + " already deleted earlier in this runtime - skipping.");
             skipUnloadUntil.remove(worldName);
             return;
         }
 
         // If another deletion is already in progress for this arena, skip
         if (deletionInProgress) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Deletion already in progress for arena " + name + " - skipping duplicate delete for " + worldName);
+            Messages.debug(DebugCategory.ARENA, "Deletion already in progress for arena " + name + " - skipping duplicate delete for " + worldName);
             return;
         }
 
@@ -264,18 +265,18 @@ public class Arena {
 
             // If the world is already unloaded, just delete the folder (async if possible) and clear refs
             if (Bukkit.getWorld(worldName) == null) {
-                Messages.debug(Messages.DebugCategory.ARENA, "World " + worldName + " is not loaded - performing folder deletion.");
+                Messages.debug(DebugCategory.ARENA, "World " + worldName + " is not loaded - performing folder deletion.");
                 if (CashClashPlugin.getInstance().isEnabled()) {
                     Bukkit.getScheduler().runTaskAsynchronously(CashClashPlugin.getInstance(), () -> {
                         deleteWorld(worldFolder);
-                        Messages.debug(Messages.DebugCategory.ARENA, "Deleted world folder: " + worldFolder.getAbsolutePath());
+                        Messages.debug(DebugCategory.ARENA, "Deleted world folder: " + worldFolder.getAbsolutePath());
                         skipUnloadUntil.remove(worldName);
                         // world already marked deleted in deletedWorlds set
                     });
                 } else {
                     // Server shutting down - delete synchronously
                     deleteWorld(worldFolder);
-                    Messages.debug(Messages.DebugCategory.ARENA, "Deleted world folder (shutdown path): " + worldFolder.getAbsolutePath());
+                    Messages.debug(DebugCategory.ARENA, "Deleted world folder (shutdown path): " + worldFolder.getAbsolutePath());
                     skipUnloadUntil.remove(worldName);
                 }
 
@@ -308,16 +309,16 @@ public class Arena {
 
                         boolean unloaded = Bukkit.unloadWorld(world, false);
                         if (!unloaded) {
-                            Messages.debug(Messages.DebugCategory.ARENA, "Failed to unload world: " + worldName + ", will still attempt to delete folder.");
+                            Messages.debug(DebugCategory.ARENA, "Failed to unload world: " + worldName + ", will still attempt to delete folder.");
                         }
 
                         // Async delete files to avoid blocking server thread
                         SchedulerUtils.runTaskAsync(() -> {
                             try {
                                 deleteWorld(worldFolder);
-                                Messages.debug(Messages.DebugCategory.ARENA, "Deleted world copy folder: " + worldFolder.getAbsolutePath());
+                                Messages.debug(DebugCategory.ARENA, "Deleted world copy folder: " + worldFolder.getAbsolutePath());
                             } catch (Exception t) {
-                                Messages.debug(Messages.DebugCategory.ARENA, "Error deleting world folder " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
+                                Messages.debug(DebugCategory.ARENA, "Error deleting world folder " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
                             } finally {
                                 // ensure we clear the deletion flag on the main thread and clear skip entry
                                 SchedulerUtils.runTask(() -> {
@@ -328,7 +329,7 @@ public class Arena {
                         });
 
                     } catch (Exception t) {
-                        Messages.debug(Messages.DebugCategory.ARENA, "Error while unloading/deleting world " + worldName + ": " + t.getMessage());
+                        Messages.debug(DebugCategory.ARENA, "Error while unloading/deleting world " + worldName + ": " + t.getMessage());
                         deletionInProgress = false;
                         skipUnloadUntil.remove(worldName);
                         // if the deletion failed we should remove the deletedWorlds marker so retries are possible
@@ -344,15 +345,15 @@ public class Arena {
 
             boolean unloaded = Bukkit.unloadWorld(world, false);
             if (!unloaded) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Failed to unload world during shutdown: " + worldName);
+                Messages.debug(DebugCategory.ARENA, "Failed to unload world during shutdown: " + worldName);
             }
 
             try {
                 // synchronous delete (may block but we're shutting down)
                 deleteWorld(worldFolder);
-                Messages.debug(Messages.DebugCategory.ARENA, "Deleted world copy folder (shutdown path): " + worldFolder.getAbsolutePath());
+                Messages.debug(DebugCategory.ARENA, "Deleted world copy folder (shutdown path): " + worldFolder.getAbsolutePath());
             } catch (Exception t) {
-                Messages.debug(Messages.DebugCategory.ARENA, "Error deleting world folder during shutdown " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
+                Messages.debug(DebugCategory.ARENA, "Error deleting world folder during shutdown " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
             }
 
             // During shutdown skip reloading the template world; simply clear tracked refs
@@ -415,7 +416,7 @@ public class Arena {
                     } catch (Exception ignored) {}
                 });
         } catch (IOException e) {
-            Messages.debug(Messages.DebugCategory.ARENA, "Error deleting world folder: " + e.getMessage());
+            Messages.debug(DebugCategory.ARENA, "Error deleting world folder: " + e.getMessage());
         }
     }
 

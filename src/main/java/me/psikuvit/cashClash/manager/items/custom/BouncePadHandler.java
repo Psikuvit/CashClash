@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.BlockModelDisplay;
 import org.bukkit.Color;
@@ -108,7 +109,7 @@ public class BouncePadHandler extends CustomItemHandler {
         bouncePadTeams.put(blockLoc, new BouncePadInfo(teamNumber, face, player.getUniqueId(), ringTask, model));
 
         consumeItem(player, item, hand);
-        Messages.debug(player, Messages.DebugCategory.ITEMS,"Bounce Pad placed from " + hand);
+        Messages.debug(player, DebugCategory.ITEMS,"Bounce Pad placed from " + hand);
         Messages.send(player, "customitem.bounce-pad-placed");
         SoundUtils.play(player, Sound.BLOCK_SLIME_BLOCK_PLACE, 1.0f, 1.0f);
 

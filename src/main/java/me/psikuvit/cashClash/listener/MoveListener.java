@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Location;
@@ -68,7 +69,7 @@ public class MoveListener implements Listener {
         if (session == null || !session.isSequenceLocked()) return;
         event.setCancelled(true);
         CashClashPlugin.getInstance().getClientMotionManager().resetFloating(event.getPlayer());
-        Messages.debug(event.getPlayer(), Messages.DebugCategory.GAME, "Flying kick cancelled - the match is paused or frozen");
+        Messages.debug(event.getPlayer(), DebugCategory.GAME, "Flying kick cancelled - the match is paused or frozen");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

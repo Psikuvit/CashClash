@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.party;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -103,7 +104,7 @@ public class PartyManager implements Shutdownable {
         parties.add(party);
         playerPartyMap.put(owner.getUniqueId(), party);
 
-        Messages.debug(owner, Messages.DebugCategory.PARTY, "Created party " + party.getPartyId());
+        Messages.debug(owner, DebugCategory.PARTY, "Created party " + party.getPartyId());
         Messages.send(owner, "party.created");
         return party;
     }
@@ -117,7 +118,7 @@ public class PartyManager implements Shutdownable {
             return;
         }
 
-        Messages.debug(disbander, Messages.DebugCategory.PARTY, "Disbanded party " + party.getPartyId() + " of " + party.getSize());
+        Messages.debug(disbander, DebugCategory.PARTY, "Disbanded party " + party.getPartyId() + " of " + party.getSize());
 
         // Notify all members
         for (Player member : party.getOnlineMembers()) {
@@ -144,7 +145,7 @@ public class PartyManager implements Shutdownable {
         }
 
         UUID playerId = player.getUniqueId();
-        Messages.debug(player, Messages.DebugCategory.PARTY, "Leaving party " + party.getPartyId() + " of " + party.getSize()
+        Messages.debug(player, DebugCategory.PARTY, "Leaving party " + party.getPartyId() + " of " + party.getSize()
                 + (party.isOwner(playerId) ? " as its owner" : ""));
 
         if (party.isOwner(playerId)) {
@@ -212,7 +213,7 @@ public class PartyManager implements Shutdownable {
         party.removeMember(target.getUniqueId());
         playerPartyMap.remove(target.getUniqueId());
 
-        Messages.debug(kicker, Messages.DebugCategory.PARTY, "Kicked " + target.getName() + " from party " + party.getPartyId());
+        Messages.debug(kicker, DebugCategory.PARTY, "Kicked " + target.getName() + " from party " + party.getPartyId());
         Messages.send(target, "party.kicked");
         broadcastToParty(party, "party.member-kicked",
             "player_name", target.getName());
@@ -287,7 +288,7 @@ public class PartyManager implements Shutdownable {
         // Create and store invite
         PartyInvite invite = new PartyInvite(inviter.getUniqueId(), invitee.getUniqueId(), party.getPartyId());
         invites.add(invite);
-        Messages.debug(inviter, Messages.DebugCategory.PARTY, "Invited " + invitee.getName() + " to party " + party.getPartyId());
+        Messages.debug(inviter, DebugCategory.PARTY, "Invited " + invitee.getName() + " to party " + party.getPartyId());
 
         Messages.send(inviter, "party.invite-sent",
             "player_name", invitee.getName());

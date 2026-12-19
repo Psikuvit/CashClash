@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.manager.player;
 
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListener;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
@@ -184,7 +185,7 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
             floatingTicksField.setInt(connection, 0);
         } catch (ReflectiveOperationException | RuntimeException e) {
             floatingUnavailable = true;
-            Messages.debug(Messages.DebugCategory.SYSTEM,"Can't reset the server's flying check - players riding the payload need allow-flight: " + e);
+            Messages.debug(DebugCategory.SYSTEM,"Can't reset the server's flying check - players riding the payload need allow-flight: " + e);
         }
     }
 

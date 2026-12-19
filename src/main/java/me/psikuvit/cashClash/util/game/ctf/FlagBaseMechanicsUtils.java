@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util.game.ctf;
 
 import me.psikuvit.cashClash.gamemode.impl.FlagState;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Location;
 
@@ -93,7 +94,7 @@ public class FlagBaseMechanicsUtils {
                 .withCarryingTask(null);
 
         flagStates.put(color, returnedFlag);
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Returned Team " + teamNumber + " flag to base");
+        Messages.debug(DebugCategory.GAMEMODE, "[CTF] Returned Team " + teamNumber + " flag to base");
 
         return returnedFlag;
     }
@@ -128,7 +129,7 @@ public class FlagBaseMechanicsUtils {
                 .withCarryingTask(null);
 
         flagStates.put(color, droppedFlag);
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Dropped Team " + teamNumber + " flag at " + adjustedLocation);
+        Messages.debug(DebugCategory.GAMEMODE, "[CTF] Dropped Team " + teamNumber + " flag at " + adjustedLocation);
 
         return droppedFlag;
     }

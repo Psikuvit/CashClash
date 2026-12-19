@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -217,7 +218,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         player.teleport(spawn);
         // hubs often turn fireDamage off, and with it lava and fire never hurt a player at all
         Boolean fireDamage = spawn.getWorld().getGameRuleValue(GameRule.FIRE_DAMAGE);
-        Messages.debug(player, Messages.DebugCategory.LOBBY,"Entered the range: fireDamage was " + fireDamage + " in " + spawn.getWorld().getName());
+        Messages.debug(player, DebugCategory.LOBBY,"Entered the range: fireDamage was " + fireDamage + " in " + spawn.getWorld().getName());
         if (!Boolean.TRUE.equals(fireDamage)) spawn.getWorld().setGameRule(GameRule.FIRE_DAMAGE, true);
         lobbyManager.givePracticeItems(player, queueManager.isQueued(player));
 
@@ -651,7 +652,7 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         EntityDamageEvent.DamageCause cause = event.getCause();
         if (cause == EntityDamageEvent.DamageCause.LAVA || cause == EntityDamageEvent.DamageCause.FIRE
                 || cause == EntityDamageEvent.DamageCause.FIRE_TICK) {
-            Messages.debug(player, Messages.DebugCategory.LOBBY,cause + " damage " + event.getFinalDamage());
+            Messages.debug(player, DebugCategory.LOBBY,cause + " damage " + event.getFinalDamage());
         }
         if (event.getFinalDamage() < player.getHealth()) return;
 

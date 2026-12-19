@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.event.PayloadClearBlockEvent;
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -75,7 +76,7 @@ public class PayloadCart {
     private static final double WALL_NOISE = 1.0E-4;
     private static final double MILLIS_PER_TICK = 50.0;
     private static final int MOST_TICKS_BEHIND = 20;
-    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
+    private static final DebugCategory DEBUG = DebugCategory.PAYLOAD;
 
     /**
      * What the payload's parts are found for.

@@ -1,6 +1,7 @@
 package me.psikuvit.cashClash.gui.builder;
 
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -40,7 +41,7 @@ public class GuiListener implements Listener {
 
         int slot = event.getSlot();
         GuiButton button = guiHolder.getButton(slot);
-        Messages.debug(player, Messages.DebugCategory.GUI, guiHolder.getGuiId() + ": " + event.getClick() + " click on slot " + slot
+        Messages.debug(player, DebugCategory.GUI, guiHolder.getGuiId() + ": " + event.getClick() + " click on slot " + slot
                 + (button == null ? " (no button)" : ""));
 
         if (button == null) {

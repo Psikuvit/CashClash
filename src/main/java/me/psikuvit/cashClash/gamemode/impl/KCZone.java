@@ -1,5 +1,6 @@
 package me.psikuvit.cashClash.gamemode.impl;
 
+import me.psikuvit.cashClash.util.enums.PresidentialBuff;
 import org.bukkit.Location;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
@@ -34,7 +35,7 @@ public class KCZone {
     private final ZoneKind kind;
     private final long activatesAtMs;
     private final long expiresAtMs;
-    private final ProtectThePresidentGamemode.PresidentialBuff buff;
+    private final PresidentialBuff buff;
 
     // Per-player hold-start timestamp (ms). A player's progress resets whenever they leave and
     // re-enter the zone - removing their entry here is how that reset is implemented.
@@ -73,7 +74,7 @@ public class KCZone {
     /**
      * A PTP buffie: a neutral tag giving {@code buff} instead of money.
      */
-    public KCZone(Location center, ProtectThePresidentGamemode.PresidentialBuff buff, long activatesAtMs, long expiresAtMs) {
+    public KCZone(Location center, PresidentialBuff buff, long activatesAtMs, long expiresAtMs) {
         this.center = center;
         this.killerTeam = 0;
         this.victimName = "";
@@ -83,7 +84,7 @@ public class KCZone {
         this.buff = buff;
     }
 
-    public ProtectThePresidentGamemode.PresidentialBuff getBuff() {
+    public PresidentialBuff getBuff() {
         return buff;
     }
 

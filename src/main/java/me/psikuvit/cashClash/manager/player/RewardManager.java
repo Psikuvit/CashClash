@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.manager.game.EconomyManager;
 import me.psikuvit.cashClash.manager.items.armor.InvestorSetHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -62,7 +63,7 @@ public class RewardManager {
         if (ccp == null) return 0;
 
         long finalAmount = applyMultiplier(playerUuid, type, amount);
-        Messages.debug(ccp.getPlayer(), Messages.DebugCategory.ECONOMY, "Reward " + type + ": " + finalAmount
+        Messages.debug(ccp.getPlayer(), DebugCategory.ECONOMY, "Reward " + type + ": " + finalAmount
                 + (finalAmount != amount ? " (base " + amount + ")" : ""));
         ccp.addCoins(finalAmount);
 
@@ -100,7 +101,7 @@ public class RewardManager {
         }
 
         if (type.isInvestorEligible()) {
-            Messages.debug(player, Messages.DebugCategory.ECONOMY, "Investor's objective check for " + type);
+            Messages.debug(player, DebugCategory.ECONOMY, "Investor's objective check for " + type);
             CashClashPlugin.getInstance().getCustomArmorManager().getHandler(InvestorSetHandler.class)
                     .onInvestorReward(player, session);
         }

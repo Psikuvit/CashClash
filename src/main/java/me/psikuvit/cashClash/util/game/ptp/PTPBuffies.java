@@ -8,7 +8,6 @@ import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.gamemode.impl.KCZone;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
-import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode.PresidentialBuff;
 import me.psikuvit.cashClash.manager.items.custom.HuntersMarkHandler;
 import me.psikuvit.cashClash.manager.items.custom.OverdriveHandler;
 import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
@@ -18,6 +17,8 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.PresidentialBuff;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.TimerDisplayUtils;
 import me.psikuvit.cashClash.util.game.kc.KCZoneUtils;
@@ -140,7 +141,7 @@ public final class PTPBuffies {
         removeBuff(player, buff, true);
         removeOverhead(player.getUniqueId());
         Messages.send(player, "gamemode-ptp.buffie-lost", "color", buff.getColorTag(), "buff", buff.getName());
-        Messages.debug(player, Messages.DebugCategory.GAMEMODE, "[PTP] Lost the " + buff.getName() + " buffie");
+        Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Lost the " + buff.getName() + " buffie");
     }
 
     /**
@@ -189,7 +190,7 @@ public final class PTPBuffies {
         }
         wielder.playSound(wielder.getLocation(), Sound.BLOCK_CONDUIT_DEACTIVATE, SoundCategory.MASTER, 2f, 0.8f);
         Messages.send(wielder, "gamemode-ptp.buffie-cant-clear");
-        Messages.debug(wielder, Messages.DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up refused on " + target.getName() + "'s " + buff.getName() + " buffie");
+        Messages.debug(wielder, DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up refused on " + target.getName() + "'s " + buff.getName() + " buffie");
         return true;
     }
 
@@ -230,7 +231,7 @@ public final class PTPBuffies {
                     cfg.getKCNeutralWarningSoundVolume(), cfg.getKCNeutralWarningSoundPitch());
             Messages.broadcast(session.getPlayers(), "gamemode-ptp.buffie-warning", "color", nextBuff.getColorTag(),
                     "buff", nextBuff.getName(), "seconds", String.valueOf(cfg.getPTPBuffieWarningSeconds()));
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Buffie warning: " + nextBuff.getName());
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Buffie warning: " + nextBuff.getName());
         }
 
         if (spawnAt > 0 && now >= spawnAt) {
@@ -381,7 +382,7 @@ public final class PTPBuffies {
             waitingForRespawn.put(color, buff);
             Messages.broadcast(team.getPlayers(), "gamemode-ptp.buffie-waiting", "color", buff.getColorTag(), "buff", buff.getName());
         } else {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] President " + capturer.getName() + " captured a buffie with no teammate to give it to");
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] President " + capturer.getName() + " captured a buffie with no teammate to give it to");
         }
     }
 
@@ -403,7 +404,7 @@ public final class PTPBuffies {
                 cfg.getMoneyBonusRiseSeconds(), cfg.getMoneyBonusRiseBlocks(), cfg.getMoneyBonusStaySeconds());
         player.playSound(player.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.MASTER, 3f, 1f);
         Messages.send(player, "gamemode-ptp.buffie-received", "color", buff.getColorTag(), "buff", buff.getName());
-        Messages.debug(player, Messages.DebugCategory.GAMEMODE, "[PTP] Got the " + buff.getName() + " buffie");
+        Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Got the " + buff.getName() + " buffie");
     }
 
     /**

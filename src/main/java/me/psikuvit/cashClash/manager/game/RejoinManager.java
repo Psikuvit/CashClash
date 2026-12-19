@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.player.PurchaseRecord;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -148,7 +149,7 @@ public class RejoinManager implements Shutdownable {
                         "player_name", getPlayerName(data.playerUuid()));
             }
 
-            Messages.debug(Messages.DebugCategory.PLAYER,"Removed expired rejoin data for " + data.playerUuid());
+            Messages.debug(DebugCategory.PLAYER,"Removed expired rejoin data for " + data.playerUuid());
         }
     }
 
@@ -208,7 +209,7 @@ public class RejoinManager implements Shutdownable {
         );
 
         pendingRejoins.put(player.getUniqueId(), data);
-        Messages.debug(Messages.DebugCategory.PLAYER,"Saved rejoin data for " + player.getName() + " in session " + session.getSessionId());
+        Messages.debug(DebugCategory.PLAYER,"Saved rejoin data for " + player.getName() + " in session " + session.getSessionId());
 
         // Notify team
         int timeout = configManager.getRejoinTimeoutSeconds();
@@ -320,7 +321,7 @@ public class RejoinManager implements Shutdownable {
 
             pendingRejoins.remove(player.getUniqueId());
             lastLeftSessions.remove(player.getUniqueId());
-            Messages.debug(Messages.DebugCategory.PLAYER,"Successfully restored " + player.getName() + " to session " + session.getSessionId());
+            Messages.debug(DebugCategory.PLAYER,"Successfully restored " + player.getName() + " to session " + session.getSessionId());
 
             // Notify team
             Messages.broadcast(session.getPlayers(), "rejoin.reconnected-broadcast",

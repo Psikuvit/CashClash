@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util.game.payload;
 
 import me.psikuvit.cashClash.manager.player.ClientMotionManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.payload.PayloadShape.Cube;
 import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.entity.EntityPositionData;
@@ -55,7 +56,7 @@ final class PayloadShell {
     private static final int NO_GRAVITY = 5;
     private static final int MOB_FLAGS = 15;
     private static final int DEFAULT_STAYS_STILL = 18;
-    private static final Messages.DebugCategory DEBUG = Messages.DebugCategory.PAYLOAD;
+    private static final DebugCategory DEBUG = DebugCategory.PAYLOAD;
 
     // The server's own entity ids count up from 0
     private static final AtomicInteger NEXT_ENTITY_ID = new AtomicInteger(-1_000_000);

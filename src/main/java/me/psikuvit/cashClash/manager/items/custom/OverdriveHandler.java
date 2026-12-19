@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -58,7 +59,7 @@ public class OverdriveHandler extends CustomItemHandler {
         applyOverdriveSpeed(player);
 
         int seconds = cfg.getOverdriveInvincibilitySeconds();
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Overdrive Potion - invincible for " + seconds + "s");
+        Messages.debug(player, DebugCategory.ITEMS, "Overdrive Potion - invincible for " + seconds + "s");
 
         Messages.send(player, "customitem.overdrive-activated");
         SoundUtils.play(player, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.0f, 1.2f);

@@ -21,6 +21,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.SpawnZoneUtils;
 import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
@@ -206,10 +207,10 @@ public class BlockListener implements Listener {
             }
         }
         if (blocks == null) {
-            Messages.debug(Messages.DebugCategory.BLOCKS, "No blocks to clean up for session " + sessionId);
+            Messages.debug(DebugCategory.BLOCKS, "No blocks to clean up for session " + sessionId);
             return;
         }
-        Messages.debug(Messages.DebugCategory.BLOCKS, "Cleaning up " + blocks.size() + " placed block(s) for session " + sessionId);
+        Messages.debug(DebugCategory.BLOCKS, "Cleaning up " + blocks.size() + " placed block(s) for session " + sessionId);
         for (Location loc : blocks) {
             if (loc == null) continue;
             restoreAfterFluid(loc.getBlock());
@@ -239,7 +240,7 @@ public class BlockListener implements Listener {
         Player player = event.getPlayer();
         UUID zoneId = zoneId(player);
         if (zoneId == null) {
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, "fluid:bucket ignored: player not in a session or the practice range");
+            Messages.debug(player, DebugCategory.BLOCKS, "fluid:bucket ignored: player not in a session or the practice range");
             return;
         }
 
@@ -339,7 +340,7 @@ public class BlockListener implements Listener {
     private void placeWaterInFront(Player player, Block clicked, BlockFace face, EquipmentSlot hand, UUID zoneId) {
         Block inFront = clicked.getRelative(face);
         if (inFront.getType().isSolid() || inFront.getBlockData() instanceof Waterlogged) {
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, "fluid:bucket refused: " + describe(clicked) + " is waterloggable, "
+            Messages.debug(player, DebugCategory.BLOCKS, "fluid:bucket refused: " + describe(clicked) + " is waterloggable, "
                     + describe(inFront) + " in front of it");
             Messages.send(player, "listener.water-bucket-waterlog-blocked");
             player.updateInventory();
@@ -387,7 +388,7 @@ public class BlockListener implements Listener {
             joinPlacements(placedHere, placement);
         }
 
-        Messages.debug(player, Messages.DebugCategory.BLOCKS, "fluid:bucket " + fluid + " at " + at(origin)
+        Messages.debug(player, DebugCategory.BLOCKS, "fluid:bucket " + fluid + " at " + at(origin)
                 + " | target was " + describe(target)
                 + " | flow-distance=" + itemsConfig.getFluidFlowDistance(fluid)
                 + " despawn=" + itemsConfig.getFluidDespawnSeconds(fluid) + "s");
@@ -396,7 +397,7 @@ public class BlockListener implements Listener {
         // source really landed before putting a countdown label over it.
         SchedulerUtils.runTask(() -> {
             if (target.getType() != fluid) {
-                Messages.debug(player, Messages.DebugCategory.BLOCKS, "fluid:source +1t " + at(origin) + " = " + describe(target)
+                Messages.debug(player, DebugCategory.BLOCKS, "fluid:source +1t " + at(origin) + " = " + describe(target)
                         + "  <-- SOURCE NEVER PLACED / ALREADY GONE");
                 return;
             }
@@ -428,7 +429,7 @@ public class BlockListener implements Listener {
 
         PlacedFluid placement = fluidCells.get(loc);
         if (placement == null) {
-            Messages.debug(event.getPlayer(), Messages.DebugCategory.BLOCKS, "fluid:drained untracked " + describe(target) + " at " + at(loc)
+            Messages.debug(event.getPlayer(), DebugCategory.BLOCKS, "fluid:drained untracked " + describe(target) + " at " + at(loc)
                     + " - left entirely to vanilla");
             return;
         }
@@ -441,7 +442,7 @@ public class BlockListener implements Listener {
         fluidCells.remove(loc);
         fluidReplacedBlocks.remove(loc);
 
-        Messages.debug(event.getPlayer(), Messages.DebugCategory.BLOCKS, "fluid:scooped tracked " + describe(target) + " at " + at(loc)
+        Messages.debug(event.getPlayer(), DebugCategory.BLOCKS, "fluid:scooped tracked " + describe(target) + " at " + at(loc)
                 + " (origin=" + at(placement.origin) + ", was a spread block) - untracked, no neighbors touched");
     }
 
@@ -484,7 +485,7 @@ public class BlockListener implements Listener {
             trackPlacedBlock(zoneId, block);
             placeQuickFluid(block, loc, Material.WATER, zoneId);
             showDespawnTimer(block, Material.WATER, itemsConfig.getFluidDespawnSeconds(Material.WATER) * 20L, "aqua");
-            Messages.debug(event.getPlayer(), Messages.DebugCategory.BLOCKS, "fluid:water out of broken leaves at " + at(loc) + " - quick water with a despawn timer");
+            Messages.debug(event.getPlayer(), DebugCategory.BLOCKS, "fluid:water out of broken leaves at " + at(loc) + " - quick water with a despawn timer");
         });
     }
 
@@ -527,7 +528,7 @@ public class BlockListener implements Listener {
             Location[] neutral = session.getArenaTemplate().getNeutralNoBlockArea(spawn);
             if (neutral == null) continue;
             clearNoBlockArea(session, neutral);
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, player.getName() + " spawned - cleared neutral no-block area " + spawn);
+            Messages.debug(player, DebugCategory.BLOCKS, player.getName() + " spawned - cleared neutral no-block area " + spawn);
         }
     }
 
@@ -719,7 +720,7 @@ public class BlockListener implements Listener {
         placement.active = false;
         fluidCells.remove(placement.origin);
 
-        Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:draining placement at " + at(placement.origin) + " (" + reason + ")");
+        Messages.debug(DebugCategory.BLOCKS, "fluid:draining placement at " + at(placement.origin) + " (" + reason + ")");
 
         long tickInterval = itemsConfig.getFluidDrainTicks(placement.fluid);
         long delay = 0;
@@ -759,7 +760,7 @@ public class BlockListener implements Listener {
             }
         }
 
-        Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:lava placement at " + at(lava.origin) + " washed away by water on its source");
+        Messages.debug(DebugCategory.BLOCKS, "fluid:lava placement at " + at(lava.origin) + " washed away by water on its source");
     }
 
     /**
@@ -858,13 +859,13 @@ public class BlockListener implements Listener {
         if (session == null) return false;
 
         if (!player.getWorld().equals(session.getGameWorld())) {
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, "World mismatch in BlockPlaceEvent");
+            Messages.debug(player, DebugCategory.BLOCKS, "World mismatch in BlockPlaceEvent");
             event.setCancelled(true);
             return false;
         }
 
         if (session.isActionsRestricted()) {
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, "Block placement blocked during a restricted sequence");
+            Messages.debug(player, DebugCategory.BLOCKS, "Block placement blocked during a restricted sequence");
             event.setCancelled(true);
             return false;
         }
@@ -875,12 +876,12 @@ public class BlockListener implements Listener {
         if (state == GameState.SHOPPING) {
             // Only allow water/lava buckets during shopping (for refill)
             if (blockType != Material.WATER && blockType != Material.LAVA) {
-                Messages.debug(player, Messages.DebugCategory.BLOCKS, "Only water/lava placement allowed during SHOPPING");
+                Messages.debug(player, DebugCategory.BLOCKS, "Only water/lava placement allowed during SHOPPING");
                 event.setCancelled(true);
                 return false;
             }
         } else if (state != GameState.COMBAT) {
-            Messages.debug(player, Messages.DebugCategory.BLOCKS, "Block placement refused: the session isn't in COMBAT or SHOPPING");
+            Messages.debug(player, DebugCategory.BLOCKS, "Block placement refused: the session isn't in COMBAT or SHOPPING");
             event.setCancelled(true);
             return false;
         }
@@ -1090,7 +1091,7 @@ public class BlockListener implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.LAVA || !(event.getEntity() instanceof Player player)) return;
         if (!inOthersPracticeLava(player)) return;
         event.setCancelled(true);
-        Messages.debug(player, Messages.DebugCategory.BLOCKS, "fluid:practice lava damage cancelled - not their lava");
+        Messages.debug(player, DebugCategory.BLOCKS, "fluid:practice lava damage cancelled - not their lava");
     }
 
     /**
@@ -1137,9 +1138,9 @@ public class BlockListener implements Listener {
         Location to = event.getToBlock().getLocation().toBlockLocation();
         if (fluidCells.containsKey(from)) {
             event.setCancelled(true);
-            Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:cancelled vanilla flow " + at(from) + " -> " + at(to));
+            Messages.debug(DebugCategory.BLOCKS, "fluid:cancelled vanilla flow " + at(from) + " -> " + at(to));
         } else {
-            Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:untracked vanilla flow allowed " + at(from) + " -> " + at(to)
+            Messages.debug(DebugCategory.BLOCKS, "fluid:untracked vanilla flow allowed " + at(from) + " -> " + at(to)
                     + " (not a tracked block - left to vanilla)");
         }
     }
@@ -1163,7 +1164,7 @@ public class BlockListener implements Listener {
         if (!fluidCells.containsKey(loc)) return;
 
         event.setCancelled(true);
-        Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:cancelled physics update on frozen " + describe(block) + " at " + at(loc));
+        Messages.debug(DebugCategory.BLOCKS, "fluid:cancelled physics update on frozen " + describe(block) + " at " + at(loc));
     }
 
     /** Compact "x,y,z" for the FLUID debug lines. */
@@ -1203,7 +1204,7 @@ public class BlockListener implements Listener {
             cancelWebDespawnTask(loc);
             removeDespawnTimer(loc);
             practicePlacedBlocks.remove(loc);
-            Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:washed away placed web at " + at(loc));
+            Messages.debug(DebugCategory.BLOCKS, "fluid:washed away placed web at " + at(loc));
             return;
         }
         if (isPlacedLeaves(block)) {
@@ -1213,7 +1214,7 @@ public class BlockListener implements Listener {
             Location center = loc.clone().add(0.5, 0.5, 0.5);
             ParticleUtils.spawn(Particle.LARGE_SMOKE, center, 6, 0.3, 0.3, 0.3, 0.02);
             SoundUtils.playAt(center, Sound.BLOCK_FIRE_EXTINGUISH, 0.6f, 1.2f);
-            Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:burned placed leaves at " + at(loc));
+            Messages.debug(DebugCategory.BLOCKS, "fluid:burned placed leaves at " + at(loc));
             return;
         }
         fluidReplacedBlocks.putIfAbsent(loc, block.getBlockData());
@@ -1227,7 +1228,7 @@ public class BlockListener implements Listener {
      * Puts back whatever the fluid displaced here, or clears to air if it displaced nothing.
      */
     private static void restoreAfterFluid(Block block) {
-        Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:despawn " + at(block.getLocation().toBlockLocation()) + " was " + describe(block));
+        Messages.debug(DebugCategory.BLOCKS, "fluid:despawn " + at(block.getLocation().toBlockLocation()) + " was " + describe(block));
         BlockData original = fluidReplacedBlocks.remove(block.getLocation().toBlockLocation());
         if (original != null) {
             block.setBlockData(original, false);
@@ -1361,14 +1362,14 @@ public class BlockListener implements Listener {
             Location loc = step.location();
             Block block = loc.getBlock();
             if (!canFlowInto(block, placement.fluid)) {
-                Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:  ring " + ringNumber + " skip " + at(loc) + ": " + flowBlockedReason(block));
+                Messages.debug(DebugCategory.BLOCKS, "fluid:  ring " + ringNumber + " skip " + at(loc) + ": " + flowBlockedReason(block));
                 continue;
             }
 
             placeFlowingFluid(block, placement.fluid, step.level());
             fluidCells.put(loc, placement);
             trackPlacedBlock(placement.sessionId, block);
-            Messages.debug(Messages.DebugCategory.BLOCKS, "fluid:  ring " + ringNumber + " placed " + describe(block) + " at " + at(loc));
+            Messages.debug(DebugCategory.BLOCKS, "fluid:  ring " + ringNumber + " placed " + describe(block) + " at " + at(loc));
             if (placement.fluid == Material.WATER) solidifyLavaAround(block, placement.sessionId);
         }
 

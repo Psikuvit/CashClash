@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.util.game.ptp;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.entity.Player;
 
 /**
@@ -27,7 +28,7 @@ public class PTPInventoryUtils {
         CashClashPlayer.stashFullInventory(president);
 
         SchedulerUtils.runTask(() -> {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Giving buff selection items to president: " + president.getName());
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Giving buff selection items to president: " + president.getName());
 
             president.getInventory().setItem(1, PresidentialBuffSelectionUtils.createStrengthBuffItem());
             president.getInventory().setItem(3, PresidentialBuffSelectionUtils.createSpeedBuffItem());
@@ -47,6 +48,6 @@ public class PTPInventoryUtils {
     public static void restoreInventory(Player player) {
         CashClashPlayer.restoreFullInventory(player);
         player.updateInventory();
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Restored inventory for: " + player.getName());
+        Messages.debug(DebugCategory.GAMEMODE, "[PTP] Restored inventory for: " + player.getName());
     }
 }

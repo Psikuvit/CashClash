@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Sound;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -45,7 +46,7 @@ public class FinalStandManager {
      */
     public void start() {
         if (active) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
+            Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
             return;
         }
         active = true;
@@ -54,7 +55,7 @@ public class FinalStandManager {
 
         long ticksDelay = Math.max(1, durationMs / 50);
         task = session.runTaskLater(this::activate, ticksDelay);
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand timer started for " + durationMs + "ms in session " + session.getSessionId());
+        Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand timer started for " + durationMs + "ms in session " + session.getSessionId());
     }
 
     /**
@@ -64,19 +65,19 @@ public class FinalStandManager {
      */
     public void startUntilWin() {
         if (active) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
+            Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand already active for session " + session.getSessionId());
             return;
         }
         active = true;
         startMs = session.now();
         unlimited = true;
         // Do not schedule a timer; final-stand remains until cancelled
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand started (until-win mode) for session " + session.getSessionId());
+        Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand started (until-win mode) for session " + session.getSessionId());
         announceActivation();
     }
 
     private void activate() {
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand timer elapsed - activating final stand");
+        Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand timer elapsed - activating final stand");
         announceActivation();
     }
 
@@ -99,7 +100,7 @@ public class FinalStandManager {
         active = false;
         startMs = 0;
         unlimited = false;
-        Messages.debug(Messages.DebugCategory.GAMEMODE, "[FinalStand] Final stand cancelled");
+        Messages.debug(DebugCategory.GAMEMODE, "[FinalStand] Final stand cancelled");
     }
 
     public boolean isActive() {

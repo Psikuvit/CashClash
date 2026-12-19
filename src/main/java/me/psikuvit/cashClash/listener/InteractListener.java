@@ -38,6 +38,7 @@ import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
@@ -561,7 +562,7 @@ public class InteractListener implements Listener {
         team.toggleReadyStatus(player.getUniqueId());
         Messages.send(player, "listener.ready-state",
                 "state", team.isPlayerReady(player.getUniqueId()) ? "<green>READY</green>" : "<red>NOT READY</red>");
-        Messages.debug(Messages.DebugCategory.GAME, "Player " + player.getName() + " toggled ready status to " + team.isPlayerReady(player.getUniqueId()));
+        Messages.debug(DebugCategory.GAME, "Player " + player.getName() + " toggled ready status to " + team.isPlayerReady(player.getUniqueId()));
         event.setCancelled(true);
 
     }

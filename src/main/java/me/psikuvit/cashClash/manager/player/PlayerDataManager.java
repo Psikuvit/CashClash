@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.storage.MySQLProvider;
 import me.psikuvit.cashClash.storage.PlayerData;
 import me.psikuvit.cashClash.storage.SQLiteProvider;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 
 import java.io.File;
 import java.io.IOException;
@@ -66,7 +67,7 @@ public class PlayerDataManager implements Shutdownable {
         return cache.computeIfAbsent(uuid, id -> {
             try {
                 Optional<PlayerData> opt = provider.loadPlayer(id);
-                Messages.debug(Messages.DebugCategory.STORAGE, "Loaded " + id + (opt.isPresent() ? "" : " - nothing stored, starting fresh"));
+                Messages.debug(DebugCategory.STORAGE, "Loaded " + id + (opt.isPresent() ? "" : " - nothing stored, starting fresh"));
                 if (opt.isPresent()) return opt.get();
             } catch (SQLException e) {
                 logFailure("load player " + id, e);
@@ -117,7 +118,7 @@ public class PlayerDataManager implements Shutdownable {
         long played = accumulatePlaytime(d, now);
         try {
             provider.savePlayer(d);
-            Messages.debug(Messages.DebugCategory.STORAGE, "Saved " + uuid + " on quit after " + played / 1000L + "s online");
+            Messages.debug(DebugCategory.STORAGE, "Saved " + uuid + " on quit after " + played / 1000L + "s online");
         } catch (SQLException e) {
             logFailure("save player " + uuid + " on quit", e);
         }
@@ -188,7 +189,7 @@ public class PlayerDataManager implements Shutdownable {
     public boolean saveData(PlayerData data) {
         try {
             provider.savePlayer(data);
-            Messages.debug(Messages.DebugCategory.STORAGE, "Saved " + data.getUuid());
+            Messages.debug(DebugCategory.STORAGE, "Saved " + data.getUuid());
             return true;
         } catch (SQLException e) {
             logFailure("save player " + data.getUuid(), e);

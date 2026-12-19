@@ -1,6 +1,7 @@
 package me.psikuvit.cashClash.game;
 
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -51,10 +52,10 @@ public class GameStateMachine {
      */
     public void transitionTo(GameState next) {
         if (!canTransitionTo(next)) {
-            Messages.debug(Messages.DebugCategory.GAME, "Rejected invalid GameState transition: " + current + " -> " + next);
+            Messages.debug(DebugCategory.GAME, "Rejected invalid GameState transition: " + current + " -> " + next);
             return;
         }
-        if (next != current) Messages.debug(Messages.DebugCategory.GAME, "State " + current + " -> " + next);
+        if (next != current) Messages.debug(DebugCategory.GAME, "State " + current + " -> " + next);
         current = next;
     }
 }

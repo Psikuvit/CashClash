@@ -12,6 +12,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
@@ -157,7 +158,7 @@ public class RadiatingLotusHandler extends CustomItemHandler {
      * visible rather than a single-frame flash.
      */
     private void spawnHealRadiusDiamond(Location loc, double healRadius) {
-        Messages.debug(Messages.DebugCategory.EFFECTS,"Radiating Lotus heal radius " + healRadius + " drawn in pink dust");
+        Messages.debug(DebugCategory.EFFECTS,"Radiating Lotus heal radius " + healRadius + " drawn in pink dust");
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;
 

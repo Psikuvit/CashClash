@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -152,13 +153,13 @@ public class LobbyManager {
     private void setLobbyItemSafely(Player player, int slot, ItemStack item, String itemName) {
         int size = player.getInventory().getSize();
         if (slot < 0 || slot >= size) {
-            Messages.debug(Messages.DebugCategory.LOBBY,"Lobby item '" + itemName + "' has an invalid configured slot ("
+            Messages.debug(DebugCategory.LOBBY,"Lobby item '" + itemName + "' has an invalid configured slot ("
                     + slot + "), skipping - valid range is 0-" + (size - 1));
             return;
         }
         if (isLobbyItem(player.getInventory().getItem(slot))) {
             int free = player.getInventory().firstEmpty();
-            Messages.debug(Messages.DebugCategory.LOBBY,"Lobby item '" + itemName + "' shares slot " + slot
+            Messages.debug(DebugCategory.LOBBY,"Lobby item '" + itemName + "' shares slot " + slot
                     + " with another lobby item, moved to slot " + free);
             if (free < 0) return;
             slot = free;

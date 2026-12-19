@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -40,7 +41,7 @@ public class GameManager implements Shutdownable {
         GameSession session = new GameSession(arenaNumber, CashClashPlugin.getInstance());
         activeSessions.put(session.getSessionId(), session);
         arenaToSession.put(arenaNumber, session);
-        Messages.debug(Messages.DebugCategory.GAME,"Registered new session " + session.getSessionId() + " for arena " + arenaNumber);
+        Messages.debug(DebugCategory.GAME,"Registered new session " + session.getSessionId() + " for arena " + arenaNumber);
         return session;
     }
 
@@ -55,7 +56,7 @@ public class GameManager implements Shutdownable {
             playerToSession.entrySet().removeIf(e ->
                     e.getValue() != null && e.getValue().getSessionId().equals(sessionId));
             arenaToSession.values().removeIf(s -> s.getSessionId().equals(sessionId));
-            Messages.debug(Messages.DebugCategory.GAME,"Removed session " + sessionId);
+            Messages.debug(DebugCategory.GAME,"Removed session " + sessionId);
         }
     }
 
@@ -98,12 +99,12 @@ public class GameManager implements Shutdownable {
     public void addPlayerToSession(Player player, GameSession session) {
         spectatorToSession.remove(player.getUniqueId());
         playerToSession.put(player.getUniqueId(), session);
-        Messages.debug(player, Messages.DebugCategory.GAME,"Added to session " + session.getSessionId());
+        Messages.debug(player, DebugCategory.GAME,"Added to session " + session.getSessionId());
     }
 
     public void removePlayerFromSession(Player player) {
         playerToSession.remove(player.getUniqueId());
-        Messages.debug(player, Messages.DebugCategory.GAME,"Removed from session");
+        Messages.debug(player, DebugCategory.GAME,"Removed from session");
     }
 
     public Collection<GameSession> getActiveSessions() {
@@ -120,7 +121,7 @@ public class GameManager implements Shutdownable {
             try {
                 session.end();
             } catch (Exception e) {
-                Messages.debug(Messages.DebugCategory.GAME, "Error ending session " + session.getSessionId() + ": " + e.getMessage());
+                Messages.debug(DebugCategory.GAME, "Error ending session " + session.getSessionId() + ": " + e.getMessage());
             }
         }
 
@@ -134,6 +135,6 @@ public class GameManager implements Shutdownable {
         playerToSession.clear();
         arenaToSession.clear();
 
-        Messages.debug(Messages.DebugCategory.GAME, "GameManager shutdown complete");
+        Messages.debug(DebugCategory.GAME, "GameManager shutdown complete");
     }
 }

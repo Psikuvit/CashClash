@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import org.bukkit.Location;
@@ -137,7 +138,7 @@ public class IceFanHandler extends CustomItemHandler {
     private void applyVanillaFreeze(LivingEntity target) {
         UUID uuid = target.getUniqueId();
         vanillaFreezeUntil.put(uuid, System.currentTimeMillis() + Math.round(cfg.getIceFanVanillaFreezeSeconds() * 1000));
-        Messages.debug(Messages.DebugCategory.ITEMS,target.getName() + " frozen (vanilla) for " + cfg.getIceFanVanillaFreezeSeconds() + "s");
+        Messages.debug(DebugCategory.ITEMS,target.getName() + " frozen (vanilla) for " + cfg.getIceFanVanillaFreezeSeconds() + "s");
         if (vanillaFreezeTasks.containsKey(uuid)) return;
 
         vanillaFreezeTasks.put(uuid, SchedulerUtils.runTaskTimer(() -> {

@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.gui.PlayerSelectorGUI;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
@@ -26,7 +27,7 @@ public class TabletOfHackingHandler extends CustomItemHandler {
     public void useTabletOfHacking(Player player) {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
         if (session == null) {
-            Messages.debug(Messages.DebugCategory.ITEMS,"Player " + player.getName() + " tried to use Tablet of Hacking outside of a game.");
+            Messages.debug(DebugCategory.ITEMS,"Player " + player.getName() + " tried to use Tablet of Hacking outside of a game.");
             return;
         }
         Team playerTeam = session.getPlayerTeam(player);
@@ -48,7 +49,7 @@ public class TabletOfHackingHandler extends CustomItemHandler {
     public void handleTabletOfHackingSelection(Player viewer, Player target) {
         CashClashPlayer ccp = CashClashPlayer.from(viewer);
         if (ccp == null) {
-            Messages.debug(Messages.DebugCategory.ITEMS,"Player " + viewer.getName() + " tried to use Tablet of Hacking outside of a game.");
+            Messages.debug(DebugCategory.ITEMS,"Player " + viewer.getName() + " tried to use Tablet of Hacking outside of a game.");
             return;
         }
         if (ccp.getCoins() < cfg.getTabletOfHackingCost()) {

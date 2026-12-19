@@ -2,8 +2,8 @@ package me.psikuvit.cashClash.command;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.manager.game.RejoinManager;
-import me.psikuvit.cashClash.manager.lobby.QueueManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.LeaveResult;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -39,7 +39,7 @@ public class RejoinCommand extends Command {
         RejoinManager rejoinManager = plugin.getRejoinManager();
         boolean pending = rejoinManager.hasPendingRejoin(player.getUniqueId());
         if (pending) {
-            if (plugin.getQueueManager().leave(player) == QueueManager.LeaveResult.PARTY_MEMBER) return true;
+            if (plugin.getQueueManager().leave(player) == LeaveResult.PARTY_MEMBER) return true;
             plugin.getPracticeRangeManager().remove(player);
             player.getInventory().clear();
         }

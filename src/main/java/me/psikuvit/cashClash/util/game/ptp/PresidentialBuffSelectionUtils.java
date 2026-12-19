@@ -3,9 +3,10 @@ package me.psikuvit.cashClash.util.game.ptp;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import me.psikuvit.cashClash.CashClashPlugin;
-import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.PresidentialBuff;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
@@ -55,7 +56,7 @@ public class PresidentialBuffSelectionUtils {
      * A plain bottle in a buffie's colour, for the displays: the one over the tag, the ones
      * rising off the shoulders, and the enchanted one over a buffed player's head.
      */
-    public static ItemStack createBuffiePotion(ProtectThePresidentGamemode.PresidentialBuff buff, boolean glint) {
+    public static ItemStack createBuffiePotion(PresidentialBuff buff, boolean glint) {
         ItemStack item = new ItemStack(Material.POTION);
         item.editMeta(PotionMeta.class, meta -> {
             meta.setColor(buff.getColor());
@@ -94,7 +95,7 @@ public class PresidentialBuffSelectionUtils {
         try {
             item.unsetData(DataComponentTypes.CONSUMABLE); // Remove default consumable behavior
         } catch (Exception e) {
-            Messages.debug(Messages.DebugCategory.GAMEMODE, "[PTP] Warning: Could not unset consumable data: " + e.getMessage());
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] Warning: Could not unset consumable data: " + e.getMessage());
         }
 
         return item;

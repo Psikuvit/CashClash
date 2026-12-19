@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.BonusType;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -91,7 +92,7 @@ public class BonusManager {
 
         long reward = bonusType.getReward();
 
-        Messages.debug(Messages.DebugCategory.ECONOMY,"Awarding bonus " + bonusType.name() + " to " + playerUuid + " (+$" + reward + ")");
+        Messages.debug(DebugCategory.ECONOMY,"Awarding bonus " + bonusType.name() + " to " + playerUuid + " (+$" + reward + ")");
 
         session.getRewardManager().grant(playerUuid, RewardType.BONUS, reward);
         ccp.getBonusesEarned().put(bonusType, ccp.getBonusesEarned().getOrDefault(bonusType, 0) + 1);

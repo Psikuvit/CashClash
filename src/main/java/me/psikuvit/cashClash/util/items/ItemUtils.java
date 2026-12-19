@@ -1,10 +1,11 @@
 package me.psikuvit.cashClash.util.items;
 
 import me.psikuvit.cashClash.CashClashPlugin;
-import me.psikuvit.cashClash.player.PurchaseRecord;
 import me.psikuvit.cashClash.shop.ShopCategory;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.shop.items.Purchasable;
+import me.psikuvit.cashClash.util.enums.ArmorSet;
+import me.psikuvit.cashClash.util.enums.ArmorSlot;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -220,7 +221,7 @@ public final class ItemUtils {
     /**
      * Checks if the player owns all pieces of an armor set.
      */
-    public static boolean playerOwnsArmorSet(Player player, CustomArmorItem.ArmorSet set) {
+    public static boolean playerOwnsArmorSet(Player player, ArmorSet set) {
         for (CustomArmorItem piece : set.getPieces()) {
             if (!hasCustomArmorPiece(player, piece)) {
                 return false;
@@ -272,16 +273,16 @@ public final class ItemUtils {
         item.editMeta(meta -> meta.setItemModel(modelKey));
     }
 
-    public static PurchaseRecord.ArmorSlot getArmorSlot(Material material) {
+    public static ArmorSlot getArmorSlot(Material material) {
         String matName = material.name();
-        if (matName.endsWith("HELMET")) return PurchaseRecord.ArmorSlot.HELMET;
-        if (matName.endsWith("CHESTPLATE")) return PurchaseRecord.ArmorSlot.CHESTPLATE;
-        if (matName.endsWith("LEGGINGS")) return PurchaseRecord.ArmorSlot.LEGGINGS;
-        if (matName.endsWith("BOOTS")) return PurchaseRecord.ArmorSlot.BOOTS;
+        if (matName.endsWith("HELMET")) return ArmorSlot.HELMET;
+        if (matName.endsWith("CHESTPLATE")) return ArmorSlot.CHESTPLATE;
+        if (matName.endsWith("LEGGINGS")) return ArmorSlot.LEGGINGS;
+        if (matName.endsWith("BOOTS")) return ArmorSlot.BOOTS;
         return null;
     }
 
-    public static ItemStack getCurrentArmorInSlot(Player player, PurchaseRecord.ArmorSlot slot) {
+    public static ItemStack getCurrentArmorInSlot(Player player, ArmorSlot slot) {
         if (slot == null) return null;
         PlayerInventory inv = player.getInventory();
         return switch (slot) {

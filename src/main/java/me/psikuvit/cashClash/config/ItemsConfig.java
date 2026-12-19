@@ -4,6 +4,7 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -46,16 +47,16 @@ public class ItemsConfig {
 
         // Validate and auto-add missing fields
         if (!validator.validateItemsConfig(config, true)) {
-            Messages.debug(Messages.DebugCategory.CONFIG, "Items configuration has errors - check warnings above");
+            Messages.debug(DebugCategory.CONFIG, "Items configuration has errors - check warnings above");
         }
 
         // Save if any fields were added
         if (validator.getAddedCount() > 0) {
             try {
                 config.save(configFile);
-                Messages.debug(Messages.DebugCategory.CONFIG, "Saved items.yml with " + validator.getAddedCount() + " new default values");
+                Messages.debug(DebugCategory.CONFIG, "Saved items.yml with " + validator.getAddedCount() + " new default values");
             } catch (Exception e) {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Failed to save items.yml: " + e.getMessage());
+                Messages.debug(DebugCategory.CONFIG, "Failed to save items.yml: " + e.getMessage());
             }
         }
     }
@@ -1374,7 +1375,7 @@ public class ItemsConfig {
 
             Enchantment enchantment = registry.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
             if (enchantment == null) {
-                Messages.debug(Messages.DebugCategory.CONFIG, "Unknown permanent enchant '" + key + "' on " + itemKey);
+                Messages.debug(DebugCategory.CONFIG, "Unknown permanent enchant '" + key + "' on " + itemKey);
                 continue;
             }
             enchants.put(enchantment, level);

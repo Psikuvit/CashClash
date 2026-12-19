@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import org.bukkit.Bukkit;
@@ -217,7 +218,7 @@ public class MannequinManager implements Shutdownable {
      */
     private void keepLoaded(Location loc, String id) {
         loc.getChunk().addPluginChunkTicket(plugin);
-        Messages.debug(Messages.DebugCategory.LOBBY, "Hub NPC " + id + " spawned, its chunk kept loaded");
+        Messages.debug(DebugCategory.LOBBY, "Hub NPC " + id + " spawned, its chunk kept loaded");
     }
 
     /**

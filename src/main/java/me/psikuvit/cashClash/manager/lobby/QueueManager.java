@@ -17,6 +17,8 @@ import me.psikuvit.cashClash.util.ActionBarQueue;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.LeaveResult;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -47,13 +49,6 @@ import java.util.concurrent.ThreadLocalRandom;
  * the game's start, and players never see which map it is until they're in it.
  */
 public class QueueManager implements Shutdownable, Listener {
-
-    public enum LeaveResult {
-        NOT_QUEUED,
-        LEFT,
-        /** A party member other than the owner - refused, the party queues as one. */
-        PARTY_MEMBER
-    }
 
     private final GameManager gameManager;
     private final GamemodeManager gamemodeManager;
@@ -149,7 +144,7 @@ public class QueueManager implements Shutdownable, Listener {
                 lobbyManager.resetToLobby(member);
             }
             queue.add(member.getUniqueId());
-            Messages.debug(member, Messages.DebugCategory.LOBBY, "Joined the queue" + (member.equals(player) ? "" : " with " + player.getName())
+            Messages.debug(member, DebugCategory.LOBBY, "Joined the queue" + (member.equals(player) ? "" : " with " + player.getName())
                     + " - " + queue.size() + " queued");
 
             Location waitingRoom = arenaManager.getWaitingLobbySpawn();
@@ -181,7 +176,7 @@ public class QueueManager implements Shutdownable, Listener {
         List<Player> leaving = party != null ? groupOf(player.getUniqueId()) : List.of(player);
         for (Player member : leaving) {
             queue.remove(member.getUniqueId());
-            Messages.debug(member, Messages.DebugCategory.LOBBY, "Left the queue" + (member.equals(player) ? "" : " with " + player.getName())
+            Messages.debug(member, DebugCategory.LOBBY, "Left the queue" + (member.equals(player) ? "" : " with " + player.getName())
                     + " - " + queue.size() + " queued");
             if (CashClashPlugin.getInstance().getPracticeRangeManager().isPracticing(member)) {
                 lobbyManager.givePracticeItems(member, false);
@@ -207,7 +202,7 @@ public class QueueManager implements Shutdownable, Listener {
         if (waitingRoom == null) waitingRoom = arenaManager.getServerLobbySpawn();
         if (waitingRoom != null) player.teleport(waitingRoom.clone());
         lobbyManager.giveQueueItems(player);
-        Messages.debug(player, Messages.DebugCategory.LOBBY, "Back from the practice range, still queued ("
+        Messages.debug(player, DebugCategory.LOBBY, "Back from the practice range, still queued ("
                 + queue.contains(player.getUniqueId()) + "), at " + (waitingRoom == null ? "nowhere set" : waitingRoom));
     }
 
@@ -369,12 +364,12 @@ public class QueueManager implements Shutdownable, Listener {
             countdownRemaining = configManager.getQueueCountdownSeconds();
             Messages.broadcast(queue, "round.game-countdown-start", "seconds", String.valueOf(countdownRemaining));
             reserveMap();
-            Messages.debug(Messages.DebugCategory.LOBBY, "Queue countdown started: " + countdownRemaining + "s with " + queue.size() + " queued, "
+            Messages.debug(DebugCategory.LOBBY, "Queue countdown started: " + countdownRemaining + "s with " + queue.size() + " queued, "
                     + (reservedSession != null ? "arena " + reservedSession.getArenaNumber() + " loaded" : "no free arena yet"));
         }
 
         if (!forceStart && queue.size() < minPlayers) {
-            Messages.debug(Messages.DebugCategory.LOBBY, "Queue countdown cancelled - " + queue.size() + " of " + minPlayers + " needed");
+            Messages.debug(DebugCategory.LOBBY, "Queue countdown cancelled - " + queue.size() + " of " + minPlayers + " needed");
             Messages.broadcast(queue, "round.game-countdown-cancelled");
             resetCountdown();
             return;
@@ -412,7 +407,7 @@ public class QueueManager implements Shutdownable, Listener {
         reserveMap();
         if (reservedSession == null) {
             if (!waitingForArenaNotified) {
-                Messages.debug(Messages.DebugCategory.LOBBY, "Queue can't start a game - " + gameManager.getActiveSessions().size() + " of "
+                Messages.debug(DebugCategory.LOBBY, "Queue can't start a game - " + gameManager.getActiveSessions().size() + " of "
                         + configManager.getQueueMaxConcurrentGames() + " games running, next gamemode " + nextGamemode + ", next map " + nextMapTemplate);
                 Messages.broadcast(queue, hasReadyArena() ? "queue.waiting-for-arena" : "queue.no-arena");
                 waitingForArenaNotified = true;
@@ -446,7 +441,7 @@ public class QueueManager implements Shutdownable, Listener {
         }
         nextMapTemplate = null;
 
-        Messages.debug(Messages.DebugCategory.LOBBY,"Queue started a game in arena " + session.getArenaNumber() + " with " + starting.size() + " player(s)");
+        Messages.debug(DebugCategory.LOBBY,"Queue started a game in arena " + session.getArenaNumber() + " with " + starting.size() + " player(s)");
         session.start();
     }
 
@@ -460,7 +455,7 @@ public class QueueManager implements Shutdownable, Listener {
         player.setItemOnCursor(null);
         player.getInventory().clear();
         player.closeInventory();
-        Messages.debug(player, Messages.DebugCategory.LOBBY,"Practice range items cleared on game start");
+        Messages.debug(player, DebugCategory.LOBBY,"Practice range items cleared on game start");
     }
 
     /**
@@ -486,7 +481,7 @@ public class QueueManager implements Shutdownable, Listener {
         try {
             reservedSession = gameManager.createSession(arenaNumber);
         } catch (RuntimeException e) {
-            Messages.debug(Messages.DebugCategory.LOBBY,"Queue failed to load arena " + arenaNumber + ": " + e.getMessage());
+            Messages.debug(DebugCategory.LOBBY,"Queue failed to load arena " + arenaNumber + ": " + e.getMessage());
         }
     }
 

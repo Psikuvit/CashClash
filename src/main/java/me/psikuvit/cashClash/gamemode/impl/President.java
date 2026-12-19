@@ -1,5 +1,7 @@
 package me.psikuvit.cashClash.gamemode.impl;
 
+import me.psikuvit.cashClash.util.enums.PresidentialBuff;
+
 import java.util.UUID;
 
 /**
@@ -10,7 +12,7 @@ public record President(
         UUID uuid,
         int team,
         int deaths,
-        ProtectThePresidentGamemode.PresidentialBuff selectedBuff
+        PresidentialBuff selectedBuff
 ) {
     /**
      * Create a new president with default values
@@ -29,7 +31,7 @@ public record President(
     /**
      * Create a president with selected buff
      */
-    public President withBuff(ProtectThePresidentGamemode.PresidentialBuff buff) {
+    public President withBuff(PresidentialBuff buff) {
         return new President(this.uuid, this.team, this.deaths, buff);
     }
 

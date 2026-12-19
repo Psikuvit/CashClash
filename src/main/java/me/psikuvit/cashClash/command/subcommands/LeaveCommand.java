@@ -3,8 +3,8 @@ package me.psikuvit.cashClash.command.subcommands;
 import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.command.AbstractArgCommand;
-import me.psikuvit.cashClash.manager.lobby.QueueManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.LeaveResult;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +35,7 @@ public class LeaveCommand extends AbstractArgCommand {
         if (CashClashPlugin.getInstance().getSpectatorManager().stop(player, "spectate.stopped")) {
             return true;
         }
-        if (CashClashPlugin.getInstance().getQueueManager().leave(player) != QueueManager.LeaveResult.NOT_QUEUED) {
+        if (CashClashPlugin.getInstance().getQueueManager().leave(player) != LeaveResult.NOT_QUEUED) {
             return true;
         }
         if (CashClashPlugin.getInstance().getPracticeRangeManager().leave(player)) {

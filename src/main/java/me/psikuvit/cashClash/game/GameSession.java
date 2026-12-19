@@ -42,6 +42,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.SummaryUtils;
 import me.psikuvit.cashClash.util.items.GuideBooks;
 import net.kyori.adventure.title.Title;
@@ -173,7 +174,7 @@ public class GameSession {
             throw new IllegalStateException("Failed to create world copy for session " + sessionId);
         }
 
-        Messages.debug(Messages.DebugCategory.GAME, "GameSession " + sessionId + " created for Arena " + arenaNumber + " with world: " + gameWorld.getName());
+        Messages.debug(DebugCategory.GAME, "GameSession " + sessionId + " created for Arena " + arenaNumber + " with world: " + gameWorld.getName());
 
         // create shops in the copied world for this session
         shopManager.createShopsForSession(this);
@@ -298,7 +299,7 @@ public class GameSession {
         pauseTitleTask = SchedulerUtils.runTaskTimer(() -> getOnlinePlayers()
                 .forEach(player -> Messages.sendTitle(player, "admin.paused-title", "admin.paused-subtitle", times)), 0L, 20L);
         Messages.broadcast(getPlayers(), "admin.paused-broadcast");
-        Messages.debug(Messages.DebugCategory.GAME, "Session " + sessionId + " paused");
+        Messages.debug(DebugCategory.GAME, "Session " + sessionId + " paused");
         return true;
     }
 
@@ -319,7 +320,7 @@ public class GameSession {
         pauseTitleTask.cancel();
         pauseTitleTask = null;
         getOnlinePlayers().forEach(Player::clearTitle);
-        Messages.debug(Messages.DebugCategory.GAME, "Session " + sessionId + " unpaused after " + pausedTotalMs + "ms paused in total");
+        Messages.debug(DebugCategory.GAME, "Session " + sessionId + " unpaused after " + pausedTotalMs + "ms paused in total");
     }
 
     /**
@@ -353,7 +354,7 @@ public class GameSession {
 
     public void setSequenceLocked(boolean locked) {
         sequenceLockCount = locked ? sequenceLockCount + 1 : Math.max(0, sequenceLockCount - 1);
-        Messages.debug(Messages.DebugCategory.SEQUENCE, "setSequenceLocked(" + locked + ") on session " + sessionId
+        Messages.debug(DebugCategory.SEQUENCE, "setSequenceLocked(" + locked + ") on session " + sessionId
                 + " -> count=" + sequenceLockCount);
     }
 
@@ -363,7 +364,7 @@ public class GameSession {
      */
     public void resetSequenceLocked() {
         sequenceLockCount = 0;
-        Messages.debug(Messages.DebugCategory.SEQUENCE, "resetSequenceLocked() on session " + sessionId);
+        Messages.debug(DebugCategory.SEQUENCE, "resetSequenceLocked() on session " + sessionId);
     }
 
     /**
@@ -377,7 +378,7 @@ public class GameSession {
 
     public void setActionsRestricted(boolean actionsRestricted) {
         this.actionsRestricted = actionsRestricted;
-        Messages.debug(Messages.DebugCategory.SEQUENCE, "setActionsRestricted(" + actionsRestricted + ") on session " + sessionId);
+        Messages.debug(DebugCategory.SEQUENCE, "setActionsRestricted(" + actionsRestricted + ") on session " + sessionId);
     }
 
     /**
@@ -390,7 +391,7 @@ public class GameSession {
 
     public void setDamageDisabled(boolean damageDisabled) {
         this.damageDisabled = damageDisabled;
-        Messages.debug(Messages.DebugCategory.SEQUENCE, "setDamageDisabled(" + damageDisabled + ") on session " + sessionId);
+        Messages.debug(DebugCategory.SEQUENCE, "setDamageDisabled(" + damageDisabled + ") on session " + sessionId);
     }
 
     /**
@@ -511,7 +512,7 @@ public class GameSession {
             roundManager.startShoppingPhase(currentRound);
         });
 
-        Messages.debug(Messages.DebugCategory.GAME, "GameSession " + sessionId + " started in Arena " + arenaNumber);
+        Messages.debug(DebugCategory.GAME, "GameSession " + sessionId + " started in Arena " + arenaNumber);
     }
 
     /**
@@ -790,7 +791,7 @@ public class GameSession {
             cleanupPlayers();
             releaseGamemode();
 
-            Messages.debug(Messages.DebugCategory.GAME, "Arena " + arenaNumber + " reset to WAITING state after game ended");
+            Messages.debug(DebugCategory.GAME, "Arena " + arenaNumber + " reset to WAITING state after game ended");
         });
     }
 
@@ -931,7 +932,7 @@ public class GameSession {
             CashClashPlayer.setHealth(player, 20.0);
 
         } catch (Exception t) {
-            Messages.debug(Messages.DebugCategory.GAME, "Failed to clear kit for player " + player.getName() + ": " + t.getMessage());
+            Messages.debug(DebugCategory.GAME, "Failed to clear kit for player " + player.getName() + ": " + t.getMessage());
         }
     }
 
@@ -1082,7 +1083,7 @@ public class GameSession {
         CashClashPlayer ccp = players.get(uuid);
         if (ccp == null) return;
 
-        Messages.debug(Messages.DebugCategory.PLAYER, "Marking player " + player.getName() + " as disconnected in session " + sessionId);
+        Messages.debug(DebugCategory.PLAYER, "Marking player " + player.getName() + " as disconnected in session " + sessionId);
 
         // Don't remove from teams - just mark for potential rejoin
         // The RejoinManager will handle the timeout and removal if they don't return
@@ -1106,7 +1107,7 @@ public class GameSession {
             teamRed.removePlayer(playerUuid);
             teamBlue.removePlayer(playerUuid);
             arenaManager.decrementPlayerCount(arenaNumber);
-            Messages.debug(Messages.DebugCategory.PLAYER, "Player " + playerUuid + " removed due to rejoin timeout");
+            Messages.debug(DebugCategory.PLAYER, "Player " + playerUuid + " removed due to rejoin timeout");
         }
 
         // Check if we need to end the game due to not enough players
@@ -1190,7 +1191,7 @@ public class GameSession {
         });
         targets.forEach((player, to) -> {
             to.addPlayer(player.getUniqueId());
-            Messages.debug(player, Messages.DebugCategory.GAME, player.getName() + " swapped to Team " + to.getTeamNumber());
+            Messages.debug(player, DebugCategory.GAME, player.getName() + " swapped to Team " + to.getTeamNumber());
 
             if (getState() == GameState.SHOPPING && roundManager != null) {
                 roundManager.teleportToBuyPhase(player);
@@ -1294,7 +1295,7 @@ public class GameSession {
     private void checkForceEndGame() {
         // If both teams have no players, end the game
         if (teamRed.getPlayers().isEmpty() && teamBlue.getPlayers().isEmpty()) {
-            Messages.debug(Messages.DebugCategory.GAME, "Force ending game - no players remain");
+            Messages.debug(DebugCategory.GAME, "Force ending game - no players remain");
             end();
             return;
         }

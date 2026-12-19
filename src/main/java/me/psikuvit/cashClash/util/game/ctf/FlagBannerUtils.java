@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -219,7 +220,7 @@ public class FlagBannerUtils {
 
          banner.teleport(location);
          releaseFromCarrier(banner);
-         Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Moved banner back to plate at " + location);
+         Messages.debug(DebugCategory.GAMEMODE, "[CTF] Moved banner back to plate at " + location);
      }
 
     /**
@@ -251,7 +252,7 @@ public class FlagBannerUtils {
              BlockDisplay redBanner = spawnFlagBanner(redFlagLoc, Color.RED);
              if (redBanner != null) {
                  flagStates.put(TeamColor.RED, new FlagState(null, 0, redFlagLoc, redBanner, 0.0, null, 0.0, 0L, 3));
-                 Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Spawned Red flag banner at " + redFlagLoc);
+                 Messages.debug(DebugCategory.GAMEMODE, "[CTF] Spawned Red flag banner at " + redFlagLoc);
              }
          }
 
@@ -260,7 +261,7 @@ public class FlagBannerUtils {
              BlockDisplay blueBanner = spawnFlagBanner(blueFlagLoc, Color.BLUE);
              if (blueBanner != null) {
                  flagStates.put(TeamColor.BLUE, new FlagState(null, 0, blueFlagLoc, blueBanner, 0.0, null, 0.0, 0L, 3));
-                 Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] Spawned Blue flag banner at " + blueFlagLoc);
+                 Messages.debug(DebugCategory.GAMEMODE, "[CTF] Spawned Blue flag banner at " + blueFlagLoc);
              }
          }
 

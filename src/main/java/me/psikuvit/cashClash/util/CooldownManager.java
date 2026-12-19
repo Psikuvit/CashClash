@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.util;
 
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.player.CashClashPlayer;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -38,7 +39,7 @@ public class CooldownManager implements Shutdownable {
     public void setCooldownSeconds(UUID playerId, String ability, long durationSeconds) {
         if (playerId == null || ability == null) return;
         boolean dead = isPlayerDead(playerId);
-        Messages.debug(Bukkit.getPlayer(playerId), Messages.DebugCategory.COOLDOWN, ability + ": " + durationSeconds + "s"
+        Messages.debug(Bukkit.getPlayer(playerId), DebugCategory.COOLDOWN, ability + ": " + durationSeconds + "s"
                 + (dead ? " not started - the player is dead" : ""));
         if (dead) return;
 

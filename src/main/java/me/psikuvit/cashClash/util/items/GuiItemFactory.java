@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.shop.items.Purchasable;
 import me.psikuvit.cashClash.shop.items.UtilityItem;
 import me.psikuvit.cashClash.shop.items.WeaponItem;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.ArmorSet;
 import me.psikuvit.cashClash.util.enums.InvestmentType;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -256,7 +257,7 @@ public final class GuiItemFactory {
      * @param player The player viewing the shop
      * @return Array of ItemStacks for each piece in the set
      */
-    public ItemStack[] createArmorSetPieces(CustomArmorItem.ArmorSet set, Player player) {
+    public ItemStack[] createArmorSetPieces(ArmorSet set, Player player) {
         List<CustomArmorItem> pieces = set.getPieces();
         ItemStack[] items = new ItemStack[pieces.size()];
 

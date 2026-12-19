@@ -6,7 +6,6 @@ import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.player.PurchaseRecord;
-import me.psikuvit.cashClash.player.PurchaseRecord.ArmorSlot;
 import me.psikuvit.cashClash.shop.items.ArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomItem;
@@ -15,6 +14,8 @@ import me.psikuvit.cashClash.shop.items.WeaponItem;
 import me.psikuvit.cashClash.shop.items.UtilityItem;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.ArmorSlot;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.ItemFactory;
 import me.psikuvit.cashClash.util.items.ItemSelectionUtils;
 import me.psikuvit.cashClash.util.items.ItemUtils;
@@ -201,7 +202,7 @@ public class ShopService {
         if (ccp == null) return;
 
         ccp.removePurchase(record);
-        Messages.debug(player, Messages.DebugCategory.SHOP, "Undo " + record.quantity() + "x " + record.item().name() + " for $" + record.price()
+        Messages.debug(player, DebugCategory.SHOP, "Undo " + record.quantity() + "x " + record.item().name() + " for $" + record.price()
                 + (record.isSetPurchase() ? " (whole set)" : "")
                 + (record.replacedItem() != null ? ", giving back " + record.replacedItem().getType() : "")
                 + (record.displacedItem() != null ? ", giving back " + record.displacedItem().getType() : ""));
@@ -310,10 +311,10 @@ public class ShopService {
         for (int i = 0; i < inv.getSize(); i++) {
             if (PDCDetection.getCustomArmor(inv.getItem(i)) != piece) continue;
             inv.setItem(i, null);
-            Messages.debug(player, Messages.DebugCategory.SHOP,"Set refund took " + piece.name() + " from inventory slot " + i);
+            Messages.debug(player, DebugCategory.SHOP,"Set refund took " + piece.name() + " from inventory slot " + i);
             return;
         }
-        Messages.debug(player, Messages.DebugCategory.SHOP,"Set refund couldn't find " + piece.name() + " on " + player.getName());
+        Messages.debug(player, DebugCategory.SHOP,"Set refund couldn't find " + piece.name() + " on " + player.getName());
     }
 
     private void findAndRemove(PlayerInventory inv, String itemId) {
@@ -413,7 +414,7 @@ public class ShopService {
         int giveQty = Math.max(1, quantity);
 
         int round = getShopRound(player);
-        Messages.debug(player, Messages.DebugCategory.SHOP, "Bought " + giveQty + "x " + item.name() + " for $" + totalPrice + " in round " + round);
+        Messages.debug(player, DebugCategory.SHOP, "Bought " + giveQty + "x " + item.name() + " for $" + totalPrice + " in round " + round);
 
         switch (item) {
             case UtilityItem utilityItem when utilityItem == UtilityItem.COBWEB -> {
@@ -602,7 +603,7 @@ public class ShopService {
         CashClashPlayer ccp = CashClashPlayer.from(player);
         if (ccp != null) {
             ccp.deductCoins(cost);
-            Messages.debug(player, Messages.DebugCategory.SHOP, "Coins deducted: -" + cost + " (new balance=" + ccp.getCoins() + ")");
+            Messages.debug(player, DebugCategory.SHOP, "Coins deducted: -" + cost + " (new balance=" + ccp.getCoins() + ")");
             SoundUtils.play(player, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
         }
     }

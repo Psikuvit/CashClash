@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.payload.PayloadObstacles;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.Bukkit;
@@ -117,7 +118,7 @@ public class BloomingRoseHandler extends CustomItemHandler {
         bloomingRoseZones.put(center, new BloomingRoseZone(session, teamNumber, owner, center, expiresAt, originalBlocks,
                 upkeepTask, ringTask));
 
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Blooming Rose planted - " + originalBlocks.size() + " blocks for "
+        Messages.debug(player, DebugCategory.ITEMS, "Blooming Rose planted - " + originalBlocks.size() + " blocks for "
                 + cfg.getBloomingRoseZoneDurationSeconds() + "s");
         Messages.send(player, "customitem.blooming-rose-placed");
         SoundUtils.playAt(center, Sound.BLOCK_CHERRY_WOOD_PLACE, 1.0f, 1.0f);

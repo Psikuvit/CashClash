@@ -45,6 +45,7 @@ import me.psikuvit.cashClash.command.subcommands.StopCommand;
 import me.psikuvit.cashClash.command.subcommands.TemplateCommand;
 import me.psikuvit.cashClash.rank.RankManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -155,14 +156,14 @@ public class CommandHandler extends Command {
         }
 
         if (!canUse(sender, sub)) {
-            Messages.debug(Messages.DebugCategory.COMMAND, sender.getName() + " was refused /cc " + String.join(" ", args));
+            Messages.debug(DebugCategory.COMMAND, sender.getName() + " was refused /cc " + String.join(" ", args));
             Messages.send(sender, "command.no-permission");
             return true;
         }
 
         // slice args
         String[] subArgs = args.length == 1 ? new String[0] : Arrays.copyOfRange(args, 1, args.length);
-        Messages.debug(Messages.DebugCategory.COMMAND, sender.getName() + " ran /cc " + String.join(" ", args));
+        Messages.debug(DebugCategory.COMMAND, sender.getName() + " ran /cc " + String.join(" ", args));
         return sub.onCommand(sender, subArgs);
     }
 

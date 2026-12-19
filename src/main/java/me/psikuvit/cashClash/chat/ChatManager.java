@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.party.Party;
 import me.psikuvit.cashClash.party.PartyManager;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -40,7 +41,7 @@ public class ChatManager implements Shutdownable {
      * Set a player's chat channel.
      */
     public void setPlayerChannel(Player player, ChatChannel channel) {
-        Messages.debug(player, Messages.DebugCategory.PARTY, "Chat channel: " + channel.getDisplayName());
+        Messages.debug(player, DebugCategory.PARTY, "Chat channel: " + channel.getDisplayName());
         if (channel == ChatChannel.GLOBAL) {
             playerChannels.remove(player.getUniqueId());
         } else {

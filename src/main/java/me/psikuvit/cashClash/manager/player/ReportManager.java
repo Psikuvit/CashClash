@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.report.ReportCategory;
 import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -79,7 +80,7 @@ public class ReportManager implements Listener {
         String reportedName = reported.getName() == null ? reported.getUniqueId().toString() : reported.getName();
         reports.add(new Report(System.currentTimeMillis(), reporter.getUniqueId(), reporter.getName(),
                 reported.getUniqueId(), reportedName, category, description));
-        Messages.debug(reporter, Messages.DebugCategory.PLAYER, "reported " + reportedName + " for " + category);
+        Messages.debug(reporter, DebugCategory.PLAYER, "reported " + reportedName + " for " + category);
         Messages.send(reporter, "report.sent", "player", reportedName, "category", category.getDisplayName());
 
         Bukkit.getOnlinePlayers().forEach(this::showNew);

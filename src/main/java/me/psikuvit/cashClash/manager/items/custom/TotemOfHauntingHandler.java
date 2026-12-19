@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -56,7 +57,7 @@ public class TotemOfHauntingHandler extends CustomItemHandler {
 
         totemInvincible.add(uuid);
         int invincibilitySeconds = cfg.getTotemInvincibilitySeconds();
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Totem of Haunting saved them - back at " + cfg.getTotemRevivalHealth()
+        Messages.debug(player, DebugCategory.ITEMS, "Totem of Haunting saved them - back at " + cfg.getTotemRevivalHealth()
                 + " health, invincible for " + invincibilitySeconds + "s");
         SchedulerUtils.runTaskLater(() -> totemInvincible.remove(uuid), invincibilitySeconds * 20L);
 

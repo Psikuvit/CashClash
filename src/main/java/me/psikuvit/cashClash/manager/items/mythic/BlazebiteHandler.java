@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -75,7 +76,7 @@ public class BlazebiteHandler extends MythicItemHandler {
         World world = hitLoc.getWorld();
         if (world == null) return;
 
-        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: " + mode + " arrow hit");
+        Messages.debug(shooter, DebugCategory.MYTHIC, "BLAZEBITE: " + mode + " arrow hit");
 
         if (VOLCANO_MODE.equals(mode)) {
             handleMagmaStorm(shooter, hitEntity, hitLoc, world);
@@ -110,7 +111,7 @@ public class BlazebiteHandler extends MythicItemHandler {
             startGlacierParticles(victimId, ParticleUtils::freezeParticles, freezeTicks);
             freezeSolid(victim, freezeTicks);
 
-            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit on chilled " + victim.getName() + " - frozen solid for " + (freezeTicks / 20) + "s");
+            Messages.debug(shooter, DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit on chilled " + victim.getName() + " - frozen solid for " + (freezeTicks / 20) + "s");
             if (victim instanceof Player frozen) Messages.send(frozen, "mythic.you-are-frozen");
             AbilityTargets.playSound(victim, Sound.BLOCK_GLASS_BREAK, 1.0f, 0.5f);
             AbilityTargets.playSound(victim, Sound.ENTITY_PLAYER_HURT_FREEZE, 1.0f, 0.8f);
@@ -121,7 +122,7 @@ public class BlazebiteHandler extends MythicItemHandler {
         glacierFrostbiteExpiry.put(victimId, now + frostbiteTicks * 50L);
         startGlacierParticles(victimId, ParticleUtils::frostbiteParticles, frostbiteTicks);
 
-        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit " + victim.getName() + " - frostbite for " + (frostbiteTicks / 20) + "s");
+        Messages.debug(shooter, DebugCategory.MYTHIC, "BLAZEBITE: Glacier hit " + victim.getName() + " - frostbite for " + (frostbiteTicks / 20) + "s");
         ParticleUtils.glacierFrost(victim.getLocation());
         AbilityTargets.playSound(victim, Sound.BLOCK_GLASS_BREAK, 1.0f, 1.5f);
     }
@@ -225,7 +226,7 @@ public class BlazebiteHandler extends MythicItemHandler {
             target.setFireTicks(fireTicks);
             hitCount++;
         }
-        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLAZEBITE: Magma Storm explosion hit " + hitCount + " enemies, radius: " + radius);
+        Messages.debug(shooter, DebugCategory.MYTHIC, "BLAZEBITE: Magma Storm explosion hit " + hitCount + " enemies, radius: " + radius);
     }
 
     @Override

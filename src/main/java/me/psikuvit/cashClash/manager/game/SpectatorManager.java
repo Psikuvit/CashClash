@@ -15,6 +15,8 @@ import me.psikuvit.cashClash.manager.player.ScoreboardManager;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.LeaveResult;
 import me.psikuvit.cashClash.util.game.ptp.PTPFinalStandUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -104,14 +106,14 @@ public class SpectatorManager implements Listener, Shutdownable {
             Messages.send(player, "spectate.not-running");
             return;
         }
-        if (queueManager.leave(player) == QueueManager.LeaveResult.PARTY_MEMBER) return;
+        if (queueManager.leave(player) == LeaveResult.PARTY_MEMBER) return;
         practiceRangeManager.remove(player);
 
         gameManager.setSpectatedSession(player, session);
         player.setGameMode(GameMode.SPECTATOR);
         sendToPhase(player, session);
         scoreboardManager.setScoreboard(player);
-        Messages.debug(player, Messages.DebugCategory.GAME, "Watching session " + session.getSessionId());
+        Messages.debug(player, DebugCategory.GAME, "Watching session " + session.getSessionId());
         Messages.send(player, "spectate.started", "map", getMapName(session),
                 "gamemode", session.getGamemode().getType().getDisplayName());
     }

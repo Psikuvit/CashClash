@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -95,7 +96,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         if (!hasDeathmaulerSet(killer)) return;
 
         double healed = CashClashPlayer.heal(killer, amount);
-        Messages.debug(killer, Messages.DebugCategory.ARMOR, "Deathmauler kill/assist heal: " + healed + " of " + amount);
+        Messages.debug(killer, DebugCategory.ARMOR, "Deathmauler kill/assist heal: " + healed + " of " + amount);
 
         Messages.send(killer, "armor.deathmauler-heal");
 
@@ -120,7 +121,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
             if (!cooldownManager.hasTimePassedSeconds(id, CooldownManager.Keys.DEATHMAULER_DAMAGE, delaySeconds)) {
                 return;
             }
-            Messages.debug(p, Messages.DebugCategory.ARMOR, "Deathmauler absorption after " + delaySeconds + "s without damage");
+            Messages.debug(p, DebugCategory.ARMOR, "Deathmauler absorption after " + delaySeconds + "s without damage");
             CashClashPlayer.applyEffect(p, PotionEffectType.ABSORPTION,
                     cfg.getDeathmaulerAbsorptionDurationSeconds() * 20, cfg.getDeathmaulerAbsorptionLevel());
             Messages.send(p, "armor.deathmauler-absorption");
@@ -140,7 +141,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         if (!isFullyChargedMelee(attacker)) return;
 
         burstingPlayers.add(id);
-        Messages.debug(attacker, Messages.DebugCategory.ARMOR, "Soul burst set off at " + attacker.getHealth() + "/" + max + " health");
+        Messages.debug(attacker, DebugCategory.ARMOR, "Soul burst set off at " + attacker.getHealth() + "/" + max + " health");
         Messages.send(attacker, "armor.soul-burst");
         SoundUtils.play(attacker, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.8f);
 
@@ -199,7 +200,7 @@ public class DeathmaulerSetHandler extends ArmorSetHandler {
         UUID id = attacker.getUniqueId();
         if (!burstingPlayers.remove(id)) return;
         cooldownManager.setCooldownSeconds(id, CooldownManager.Keys.DEATHMAULER_SOUL_BURST, cfg.getDeathmaulerSoulBurstCooldown());
-        Messages.debug(attacker, Messages.DebugCategory.ARMOR, "Soul burst finished - " + cfg.getDeathmaulerSoulBurstCooldown() + "s cooldown started");
+        Messages.debug(attacker, DebugCategory.ARMOR, "Soul burst finished - " + cfg.getDeathmaulerSoulBurstCooldown() + "s cooldown started");
     }
 
     @Override

@@ -48,6 +48,7 @@ import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -140,14 +141,14 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still lands and knocks back, it just does nothing
                 event.setDamage(0);
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage zeroed - Totem of Haunting");
+                Messages.debug(player, DebugCategory.COMBAT, "Damage zeroed - Totem of Haunting");
                 return;
             }
 
             if (customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(player.getUniqueId())) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage cancelled - Overdrive Potion");
+                Messages.debug(player, DebugCategory.COMBAT, "Damage cancelled - Overdrive Potion");
                 return;
             }
 
@@ -155,7 +156,7 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still knocks back, it just does no damage
                 event.setDamage(0);
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage zeroed - Dragon Rush");
+                Messages.debug(player, DebugCategory.COMBAT, "Damage zeroed - Dragon Rush");
                 return;
             }
 
@@ -171,13 +172,13 @@ public class DamageListener implements Listener {
             double vulnerability = customItemManager.getHandler(HuntersMarkHandler.class).getVulnerabilityMultiplier(player.getUniqueId());
             if (vulnerability > 1.0) {
                 event.setDamage(event.getDamage() * vulnerability);
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Hunter's Mark: damage x" + vulnerability + " -> " + event.getDamage());
+                Messages.debug(player, DebugCategory.COMBAT, "Hunter's Mark: damage x" + vulnerability + " -> " + event.getDamage());
             }
 
             if (mythicManager.getHandler(AlchemistWandHandler.class).isTaunting(player.getUniqueId())) {
                 double increase = itemsConfig.getAlchemistTauntDamageIncreasePercent();
                 event.setDamage(event.getDamage() * (1.0 + increase / 100.0));
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Taunting: damage +" + increase + "% -> " + event.getDamage());
+                Messages.debug(player, DebugCategory.COMBAT, "Taunting: damage +" + increase + "% -> " + event.getDamage());
             }
 
             double roseReduction = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseDamageReduction(player);
@@ -186,7 +187,7 @@ public class DamageListener implements Listener {
                 double floor = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseMinHealth(player);
                 double maxDamage = Math.max(0, player.getHealth() - floor);
                 event.setDamage(Math.min(event.getDamage(), maxDamage));
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "%, never below "
+                Messages.debug(player, DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "%, never below "
                         + floor + " health -> " + event.getDamage());
             }
 
@@ -197,7 +198,7 @@ public class DamageListener implements Listener {
             if (!byAlly && mythicManager.getHandler(AlchemistWandHandler.class).handleAlchemistBlinkProtection(player)) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
-                Messages.debug(player, Messages.DebugCategory.COMBAT, "Damage cancelled - Blink Swap protection used a hit");
+                Messages.debug(player, DebugCategory.COMBAT, "Damage cancelled - Blink Swap protection used a hit");
             }
 
         } catch (Exception e) {
@@ -326,11 +327,11 @@ public class DamageListener implements Listener {
         }
 
         if (handleLobbyProtection(event, attacker)) {
-            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "Hit on " + event.getEntity().getName() + " cancelled - not in a game");
+            Messages.debug(attacker, DebugCategory.COMBAT, "Hit on " + event.getEntity().getName() + " cancelled - not in a game");
             return true;
         }
         if (handleTeamDamage(event, attacker, victim)) {
-            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "Hit on " + victim.getName() + " cancelled - same team");
+            Messages.debug(attacker, DebugCategory.COMBAT, "Hit on " + victim.getName() + " cancelled - same team");
             return true;
         }
         return handleRespawnProtection(event, attacker, victim);
@@ -419,7 +420,7 @@ public class DamageListener implements Listener {
 
         double redirected = event.getFinalDamage();
         event.setDamage(0);
-        Messages.debug(wielder, Messages.DebugCategory.COMBAT, "Taunt: takes " + redirected + " damage meant for " + victim.getName());
+        Messages.debug(wielder, DebugCategory.COMBAT, "Taunt: takes " + redirected + " damage meant for " + victim.getName());
         handler.redirectTauntDamage(wielder, redirected, event.getDamager());
         return true;
     }
@@ -796,7 +797,7 @@ public class DamageListener implements Listener {
 
         CashClashPlayer attackerCcp = session.getCashClashPlayer(attacker.getUniqueId());
         if (attackerCcp != null && attackerCcp.isRespawnProtected()) {
-            Messages.debug(attacker, Messages.DebugCategory.COMBAT,attacker.getName() + " (attacker) is respawn-protected - hit on "
+            Messages.debug(attacker, DebugCategory.COMBAT,attacker.getName() + " (attacker) is respawn-protected - hit on "
                     + victim.getName() + " ignored, protection expires at " + attackerCcp.getRespawnProtectionUntil());
             return false;
         }
@@ -807,7 +808,7 @@ public class DamageListener implements Listener {
                 return false;
             }
 
-            Messages.debug(victim, Messages.DebugCategory.COMBAT,victim.getName() + " (victim) is respawn-protected - hit from "
+            Messages.debug(victim, DebugCategory.COMBAT,victim.getName() + " (victim) is respawn-protected - hit from "
                     + attacker.getName() + " cancelled, protection expires at " + victimCcp.getRespawnProtectionUntil()
                     + " (now=" + System.currentTimeMillis() + ")");
             event.setCancelled(true);
@@ -831,7 +832,7 @@ public class DamageListener implements Listener {
         if (state == GameState.WAITING || state == GameState.SHOPPING || state == GameState.ENDING
                 || session.isActionsRestricted() || session.isDamageDisabled() || session.isRoundEnding()) {
             event.setCancelled(true);
-            Messages.debug(player, Messages.DebugCategory.COMBAT,"Damage cancelled - state=" + state
+            Messages.debug(player, DebugCategory.COMBAT,"Damage cancelled - state=" + state
                     + " actionsRestricted=" + session.isActionsRestricted()
                     + " damageDisabled=" + session.isDamageDisabled()
                     + " roundEnding=" + session.isRoundEnding()
@@ -1124,7 +1125,7 @@ public class DamageListener implements Listener {
         if (multiplier >= 1.0) return;
 
         event.setDamage(event.getDamage() * multiplier);
-        Messages.debug(Messages.DebugCategory.ARMOR,"InvestorSet: Reduced melee damage from " + event.getDamage() / multiplier + " to " + event.getDamage());
+        Messages.debug(DebugCategory.ARMOR,"InvestorSet: Reduced melee damage from " + event.getDamage() / multiplier + " to " + event.getDamage());
     }
 
     /**
@@ -1147,7 +1148,7 @@ public class DamageListener implements Listener {
         double newDamage = Math.max(0, currentDamage - damageReduction);
 
         event.setDamage(newDamage);
-        Messages.debug(attacker, Messages.DebugCategory.COMBAT, "STRENGTH_NERF: Reduced damage from " + currentDamage + " to " + newDamage +
+        Messages.debug(attacker, DebugCategory.COMBAT, "STRENGTH_NERF: Reduced damage from " + currentDamage + " to " + newDamage +
                       " (strength level " + (strength.getAmplifier() + 1) + ")");
     }
 
@@ -1172,7 +1173,7 @@ public class DamageListener implements Listener {
         double newDamage = currentDamage + damageRestored;
 
         event.setDamage(newDamage);
-        Messages.debug(attacker, Messages.DebugCategory.COMBAT, "WEAKNESS_NERF: Restored damage from " + currentDamage + " to " + newDamage +
+        Messages.debug(attacker, DebugCategory.COMBAT, "WEAKNESS_NERF: Restored damage from " + currentDamage + " to " + newDamage +
                       " (weakness level " + (weakness.getAmplifier() + 1) + ")");
     }
 
@@ -1206,13 +1207,13 @@ public class DamageListener implements Listener {
             double cappedMultiplier = 1.0 + (maxPowerLevelRegularBow * 0.5);
             double cappedDamage = baseDamage * cappedMultiplier;
             event.setDamage(cappedDamage);
-            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "POWER_CAP: Reduced from power " + powerLevel + " to power " + maxPowerLevelRegularBow +
+            Messages.debug(attacker, DebugCategory.COMBAT, "POWER_CAP: Reduced from power " + powerLevel + " to power " + maxPowerLevelRegularBow +
                           " (damage " + currentDamage + " -> " + cappedDamage + ")");
         } else {
             double nerfedMultiplier = 1.0 + (powerLevel * (0.5 * configManager.getPowerNerfMultiplier()));
             double nerfedDamage = baseDamage * nerfedMultiplier;
             event.setDamage(nerfedDamage);
-            Messages.debug(attacker, Messages.DebugCategory.COMBAT, "POWER_NERF: Reduced damage from " + currentDamage + " to " + nerfedDamage +
+            Messages.debug(attacker, DebugCategory.COMBAT, "POWER_NERF: Reduced damage from " + currentDamage + " to " + nerfedDamage +
                           " (power level " + powerLevel + ", legendary: " + isLegendary + ")");
         }
     }

@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.HealingMarkUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import org.bukkit.Location;
 import org.bukkit.Color;
@@ -123,7 +124,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         World world = hitLocation.getWorld();
         if (world == null) return;
 
-        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Rapid hit - creating blood sphere at " + hitLocation);
+        Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Rapid hit - creating blood sphere at " + hitLocation);
 
         // Visual blood sphere
         double radius = cfg.getBloodwrenchSphereRadius();
@@ -137,7 +138,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         // Initial burst damage (nerfed grenade - smaller radius, less damage)
         for (LivingEntity target : AbilityTargets.enemiesNear(shooter, hitLocation, radius, radius, radius)) {
             target.damage(damage, shooter);
-            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Blood sphere damaged " + target.getName() + " for " + damage);
+            Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Blood sphere damaged " + target.getName() + " for " + damage);
         }
 
         // Lingering sphere effect
@@ -171,7 +172,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         // Cancel after duration
         SchedulerUtils.runTaskLater(() -> {
             Objects.requireNonNull(sphereTask).cancel();
-            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Blood sphere expired");
+            Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Blood sphere expired");
         }, durationTicks);
 
         manager.trackLingeringTask(shooter.getUniqueId(), sphereTask);
@@ -186,7 +187,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         World world = hitLocation.getWorld();
         if (world == null) return;
 
-        Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Supercharged hit - creating blood vortex at " + hitLocation);
+        Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Supercharged hit - creating blood vortex at " + hitLocation);
         Messages.send(shooter, "mythic.blood-vortex-activated");
 
         SoundUtils.playAt(hitLocation, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.5f);
@@ -218,7 +219,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
                     manager.dealTrueDamageTick(target, damagePerTick, shooter);
                     target.setVelocity(preDamageVelocity);
                     totalDamageDealt += damagePerTick;
-                    Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Vortex affecting " + target.getName() + " for " + damagePerTick + " damage");
+                    Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Vortex affecting " + target.getName() + " for " + damagePerTick + " damage");
                 }
 
                 // Wielder heals for a percentage of the damage the vortex dealt this batch -
@@ -234,7 +235,7 @@ public class BloodwrenchHandler extends MythicItemHandler {
         // Cancel after duration
         SchedulerUtils.runTaskLater(() -> {
             Objects.requireNonNull(vortexTask).cancel();
-            Messages.debug(shooter, Messages.DebugCategory.MYTHIC, "BLOODWRENCH: Blood vortex expired");
+            Messages.debug(shooter, DebugCategory.MYTHIC, "BLOODWRENCH: Blood vortex expired");
             SoundUtils.playAt(hitLocation, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.5f);
         }, durationTicks);
 

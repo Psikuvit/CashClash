@@ -1,13 +1,14 @@
 package me.psikuvit.cashClash.shop;
 
 import me.psikuvit.cashClash.CashClashPlugin;
-import me.psikuvit.cashClash.player.PurchaseRecord.ArmorSlot;
 import me.psikuvit.cashClash.shop.items.ArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.shop.items.Purchasable;
 import me.psikuvit.cashClash.shop.items.UtilityItem;
 import me.psikuvit.cashClash.shop.items.WeaponItem;
+import me.psikuvit.cashClash.util.enums.ArmorSet;
+import me.psikuvit.cashClash.util.enums.ArmorSlot;
 import me.psikuvit.cashClash.util.items.ItemSelectionUtils;
 import me.psikuvit.cashClash.util.items.ItemUtils;
 import me.psikuvit.cashClash.util.items.PDCDetection;
@@ -42,7 +43,7 @@ public final class DiscountService {
     /**
      * What this player pays for a whole armor set after its trade-in discount.
      */
-    public static long getSetFinalPrice(Player player, CustomArmorItem.ArmorSet set) {
+    public static long getSetFinalPrice(Player player, ArmorSet set) {
         return Math.max(0, set.getTotalPrice() - getSetDiscount(player, set));
     }
 
@@ -66,7 +67,7 @@ public final class DiscountService {
      * iron-tier piece (the Dragon helmet and boots) doesn't take a diamond piece - buying the set
      * puts that back in the inventory ({@link #keptOverSetPiece}) - so it's no discount either.
      */
-    public static long getSetDiscount(Player player, CustomArmorItem.ArmorSet set) {
+    public static long getSetDiscount(Player player, ArmorSet set) {
         long total = 0;
         for (CustomArmorItem piece : set.getPieces()) {
             boolean diamondCounts = ItemSelectionUtils.rankMaterial(piece.getMaterial()) >= DIAMOND_RANK;

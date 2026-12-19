@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.effects.TeamColorUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
 import me.psikuvit.cashClash.util.items.PDCDetection;
@@ -83,7 +84,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
 
         boolean enabled = !cashBlasterSupercharged.getOrDefault(uuid, false);
         cashBlasterSupercharged.put(uuid, enabled);
-        Messages.debug(player, Messages.DebugCategory.ITEMS, "Cash Blaster supercharge " + (enabled ? "on" : "off"));
+        Messages.debug(player, DebugCategory.ITEMS, "Cash Blaster supercharge " + (enabled ? "on" : "off"));
         cooldownManager.setCooldownSeconds(uuid, CooldownManager.Keys.CASH_BLASTER_TOGGLE, 1);
         syncVortexCooldownOverlay(player);
 
@@ -133,8 +134,8 @@ public class CashBlasterHandler extends WeaponItemHandler {
         }
 
         event.setCancelled(true);
-        if (Messages.isDebugEnabled(Messages.DebugCategory.ITEMS)) {
-            Messages.debug(player, Messages.DebugCategory.ITEMS, "Profit Vortex shot at " + event.getForce() + " draw with "
+        if (Messages.isDebugEnabled(DebugCategory.ITEMS)) {
+            Messages.debug(player, DebugCategory.ITEMS, "Profit Vortex shot at " + event.getForce() + " draw with "
                     + getProfitVortexArrowCount(player) + " arrows, cooldown "
                     + cooldownManager.getRemainingCooldownMs(player.getUniqueId(), CooldownManager.Keys.CASH_BLASTER_VORTEX) + "ms");
         }
@@ -199,7 +200,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
         SoundUtils.playAt(vortexLocation, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.5f, 1.5f);
 
         profitVortexOwners.put(vortexLocation, shooter.getUniqueId());
-        Messages.debug(shooter, Messages.DebugCategory.ITEMS, "Profit Vortex opened at " + vortexLocation.getBlockX() + " "
+        Messages.debug(shooter, DebugCategory.ITEMS, "Profit Vortex opened at " + vortexLocation.getBlockX() + " "
                 + vortexLocation.getBlockY() + " " + vortexLocation.getBlockZ());
 
         int glowSeconds = arrow.getPersistentDataContainer().getOrDefault(
@@ -280,7 +281,7 @@ public class CashBlasterHandler extends WeaponItemHandler {
         if (killerTeam == null) return;
 
         int coins = cfg.getCashBlasterVortexKillReward();
-        Messages.debug(killer, Messages.DebugCategory.ITEMS, victim.getName() + " died in a Profit Vortex - " + coins + " coins to each teammate");
+        Messages.debug(killer, DebugCategory.ITEMS, victim.getName() + " died in a Profit Vortex - " + coins + " coins to each teammate");
         for (UUID uuid : killerTeam.getPlayers()) {
             session.getRewardManager().grant(uuid, RewardType.CASH_BLASTER_VORTEX, coins);
 

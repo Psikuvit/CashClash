@@ -8,6 +8,7 @@ import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -98,7 +99,7 @@ public class InvestorSetHandler extends ArmorSetHandler {
         if (team == null) return;
 
         long reward = rewardPerPiece * pieces;
-        Messages.debug(player, Messages.DebugCategory.ECONOMY,"InvestorSet: " + messageKey + " pieces=" + pieces + " reward=" + reward);
+        Messages.debug(player, DebugCategory.ECONOMY,"InvestorSet: " + messageKey + " pieces=" + pieces + " reward=" + reward);
         for (UUID uuid : team.getPlayers()) {
             CashClashPlayer ccp = session.getCashClashPlayer(uuid);
             if (ccp != null) {

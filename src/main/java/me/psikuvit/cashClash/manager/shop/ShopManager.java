@@ -14,6 +14,7 @@ import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
+import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.items.PDCSetter;
 import net.kyori.adventure.text.Component;
@@ -79,25 +80,25 @@ public class ShopManager {
     public void createShopsForSession(GameSession session) {
         Arena arena = arenaManager.getArena(session.getArenaNumber());
         if (arena == null) {
-            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Arena not found for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SHOP,"Cannot create shops: Arena not found for session " + session.getSessionId());
             return;
         }
 
         TemplateWorld tpl = arenaManager.getTemplate(arena.getTemplateId());
         if (tpl == null) {
-            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Template not configured for arena " + arena.getName());
+            Messages.debug(DebugCategory.SHOP,"Cannot create shops: Template not configured for arena " + arena.getName());
             return;
         }
 
         World world = session.getGameWorld();
         if (world == null) {
-            Messages.debug(Messages.DebugCategory.SHOP,"Cannot create shops: Game world not found for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SHOP,"Cannot create shops: Game world not found for session " + session.getSessionId());
             return;
         }
 
         List<Location> villagerSpawns = tpl.getVillagersSpawnPoint();
         if (villagerSpawns.isEmpty()) {
-            Messages.debug(Messages.DebugCategory.SHOP,"No villager spawn points configured for template " + tpl.getId());
+            Messages.debug(DebugCategory.SHOP,"No villager spawn points configured for template " + tpl.getId());
         }
 
         List<UUID> spawned = new ArrayList<>();
@@ -116,7 +117,7 @@ public class ShopManager {
 
         if (!spawned.isEmpty()) {
             sessionShops.computeIfAbsent(session.getSessionId(), id -> new ArrayList<>()).addAll(spawned);
-            Messages.debug(Messages.DebugCategory.SHOP,"Spawned " + spawned.size() + " shop villagers for session " + session.getSessionId());
+            Messages.debug(DebugCategory.SHOP,"Spawned " + spawned.size() + " shop villagers for session " + session.getSessionId());
         }
     }
 
