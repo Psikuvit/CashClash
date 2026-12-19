@@ -365,6 +365,14 @@ gamemodes:
   capture-the-flag:
     # Time required to stand on capture plate (milliseconds)
     plate-activation-time-ms: 3000
+    # A block marking each flag's spot (and its Final Stand spot): it replaces the floor block
+    # right under the flag (the first solid one within floor-search-depth blocks down), moved
+    # height-offset blocks up from there. team-wool makes it wool in the team's colour instead
+    gold-block:
+      enabled: true
+      height-offset: 0
+      floor-search-depth: 4
+      team-wool: false
     # How long a dropped flag stays down before it returns to base (milliseconds). Standing in
     # its circle doesn't pause this - but if it runs out mid-pickup the flag goes into overtime
     # and stays until that pickup finishes or the player leaves.

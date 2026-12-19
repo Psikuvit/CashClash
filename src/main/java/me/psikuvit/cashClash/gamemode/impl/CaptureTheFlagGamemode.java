@@ -28,7 +28,10 @@ import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -529,11 +532,36 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
          if (redFlagLoc != null) {
              flagBaseLocations.put(TeamColor.RED, redFlagLoc.clone());
+             placeFlagBlock(TeamColor.RED, redFlagLoc);
          }
          if (blueFlagLoc != null) {
              flagBaseLocations.put(TeamColor.BLUE, blueFlagLoc.clone());
+             placeFlagBlock(TeamColor.BLUE, blueFlagLoc);
          }
      }
+
+    /**
+     * Marks a flag's spot: a gold block (or, with {@code gold-block.team-wool}, wool in the team's
+     * colour) in the floor right under it, moved {@code height-offset} blocks up from there. It
+     * replaces the floor block rather than sitting on it. Only the game's own world copy changes.
+     */
+    private void placeFlagBlock(TeamColor color, Location base) {
+        ConfigManager cfg = CashClashPlugin.getInstance().getConfigManager();
+        if (!cfg.isCTFGoldBlockEnabled() || base.getWorld() == null) return;
+
+        Block floor = base.getBlock();
+        int minY = Math.max(base.getWorld().getMinHeight(), floor.getY() - cfg.getCTFGoldBlockFloorSearchDepth());
+        while (!floor.getType().isSolid() && floor.getY() > minY) {
+            floor = floor.getRelative(BlockFace.DOWN);
+        }
+        if (!floor.getType().isSolid()) {
+            Messages.debug(Messages.DebugCategory.GAMEMODE, "[CTF] No floor under the " + color.getDisplayName() + " flag for its block");
+            return;
+        }
+
+        Material material = cfg.isCTFGoldBlockTeamWool() ? (color == TeamColor.RED ? Material.RED_WOOL : Material.BLUE_WOOL) : Material.GOLD_BLOCK;
+        floor.getRelative(BlockFace.UP, cfg.getCTFGoldBlockHeightOffset()).setType(material, false);
+    }
 
     private Location getRedFlagLocation() {
         TemplateWorld template = session.getArenaTemplate();
@@ -736,6 +764,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
             FlagState flag = flagStates.get(color);
             Player carrier = flag != null && flag.isHeld() ? Bukkit.getPlayer(flag.holder()) : null;
             flagBaseLocations.put(color, LocationUtils.copyToWorld(spot, session.getGameWorld()));
+            placeFlagBlock(color, flagBaseLocations.get(color));
             returnFlagToBase(color.getTeamNumber());
             if (carrier != null) {
                 clearCarrierPenalties(carrier);

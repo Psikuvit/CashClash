@@ -551,6 +551,22 @@ public class ConfigManager {
     // ==================== GAMEMODE SETTINGS ====================
 
     // Capture the Flag
+    public boolean isCTFGoldBlockEnabled() {
+        return config.getBoolean("gamemodes.capture-the-flag.gold-block.enabled", true);
+    }
+
+    public int getCTFGoldBlockHeightOffset() {
+        return config.getInt("gamemodes.capture-the-flag.gold-block.height-offset", 0);
+    }
+
+    public int getCTFGoldBlockFloorSearchDepth() {
+        return Math.max(0, config.getInt("gamemodes.capture-the-flag.gold-block.floor-search-depth", 4));
+    }
+
+    public boolean isCTFGoldBlockTeamWool() {
+        return config.getBoolean("gamemodes.capture-the-flag.gold-block.team-wool", false);
+    }
+
     public int getCTFCapturesToWin() {
         return config.getInt("gamemodes.capture-the-flag.normal-captures-to-win", 2);
     }

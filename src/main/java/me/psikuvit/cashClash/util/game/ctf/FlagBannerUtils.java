@@ -59,6 +59,8 @@ public class FlagBannerUtils {
         return location.getWorld().spawn(bannerLoc, BlockDisplay.class, banner -> {
             Material bannerMaterial = color == Color.RED ? Material.RED_BANNER : Material.BLUE_BANNER;
             banner.setBlock(bannerMaterial.createBlockData());
+            banner.setGlowing(true);
+            banner.setGlowColorOverride(color);
             banner.setPersistent(false);
             banner.getPersistentDataContainer().set(Keys.CTF_FLAG_BANNER, PersistentDataType.BOOLEAN, true);
         });
