@@ -516,6 +516,9 @@ public class AlchemistWandHandler extends MythicItemHandler {
         String messageKey = sameTeam ? "mythic.alchemist-tidy-up-cleansed" : "mythic.alchemist-tidy-up-stripped";
 
         for (LivingEntity member : affected) {
+            if (!sameTeam && session != null && session.getGamemode() instanceof ProtectThePresidentGamemode ptp) {
+                ptp.getBuffies().refuseClear(attacker, member);
+            }
             boolean tidiedAny = false;
             for (PotionEffectType type : effectsToRemove) {
                 if (keepsEffect(session, member, type)) {
@@ -572,12 +575,13 @@ public class AlchemistWandHandler extends MythicItemHandler {
     /**
      * Effects a gamemode puts on a player, which Tidy Up neither removes nor shows a bottle for:
      * a CTF flag carrier's Slowness and glow, a PTP president's glow and their buff's Strength or
-     * Speed.
+     * Speed, and a PTP buffie's Strength or Speed.
      */
     private boolean isGamemodeEffect(GameSession session, LivingEntity member, PotionEffectType type) {
         if (session == null) return false;
 
         UUID uuid = member.getUniqueId();
+        if (session.getGamemode() instanceof ProtectThePresidentGamemode ptp && ptp.getBuffies().isBuffieEffect(uuid, type)) return true;
         if (session.getGamemode() instanceof CaptureTheFlagGamemode ctf && ctf.isSilenced(uuid)) {
             return type == PotionEffectType.SLOWNESS || type == PotionEffectType.GLOWING;
         }

@@ -339,6 +339,9 @@ gamemodes:
     rise-seconds: 1.5
     rise-blocks: 0.25
     stay-seconds: 0.3
+    # While a money bonus and a PTP buffie rise off one player at once, the money bonus moves this
+    # far to their right and the buffie as far to their left (blocks)
+    side-offset: 0.6
   # Capture the Flag settings
   capture-the-flag:
     # Time required to stand on capture plate (milliseconds)
@@ -601,6 +604,21 @@ gamemodes:
     potion-duration-bonus-percent: 40.0
     # HP buff: permanent max-health increase, applied via the health modifier system (4.0 = 2 hearts)
     hp-heal-amount: 4.0
+    # Buffies: a neutral tag on the map's neutraltag spots, with Kill Confirm's money tag rules
+    # (beam, capture time, overtime, contested, Final Stand). It gives a random president buff
+    # (Extra Hearts, Strength, Speed or Potion Duration) to the capturer - to a random teammate
+    # when a president captures it - until they die
+    buffies:
+      enabled: true
+      interval-min-seconds: 70
+      interval-max-seconds: 80
+      warning-seconds: 15
+      lifespan-seconds: 9
+      # The enchanted potion over a buffed player's head: height over their eyes, extra height
+      # while a Hunter's Mark or Warden Gloves icon is over them, and size
+      overhead-height: 0.9
+      overhead-stack-offset: 0.5
+      overhead-scale: 0.5
 
 # ============================================
 # SEQUENCE TITLE DURATIONS

@@ -1175,7 +1175,8 @@ public class GameListener implements Listener {
     }
 
     /**
-     * The PTP Potion Duration buff: a positive effect landing on a president who picked it lasts
+     * The PTP Potion Duration buff: a positive effect landing on a president who picked it (or the
+     * holder of that buffie) lasts
      * {@code potion-duration-bonus-percent} longer. It is lengthened a tick later, once the
      * effect is actually on them; that re-application is waved through by {@code stretchingEffect}
      * so it isn't lengthened again.
@@ -1193,7 +1194,7 @@ public class GameListener implements Listener {
         GameSession session = gameManager.getPlayerSession(player);
         if (session == null || session.getState() != GameState.COMBAT) return;
         if (!(session.getGamemode() instanceof ProtectThePresidentGamemode ptp)
-                || !ptp.hasBuff(player.getUniqueId(), ProtectThePresidentGamemode.PresidentialBuff.POTION_DURATION)) return;
+                || !ptp.hasPotionDurationBonus(player.getUniqueId())) return;
 
         int extraTicks = (int) Math.round(effect.getDuration() * configManager.getPTPPotionDurationBonusPercent() / 100.0);
         SchedulerUtils.runTask(() -> {

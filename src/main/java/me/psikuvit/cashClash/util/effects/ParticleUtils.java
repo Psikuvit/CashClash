@@ -23,7 +23,10 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -687,17 +690,45 @@ public final class ParticleUtils {
      * The money bonus flourish: two of {@code material} rise off the player's shoulders, spinning
      * fast and slowing down, stay a moment, then pop into a small green burst.
      */
-    public static void shoulderRise(Player player, Material material, double riseSeconds, double riseBlocks, double staySeconds) {
+    public static void shoulderRise(Player player, Material material, double sideOffset, double riseSeconds, double riseBlocks, double staySeconds) {
+        Color popColor = material == Material.TOTEM_OF_UNDYING ? Color.fromRGB(255, 220, 40) : Color.fromRGB(40, 200, 60);
+        shoulderRise(player, new ItemStack(material), popColor, RiseSide.MONEY, sideOffset, riseSeconds, riseBlocks, staySeconds);
+    }
+
+    /**
+     * Whose shoulder rise it is. While a money bonus and a buffie rise at once on one player, the
+     * money bonus moves {@code sideOffset} to their right and the buffie as far to their left.
+     */
+    public enum RiseSide {
+        MONEY(-1),
+        BUFFIE(1);
+
+        private final int leftward;
+
+        RiseSide(int leftward) {
+            this.leftward = leftward;
+        }
+    }
+
+    private static final Map<UUID, Map<RiseSide, Integer>> RISING = new HashMap<>();
+
+    /**
+     * Two of {@code item} rise off the player's shoulders and pop into {@code popColor}, moved
+     * aside while the other {@link RiseSide}'s rise is going.
+     */
+    public static void shoulderRise(Player player, ItemStack item, Color popColor, RiseSide side, double sideOffset,
+                                    double riseSeconds, double riseBlocks, double staySeconds) {
         if (player == null || !player.isOnline()) return;
 
         int riseTicks = Math.max(1, (int) Math.round(riseSeconds * 20));
         int totalTicks = riseTicks + (int) Math.round(staySeconds * 20);
-        ItemStack item = new ItemStack(material);
-        Color popColor = material == Material.TOTEM_OF_UNDYING ? Color.fromRGB(255, 220, 40) : Color.fromRGB(40, 200, 60);
-        Messages.debug(player, Messages.DebugCategory.EFFECTS,"Shoulder rise of " + material + ", pop colour " + popColor);
+        UUID uuid = player.getUniqueId();
+        RISING.computeIfAbsent(uuid, k -> new EnumMap<>(RiseSide.class)).merge(side, 1, Integer::sum);
+        RiseSide other = side == RiseSide.MONEY ? RiseSide.BUFFIE : RiseSide.MONEY;
+        Messages.debug(player, Messages.DebugCategory.EFFECTS,"Shoulder rise of " + item.getType() + " (" + side + "), pop colour " + popColor);
         List<ItemDisplay> pair = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
-            pair.add(player.getWorld().spawn(shoulder(player, i, 0), ItemDisplay.class, d -> {
+            pair.add(player.getWorld().spawn(shoulder(player, i, 0, 0), ItemDisplay.class, d -> {
                 d.setItemStack(item);
                 d.setBillboard(Display.Billboard.FIXED);
                 d.setBrightness(new Display.Brightness(15, 15));
@@ -712,6 +743,11 @@ public final class ParticleUtils {
             final int step = tick;
             SchedulerUtils.runTaskLater(() -> {
                 if (step == totalTicks || !player.isOnline()) {
+                    Map<RiseSide, Integer> rising = RISING.get(uuid);
+                    if (rising != null) {
+                        rising.computeIfPresent(side, (k, n) -> n > 1 ? n - 1 : null);
+                        if (rising.isEmpty()) RISING.remove(uuid);
+                    }
                     for (ItemDisplay display : pair) {
                         if (!display.isDead()) {
                             spawnDust(display.getLocation(), popColor, 0.8f, 10, 0.12);
@@ -723,10 +759,12 @@ public final class ParticleUtils {
                 double progress = Math.min(1.0, step / (double) riseTicks);
                 double eased = 1 - Math.pow(1 - progress, 3);
                 float spin = (float) (eased * SHOULDER_SPIN_TURNS * 360);
+                Map<RiseSide, Integer> rising = RISING.get(uuid);
+                double shift = rising != null && rising.containsKey(other) ? side.leftward * sideOffset : 0;
                 for (int i = 0; i < pair.size(); i++) {
                     ItemDisplay display = pair.get(i);
                     if (display.isDead()) continue;
-                    Location at = shoulder(player, i, eased * riseBlocks);
+                    Location at = shoulder(player, i, eased * riseBlocks, shift);
                     at.setYaw(spin);
                     display.teleport(at);
                 }
@@ -734,11 +772,11 @@ public final class ParticleUtils {
         }
     }
 
-    private static Location shoulder(Player player, int side, double rise) {
+    private static Location shoulder(Player player, int side, double rise, double leftShift) {
         Location base = player.getLocation();
         double yaw = Math.toRadians(base.getYaw());
-        double sign = side == 0 ? 1 : -1;
-        return base.clone().add(Math.cos(yaw) * SHOULDER_OFFSET * sign, SHOULDER_HEIGHT + rise, Math.sin(yaw) * SHOULDER_OFFSET * sign);
+        double across = (side == 0 ? 1 : -1) * SHOULDER_OFFSET + leftShift;
+        return base.clone().add(Math.cos(yaw) * across, SHOULDER_HEIGHT + rise, Math.sin(yaw) * across);
     }
 
     /**

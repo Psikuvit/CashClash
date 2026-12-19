@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.ptp.PresidentialBuffSelectionUtils;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -110,7 +111,11 @@ public final class KCZoneUtils {
 
         if (zone.getKind() != KCZone.ZoneKind.NAMETAG) {
             double bonusHeight = CashClashPlugin.getInstance().getConfigManager().getKCBonusIconHeight();
-            Material bonusItem = zone.getKind() == KCZone.ZoneKind.MONEY ? Material.EMERALD : Material.TOTEM_OF_UNDYING;
+            ItemStack bonusItem = switch (zone.getKind()) {
+                case BUFFIE -> PresidentialBuffSelectionUtils.createBuffiePotion(zone.getBuff(), false);
+                case MONEY -> new ItemStack(Material.EMERALD);
+                default -> new ItemStack(Material.TOTEM_OF_UNDYING);
+            };
             zone.setBonusIconDisplay(spawnIconItem(flatCenter.clone().add(0, bonusHeight, 0), bonusItem));
         }
 
@@ -126,6 +131,13 @@ public final class KCZoneUtils {
      * shows through walls.
      */
     public static BlockDisplay spawnNeutralBeam(Location spot, boolean heart) {
+        return spawnNeutralBeam(spot, heart ? Material.YELLOW_STAINED_GLASS : Material.LIME_STAINED_GLASS, heart ? YELLOW_GLOW : GREEN_GLOW);
+    }
+
+    /**
+     * Beam 1 in any glass and glow colour - a PTP buffie's is its buff's colour.
+     */
+    public static BlockDisplay spawnNeutralBeam(Location spot, Material glass, Color glow) {
         if (spot == null || spot.getWorld() == null) return null;
         var cfg = CashClashPlugin.getInstance().getConfigManager();
         float width = cfg.getKCNeutralBeamWidth();
@@ -134,12 +146,12 @@ public final class KCZoneUtils {
         base.setYaw(0f);
         base.setPitch(0f);
         return base.getWorld().spawn(base, BlockDisplay.class, display -> {
-            display.setBlock((heart ? Material.YELLOW_STAINED_GLASS : Material.LIME_STAINED_GLASS).createBlockData());
+            display.setBlock(glass.createBlockData());
             display.setTransformation(new Transformation(new Vector3f(-width / 2, 0, -width / 2), new AxisAngle4f(),
                     new Vector3f(width, height, width), new AxisAngle4f()));
             display.setBrightness(ACTIVE_BRIGHTNESS);
             display.setGlowing(true);
-            display.setGlowColorOverride(heart ? YELLOW_GLOW : GREEN_GLOW);
+            display.setGlowColorOverride(glow);
             display.setViewRange(NEUTRAL_BEAM_VIEW_RANGE);
             display.setPersistent(false);
         });
@@ -170,7 +182,10 @@ public final class KCZoneUtils {
         // way to make the bonus ItemDisplay visible through walls at all, and it reinforces the
         // TextDisplay nametag's setSeeThrough(true) with the same colored outline the platform gets.
         if (zone.getIconDisplay() instanceof TextDisplay nametag && !nametag.isDead()) {
-            if (zone.isNeutral()) {
+            if (zone.getKind() == KCZone.ZoneKind.BUFFIE) {
+                nametag.text(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getMessage("gamemode-ptp.buffie-name",
+                        "color", zone.getBuff().getColorTag(), "buff", zone.getBuff().getName())));
+            } else if (zone.isNeutral()) {
                 nametag.text(Messages.parse(CashClashPlugin.getInstance().getMessagesConfig().getRaw(
                         zone.getKind() == KCZone.ZoneKind.HEART ? "gamemode-kc.neutral-tag-name-heart" : "gamemode-kc.neutral-tag-name")));
             } else {
@@ -187,7 +202,7 @@ public final class KCZoneUtils {
         if (bonusIcon != null && !bonusIcon.isDead()) {
             bonusIcon.setBrightness(ACTIVE_BRIGHTNESS);
             bonusIcon.setGlowing(true);
-            bonusIcon.setGlowColorOverride(zone.getKind() == KCZone.ZoneKind.MONEY ? GREEN_GLOW : YELLOW_GLOW);
+            bonusIcon.setGlowColorOverride(zone.getKind() == KCZone.ZoneKind.HEART ? YELLOW_GLOW : tagColor(zone));
         }
 
         TextDisplay timer = zone.getTimerDisplay();
@@ -245,6 +260,7 @@ public final class KCZoneUtils {
      * wool, yellow while it pays hearts.
      */
     private static Material platformMaterialFor(KCZone zone) {
+        if (zone.getKind() == KCZone.ZoneKind.BUFFIE) return zone.getBuff().getPlatformWool();
         if (zone.isNeutral()) return zone.getKind() == KCZone.ZoneKind.HEART ? Material.YELLOW_WOOL : Material.GREEN_WOOL;
         return TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite() == TeamColor.RED
                 ? Material.RED_WOOL : Material.BLUE_WOOL;
@@ -255,6 +271,7 @@ public final class KCZoneUtils {
      * the neutral tag's green (yellow while it pays hearts).
      */
     private static Color tagColor(KCZone zone) {
+        if (zone.getKind() == KCZone.ZoneKind.BUFFIE) return zone.getBuff().getColor();
         if (zone.isNeutral()) return zone.getKind() == KCZone.ZoneKind.HEART ? YELLOW_GLOW : GREEN_GLOW;
         TeamColor victimTeam = TeamColor.fromTeamNumber(zone.getKillerTeam()).opposite();
         return victimTeam == TeamColor.RED ? RED_GLOW : BLUE_GLOW;
@@ -337,9 +354,9 @@ public final class KCZoneUtils {
         });
     }
 
-    private static ItemDisplay spawnIconItem(Location iconLoc, Material material) {
+    private static ItemDisplay spawnIconItem(Location iconLoc, ItemStack item) {
         return iconLoc.getWorld().spawn(iconLoc, ItemDisplay.class, display -> {
-            display.setItemStack(new ItemStack(material));
+            display.setItemStack(item);
             display.setBillboard(Display.Billboard.CENTER);
             display.setBrightness(PENDING_BRIGHTNESS);
             Transformation t = display.getTransformation();

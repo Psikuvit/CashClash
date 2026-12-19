@@ -17,10 +17,13 @@ import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.MoneyBonusMeter;
+import me.psikuvit.cashClash.util.game.ptp.PTPBuffies;
 import me.psikuvit.cashClash.util.game.ptp.PTPFinalStandUtils;
 import me.psikuvit.cashClash.util.game.ptp.PTPInventoryUtils;
 import me.psikuvit.cashClash.util.game.ptp.PresidentialEffectsUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
@@ -60,6 +63,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
     private final SuddenDeathManager suddenDeathManager;
     private final FinalStandManager finalStandManager;
+    private final PTPBuffies buffies;
     private boolean selectionPhaseActive;
     private boolean presidentRevealed;
     private boolean buffSelectionFinalized;
@@ -90,6 +94,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         this.presidentRuns = new EnumMap<>(TeamColor.class);
         this.suddenDeathManager = new SuddenDeathManager(session, this);
         this.finalStandManager = new FinalStandManager(session, this);
+        this.buffies = new PTPBuffies(session, this);
         this.selectionPhaseActive = false;
         this.buffSelectionFinalized = false;
         this.selectionTask = null;
@@ -152,6 +157,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         }
 
         teamKillCount.reset();
+        buffies.start();
 
         for (int team = 1; team <= 2; team++) {
             Player presPlayer = getPresidentPlayerByTeam(team);
@@ -165,6 +171,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     public void onRoundEnd() {
         // Clear all buffs and reset for next round
         clearPresidentialBuffs();
+        buffies.stop();
 
         // Cancel all glowing tasks
         glowingTasks.values().forEach(this::cancelTask);
@@ -253,6 +260,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     @Override
     public void onPlayerDeath(Player victim, Player killer) {
         UUID victimUuid = victim.getUniqueId();
+        buffies.lose(victim);
 
         // Check if victim is a president
         int presidentTeam = findPresidentTeam(victimUuid);
@@ -318,6 +326,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     @Override
     public void onPlayerRemove(Player player) {
         UUID uuid = player.getUniqueId();
+        buffies.lose(player);
         int presidentTeam = findPresidentTeam(uuid);
         if (presidentTeam == 0 || session.getState() != GameState.COMBAT || session.isRoundEnding()) return;
 
@@ -404,6 +413,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
 
         // Apply extra heart effect if in sudden death
         suddenDeathManager.onPlayerSpawn(player);
+        buffies.onSpawn(player);
     }
 
     /**
@@ -436,8 +446,29 @@ public class ProtectThePresidentGamemode extends Gamemode {
         return redKills > blueKills ? 1 : blueKills > redKills ? 2 : 0;
     }
 
+    /**
+     * Buffies stop as the game ends - the victory sequence runs before {@link #cleanup}.
+     */
+    @Override
+    public void onGameEnd() {
+        buffies.stop();
+    }
+
+    public PTPBuffies getBuffies() {
+        return buffies;
+    }
+
+    /**
+     * Whether positive effects on this player last longer: a president who picked Potion
+     * Duration, or the holder of that buffie.
+     */
+    public boolean hasPotionDurationBonus(UUID uuid) {
+        return hasBuff(uuid, PresidentialBuff.POTION_DURATION) || buffies.has(uuid, PresidentialBuff.POTION_DURATION);
+    }
+
     @Override
     public void cleanup() {
+        buffies.stop();
         clearPresidentialBuffs();
         cancelTask(selectionTask);
         glowingTasks.values().forEach(this::cancelTask);
@@ -1077,19 +1108,47 @@ public class ProtectThePresidentGamemode extends Gamemode {
      * Enum for presidential buff options
      */
     public enum PresidentialBuff {
-        OFFENSE("Strength"),
-        POTION_DURATION("Potion Duration"),
-        SPEED("Speed"),
-        HP("Extra Hearts");
+        OFFENSE("Strength", Color.fromRGB(255, 140, 0), Material.ORANGE_STAINED_GLASS, Material.ORANGE_WOOL),
+        POTION_DURATION("Potion Duration", Color.WHITE, Material.WHITE_STAINED_GLASS, Material.WHITE_WOOL),
+        SPEED("Speed", Color.fromRGB(60, 90, 255), Material.BLUE_STAINED_GLASS, Material.BLUE_WOOL),
+        HP("Extra Hearts", Color.fromRGB(220, 40, 40), Material.RED_STAINED_GLASS, Material.RED_WOOL);
 
         private final String name;
+        private final Color color;
+        private final Material beamGlass;
+        private final Material platformWool;
 
-        PresidentialBuff(String name) {
+        PresidentialBuff(String name, Color color, Material beamGlass, Material platformWool) {
             this.name = name;
+            this.color = color;
+            this.beamGlass = beamGlass;
+            this.platformWool = platformWool;
         }
 
         public String getName() {
             return name;
+        }
+
+        /**
+         * The buffie's colour: its beam, tag, potion and particles.
+         */
+        public Color getColor() {
+            return color;
+        }
+
+        public Material getBeamGlass() {
+            return beamGlass;
+        }
+
+        public Material getPlatformWool() {
+            return platformWool;
+        }
+
+        /**
+         * The colour as a MiniMessage tag, e.g. {@code <color:#ff8c00>}.
+         */
+        public String getColorTag() {
+            return String.format("<color:#%06x>", color.asRGB());
         }
     }
 }

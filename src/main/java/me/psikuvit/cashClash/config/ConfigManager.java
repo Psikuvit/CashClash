@@ -1000,6 +1000,42 @@ public class ConfigManager {
         return config.getDouble("gamemodes.protect-the-president.hp-heal-amount", 4.0);
     }
 
+    public double getMoneyBonusSideOffset() {
+        return config.getDouble("gamemodes.money-bonus-visual.side-offset", 0.6);
+    }
+
+    public boolean isPTPBuffiesEnabled() {
+        return config.getBoolean("gamemodes.protect-the-president.buffies.enabled", true);
+    }
+
+    public int getPTPBuffieIntervalMinSeconds() {
+        return Math.max(1, config.getInt("gamemodes.protect-the-president.buffies.interval-min-seconds", 70));
+    }
+
+    public int getPTPBuffieIntervalMaxSeconds() {
+        return Math.max(getPTPBuffieIntervalMinSeconds(), config.getInt("gamemodes.protect-the-president.buffies.interval-max-seconds", 80));
+    }
+
+    public int getPTPBuffieWarningSeconds() {
+        return Math.max(0, config.getInt("gamemodes.protect-the-president.buffies.warning-seconds", 15));
+    }
+
+    public long getPTPBuffieLifespanMs() {
+        return Math.round(Math.max(1, config.getDouble("gamemodes.protect-the-president.buffies.lifespan-seconds", 9)) * 1000);
+    }
+
+    public double getPTPBuffieOverheadHeight() {
+        return config.getDouble("gamemodes.protect-the-president.buffies.overhead-height", 0.9);
+    }
+
+    public double getPTPBuffieOverheadStackOffset() {
+        return config.getDouble("gamemodes.protect-the-president.buffies.overhead-stack-offset", 0.5);
+    }
+
+    public float getPTPBuffieOverheadScale() {
+        return (float) config.getDouble("gamemodes.protect-the-president.buffies.overhead-scale", 0.5);
+    }
+
     // ==================== SEQUENCE TITLE DURATIONS ====================
 
     public long getDefaultTitleFadeInMs() {

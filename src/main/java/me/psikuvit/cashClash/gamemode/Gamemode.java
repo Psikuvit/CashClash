@@ -295,7 +295,7 @@ public abstract class Gamemode {
 
     protected void playBonusFlourish(Player player, boolean heart, float soundVolume) {
         ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
-        ParticleUtils.shoulderRise(player, heart ? Material.TOTEM_OF_UNDYING : Material.EMERALD,
+        ParticleUtils.shoulderRise(player, heart ? Material.TOTEM_OF_UNDYING : Material.EMERALD, config.getMoneyBonusSideOffset(),
                 config.getMoneyBonusRiseSeconds(), config.getMoneyBonusRiseBlocks(), config.getMoneyBonusStaySeconds());
         SoundUtils.play(player, Sound.ENTITY_VILLAGER_YES, soundVolume, 1.0f);
     }

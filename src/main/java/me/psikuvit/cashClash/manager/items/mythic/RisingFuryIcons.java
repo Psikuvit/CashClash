@@ -63,6 +63,13 @@ final class RisingFuryIcons {
         if (shown != null) shown.values().forEach(icon -> remove(wielder, icon));
     }
 
+    boolean isShownOver(UUID target) {
+        for (Map<UUID, Icon> shown : icons.values()) {
+            if (shown.containsKey(target)) return true;
+        }
+        return false;
+    }
+
     void stopAll() {
         tasks.values().forEach(BukkitTask::cancel);
         tasks.clear();

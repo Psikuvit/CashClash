@@ -279,6 +279,14 @@ public class CashClashPlayer {
     }
 
     /**
+     * {@link #clearHealthModifierValue()} for part of the modifier only, e.g. a PTP buffie's
+     * extra hearts as its holder dies.
+     */
+    public void removeHealthModifierValue(double amount) {
+        this.healthModifier = Math.max(0.0, healthModifier - amount);
+    }
+
+    /**
      * Reset a player's max health back to the vanilla default (20) and heal them to full.
      * Used outside a game session (e.g. the lobby), where no CashClashPlayer exists, so all
      * max-health resets still go through this class instead of touching the attribute directly.

@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.util.game.ptp;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.items.PDCSetter;
@@ -48,6 +49,19 @@ public class PresidentialBuffSelectionUtils {
      */
     public static ItemStack createBuffSelectionItem(String name, String benefit, Color color) {
         return hidePotionContents(createBuffSelectionItem(name, benefit, meta -> meta.setColor(color)));
+    }
+
+    /**
+     * A plain bottle in a buffie's colour, for the displays: the one over the tag, the ones
+     * rising off the shoulders, and the enchanted one over a buffed player's head.
+     */
+    public static ItemStack createBuffiePotion(ProtectThePresidentGamemode.PresidentialBuff buff, boolean glint) {
+        ItemStack item = new ItemStack(Material.POTION);
+        item.editMeta(PotionMeta.class, meta -> {
+            meta.setColor(buff.getColor());
+            meta.setEnchantmentGlintOverride(glint);
+        });
+        return item;
     }
 
     /**

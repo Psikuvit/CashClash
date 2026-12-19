@@ -24,7 +24,8 @@ public class KCZone {
     public enum ZoneKind {
         NAMETAG,
         MONEY,
-        HEART
+        HEART,
+        BUFFIE
     }
 
     private final Location center;
@@ -33,6 +34,7 @@ public class KCZone {
     private final ZoneKind kind;
     private final long activatesAtMs;
     private final long expiresAtMs;
+    private final ProtectThePresidentGamemode.PresidentialBuff buff;
 
     // Per-player hold-start timestamp (ms). A player's progress resets whenever they leave and
     // re-enter the zone - removing their entry here is how that reset is implemented.
@@ -65,6 +67,24 @@ public class KCZone {
         this.kind = kind;
         this.activatesAtMs = activatesAtMs;
         this.expiresAtMs = expiresAtMs;
+        this.buff = null;
+    }
+
+    /**
+     * A PTP buffie: a neutral tag giving {@code buff} instead of money.
+     */
+    public KCZone(Location center, ProtectThePresidentGamemode.PresidentialBuff buff, long activatesAtMs, long expiresAtMs) {
+        this.center = center;
+        this.killerTeam = 0;
+        this.victimName = "";
+        this.kind = ZoneKind.BUFFIE;
+        this.activatesAtMs = activatesAtMs;
+        this.expiresAtMs = expiresAtMs;
+        this.buff = buff;
+    }
+
+    public ProtectThePresidentGamemode.PresidentialBuff getBuff() {
+        return buff;
     }
 
     public Location getCenter() {

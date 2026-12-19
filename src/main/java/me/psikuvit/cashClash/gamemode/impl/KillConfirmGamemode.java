@@ -694,7 +694,7 @@ public class KillConfirmGamemode extends Gamemode {
         String messageKey = switch (zone.getKind()) {
             case NAMETAG -> "gamemode-kc.tag-confirmed";
             case MONEY -> "gamemode-kc.money-tag-scored";
-            case HEART -> "gamemode-kc.neutral-tag-scored-heart";
+            case HEART, BUFFIE -> "gamemode-kc.neutral-tag-scored-heart";
         };
         if (zone.isNeutral()) {
             awardConfirmBonus(capturingTeam, zone.getKind() == KCZone.ZoneKind.HEART);
