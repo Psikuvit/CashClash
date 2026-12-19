@@ -771,6 +771,7 @@ public class GameSession {
 
     public void end() {
         stopPause();
+        if (getState() != GameState.ENDING) SummaryUtils.sendRoundSummaries(this, roundWinner, true);
         stateMachine.transitionTo(GameState.ENDING);
 
         // Clear any pending rejoins for this session
@@ -1011,7 +1012,6 @@ public class GameSession {
         String loserList = formatPlayerList(loser);
 
         players.keySet().forEach(uuid -> sendGameEndMessages(uuid, winner, winnerList, loserList, finalSpawn));
-        SummaryUtils.sendRoundSummaries(this, roundWinner, true);
     }
 
     /**

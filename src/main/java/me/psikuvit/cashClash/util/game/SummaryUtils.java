@@ -36,7 +36,7 @@ public final class SummaryUtils {
      * Sends every player their own stats of the round that just ended.
      *
      * @param winningTeam the team that won it, 0 for a draw or {@link #NO_RESULT}
-     * @param matchOver   whether that ended the game, which adds the link to the match summary
+     * @param matchOver   whether that ended the game, which links to the match summary in place of the key
      */
     public static void sendRoundSummaries(GameSession session, int winningTeam, boolean matchOver) {
         RoundData round = session.getCurrentRoundData();
@@ -49,11 +49,8 @@ public final class SummaryUtils {
 
             List<Component> lines = header("summary.round-title", team, winningTeam);
             lines.add(statsLine(List.of(round), uuid));
-            lines.add(clickable("summary.show-key", List.of(message("summary.key"))));
-            if (matchOver) {
-                lines.add(Component.empty());
-                lines.add(clickable("summary.show-match", matchSummary(session, team)));
-            }
+            lines.add(matchOver ? clickable("summary.show-match", matchSummary(session, team))
+                    : clickable("summary.show-key", List.of(message("summary.key"))));
             send(player, close(lines));
         }
     }
