@@ -64,6 +64,15 @@ public final class SummaryUtils {
         for (UUID uuid : team.getPlayers()) {
             lines.add(statsLine(session.getPlayedRounds(), uuid));
         }
+        Team enemy = session.getOpposingTeam(team);
+        if (enemy != null) {
+            lines.add(Component.empty());
+            lines.add(message("summary.team", "team", enemy.getColoredName()));
+            for (UUID uuid : enemy.getPlayers()) {
+                lines.add(statsLine(session.getPlayedRounds(), uuid));
+            }
+        }
+        lines.add(Component.empty());
         lines.add(clickable("summary.show-key", List.of(message("summary.key"))));
         return close(lines);
     }
