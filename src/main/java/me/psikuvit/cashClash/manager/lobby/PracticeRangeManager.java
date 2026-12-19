@@ -308,7 +308,8 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         ZombiePath path = zombiePaths.get(index);
         if (path.start().getWorld() == null) return;
 
-        Zombie zombie = path.start().getWorld().spawn(path.start(), Zombie.class, mob -> {
+        // no vanilla spawn setup: it can make a baby riding a chicken before setAdult runs
+        Zombie zombie = path.start().getWorld().spawn(path.start(), Zombie.class, false, mob -> {
             prepareMob(mob, "practice.name-zombie");
             tagEnemy(mob);
             mob.setAdult();
