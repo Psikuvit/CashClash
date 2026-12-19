@@ -16,6 +16,7 @@ public class ReportGUI extends AbstractGui {
     private static final String GUI_ID = "report";
     private static final int FIRST_SLOT = 11;
     private static final int MIDDLE_SLOT = 13;
+    private static final int BACK_SLOT = 18;
     private static final ReportCategory[] GAMEPLAY = {ReportCategory.CHEATING, ReportCategory.FEEDING,
             ReportCategory.BUG_ABUSE, ReportCategory.ATTIRE, ReportCategory.BOOSTING};
 
@@ -63,6 +64,9 @@ public class ReportGUI extends AbstractGui {
                 setItem(MIDDLE_SLOT, createPane(Material.LIGHT_BLUE_STAINED_GLASS_PANE));
                 setButton(MIDDLE_SLOT + 1, ReportCategory.createItem(Material.RED_WOOL, "cancel"), Player::closeInventory);
             }
+        }
+        if (screen != Screen.MAIN) {
+            setButton(BACK_SLOT, ReportCategory.createItem(Material.BARRIER, "back"), player -> open(player, reported));
         }
     }
 

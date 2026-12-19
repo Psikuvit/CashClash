@@ -422,6 +422,9 @@ messages:
       cancel:
         title: "<red><bold>Cancel</bold></red>"
         description: "<gray>Close without reporting anyone</gray>"
+      back:
+        title: "<red><bold>Back</bold></red>"
+        description: "<gray>Go back to the previous page</gray>"
       # The anvil's result item. Minecraft only fits 50 characters in an anvil's bar.
       send:
         title: "<green><bold>Left-click to send</bold></green>"

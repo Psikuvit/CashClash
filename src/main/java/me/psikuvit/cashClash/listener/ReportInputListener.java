@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.listener;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.config.MessagesConfig;
+import me.psikuvit.cashClash.gui.ReportGUI;
 import me.psikuvit.cashClash.manager.player.ReportManager;
 import me.psikuvit.cashClash.report.ReportCategory;
 import me.psikuvit.cashClash.util.Messages;
@@ -39,6 +40,7 @@ import java.util.UUID;
 public class ReportInputListener implements Listener {
 
     private static final int INPUT_SLOT = 0;
+    private static final int BACK_SLOT = 1;
     private static final int RESULT_SLOT = 2;
 
     /**
@@ -64,6 +66,7 @@ public class ReportInputListener implements Listener {
         paper.editMeta(meta -> meta.displayName(Component.empty()));
         drafts.put(player.getUniqueId(), new Draft(reported, written, view));
         view.getTopInventory().setItem(INPUT_SLOT, paper);
+        view.getTopInventory().setItem(BACK_SLOT, ReportCategory.createItem(Material.BARRIER, "back"));
         player.openInventory(view);
     }
 
@@ -94,6 +97,14 @@ public class ReportInputListener implements Listener {
         Draft draft = draft(event.getView());
         if (draft == null || !(event.getWhoClicked() instanceof Player player)) return;
         event.setCancelled(true);
+
+        if (event.getRawSlot() == BACK_SLOT) {
+            SchedulerUtils.runTask(() -> {
+                player.closeInventory();
+                ReportGUI.open(player, draft.reported());
+            });
+            return;
+        }
 
         String text = text(draft);
         if (event.getRawSlot() != RESULT_SLOT || text.isEmpty()) return;
