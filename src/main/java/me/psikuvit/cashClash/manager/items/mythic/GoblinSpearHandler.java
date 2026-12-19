@@ -29,6 +29,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
@@ -99,7 +101,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
         if (!isMelee) {
             victim.damage(cfg.getGoblinSpearDamage(), shooter);
 
-            if (venomJavelinChance.roll(shooter.getUniqueId(), cfg.getGoblinVenomChancePercent())) {
+            if (inGame(shooter) && venomJavelinChance.roll(shooter.getUniqueId(), cfg.getGoblinVenomChancePercent())) {
                 if (victim instanceof Player victimPlayer) {
                     CashClashPlayer.applyEffect(victimPlayer, PotionEffectType.POISON, cfg.getGoblinPoisonDuration(), cfg.getGoblinPoisonLevel(), false, true);
                 } else {
@@ -184,7 +186,9 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 last = player.getLocation();
 
                 Vector velocity = chargeDirection.clone().multiply(chargeSpeed);
-                velocity.setY(fallSpeed(player, previous, last));
+                // every tick's push sets the client's vertical speed too, which ate its own jumps
+                boolean jumping = player.isOnGround() && player.getCurrentInput().isJump();
+                velocity.setY(jumping ? jumpSpeed(player) : fallSpeed(player, previous, last));
                 player.setVelocity(velocity);
 
                 // Check for wall collision
@@ -274,7 +278,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
                     caught.setNoDamageTicks(0);
                     caught.damage(enemyDamage, player);
                     caught.setNoDamageTicks(0);
-                    AbilityTargets.applyEffect(caught, PotionEffectType.POISON, poisonDuration, poisonLevel, false, true);
+                    if (inGame(player)) AbilityTargets.applyEffect(caught, PotionEffectType.POISON, poisonDuration, poisonLevel, false, true);
 
                     // Visual effects
                     ParticleUtils.damageIndicator(caught.getLocation().add(0, 1, 0), 20, 0.5);
@@ -414,6 +418,23 @@ public class GoblinSpearHandler extends MythicItemHandler {
         double speed = (now.getY() - previous.getY() - GRAVITY) * AIR_DRAG;
         Messages.debug(player, Messages.DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charging in the air, falling at " + String.format("%.2f", speed));
         return speed;
+    }
+
+    /**
+     * The spear only poisons in a game - never in the practice range.
+     */
+    private static boolean inGame(Player player) {
+        return CashClashPlugin.getInstance().getGameManager().getPlayerSession(player) != null;
+    }
+
+    /**
+     * A jump's starting speed: the jump strength attribute plus Jump Boost's.
+     */
+    private static double jumpSpeed(Player player) {
+        AttributeInstance strength = player.getAttribute(Attribute.JUMP_STRENGTH);
+        double speed = strength != null ? strength.getValue() : 0.42;
+        PotionEffect boost = player.getPotionEffect(PotionEffectType.JUMP_BOOST);
+        return boost != null ? speed + 0.1 * (boost.getAmplifier() + 1) : speed;
     }
 
     private static boolean isAt(Location location, Location target) {

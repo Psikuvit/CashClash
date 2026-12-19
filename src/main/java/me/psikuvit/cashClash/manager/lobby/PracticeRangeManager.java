@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.config.MessagesConfig;
 import me.psikuvit.cashClash.gui.ShopGUI;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.game.GameManager;
+import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.player.PurchaseRecord;
 import me.psikuvit.cashClash.shop.items.MythicItem;
@@ -792,7 +793,10 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         }
         if (player == null || !isPracticing(player)) return;
 
-        String item = weapon == null || weapon.getType().isAir()
+        boolean thrownSpear = CashClashPlugin.getInstance().getMythicItemManager()
+                .getHandler(GoblinSpearHandler.class).getLandingSpear(player.getUniqueId()) != null;
+        String item = thrownSpear ? messagesConfig.getMessage("practice.zombie-damage-thrown-spear")
+                : weapon == null || weapon.getType().isAir()
                 ? messagesConfig.getMessage("practice.zombie-damage-no-item")
                 : MiniMessage.miniMessage().serialize(weapon.effectiveName());
         Messages.send(player, "practice.zombie-damage",

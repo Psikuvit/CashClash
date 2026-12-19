@@ -1370,6 +1370,8 @@ messages:
     # Every hit on a dummy zombie: damage after its armor, and {item} what it was dealt with
     zombie-damage: "<gray>You dealt <yellow>{damage}</yellow> damage with your <white>{item}</white></gray>"
     zombie-damage-no-item: "fist"
+    # A thrown Goblin Spear's hit (dealt by the thrower, whose hand is empty by then)
+    zombie-damage-thrown-spear: "trident"
     boss-spawned: "<dark_red><bold>The Boss has appeared!</bold></dark_red> <gray>Press the button again to send him away.</gray>"
     boss-despawned: "<yellow>The Boss is gone.</yellow>"
     boss-not-set: "<red>The Boss's spawn hasn't been set up yet.</red>"
