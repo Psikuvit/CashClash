@@ -529,6 +529,11 @@ public class InteractListener implements Listener {
             return;
         }
 
+        if (session.getState() != GameState.SHOPPING) {
+            event.setCancelled(true);
+            return;
+        }
+
         if (session.isBuffSelectionPhase()) {
             event.setCancelled(true);
             Messages.send(player, "listener.ready-during-buff-selection");
