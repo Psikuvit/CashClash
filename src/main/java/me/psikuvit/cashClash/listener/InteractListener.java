@@ -41,6 +41,7 @@ import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.RewardType;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
+import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -181,6 +182,17 @@ public class InteractListener implements Listener {
                 || event.getClickedBlock().getBlockData() instanceof Shelf;
         if (locked) {
             event.setUseInteractedBlock(Event.Result.DENY);
+        }
+    }
+
+    /**
+     * Only operators can edit signs, by clicking one or on placing it. Signs the plugin opens
+     * itself (the transfer amount) still open for everyone.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onSignEdit(PlayerOpenSignEvent event) {
+        if (!event.getPlayer().isOp() && event.getCause() != PlayerOpenSignEvent.Cause.PLUGIN) {
+            event.setCancelled(true);
         }
     }
 
