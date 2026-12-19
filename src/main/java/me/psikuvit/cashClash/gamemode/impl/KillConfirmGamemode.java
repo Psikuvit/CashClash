@@ -679,8 +679,7 @@ public class KillConfirmGamemode extends Gamemode {
         TeamColor color = TeamColor.fromTeamNumber(capturingTeam);
         if (!zone.isNeutral()) SoundUtils.playTo(session.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
 
-        // Investor's Set: reward the confirming player's team on objective completion
-        session.getRewardManager().grantKillOrObjective(capturer, RewardType.OBJECTIVE_KC_CONFIRM, 0);
+        if (zone.isNeutral()) session.getRewardManager().grantKillOrObjective(capturer, RewardType.OBJECTIVE_KC_CONFIRM, 0);
 
         teamScore.merge(color, 1, Integer::sum);
         if (isFinalStandActive() || (!suddenDeathManager.isInSuddenDeath() && teamScore.get(color) >= WIN_CONDITION)) {
