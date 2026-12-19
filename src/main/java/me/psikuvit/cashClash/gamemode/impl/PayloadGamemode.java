@@ -22,6 +22,7 @@ import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.TeamColor;
+import me.psikuvit.cashClash.util.game.payload.OvertimeSong;
 import me.psikuvit.cashClash.util.game.payload.PayloadAnimation;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
@@ -35,7 +36,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -110,6 +110,7 @@ public class PayloadGamemode extends Gamemode {
     private int overtimeStartTick;
     private double overtimeRemaining;
     private BukkitTask songTask;
+    private final OvertimeSong song = new OvertimeSong(CashClashPlugin.getInstance().getClientMotionManager());
     private int nextContestedPingTick;
 
     private final Map<UUID, String> onCartDebug = new HashMap<>();
@@ -260,7 +261,7 @@ public class PayloadGamemode extends Gamemode {
 
     @Override
     public void onPlayerRemove(Player player) {
-        if (songTask != null && player.isOnline()) player.stopSound(Sound.MUSIC_DISC_LAVA_CHICKEN, SoundCategory.MASTER);
+        song.forget(player);
     }
 
     // ========= ROUND RESULT =========
@@ -328,27 +329,23 @@ public class PayloadGamemode extends Gamemode {
         stopSong();
         long period = (LAVA_CHICKEN_SECONDS + config.getPayloadOvertimeSongPauseSeconds()) * 20L;
         float volume = config.getPayloadOvertimeSongVolume();
-        songTask = SchedulerUtils.runTaskTimer(() -> {
-            SoundUtils.stopFor(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN);
-            SoundUtils.playFollowing(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN, volume, 1.0f);
-        }, 0L, period);
+        songTask = SchedulerUtils.runTaskTimer(() -> song.play(onlinePlayers(), volume), 0L, period);
     }
 
     /**
-     * A death cuts the song off for whoever died - it follows their old body, which the client
-     * drops on respawn - so it starts over for them; the next replay puts them back in step.
+     * A respawn replaces the player's body, which drops the song's speaker riding it: it goes
+     * back on, and the song carries on without starting over.
      */
     public void resumeSong(Player player) {
         if (songTask == null || !player.isOnline()) return;
-        SoundUtils.playFollowing(List.of(player.getUniqueId()), Sound.MUSIC_DISC_LAVA_CHICKEN,
-                config.getPayloadOvertimeSongVolume(), 1.0f);
+        song.remount(player);
     }
 
     private void stopSong() {
         if (songTask == null) return;
         cancel(songTask);
         songTask = null;
-        SoundUtils.stopFor(session.getPlayers(), Sound.MUSIC_DISC_LAVA_CHICKEN);
+        song.stop(onlinePlayers());
     }
 
     private void attackersWin() {
