@@ -7,6 +7,7 @@ import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.items.custom.HuntersMarkHandler;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
+import me.psikuvit.cashClash.manager.items.custom.OrbOfGravitationHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.CooldownManager;
 import me.psikuvit.cashClash.util.Messages;
@@ -137,6 +138,9 @@ public class AlchemistWandHandler extends MythicItemHandler {
         playAlchemistBlinkVisual(playerLocation);
         playAlchemistBlinkVisual(targetLocation);
 
+        OrbOfGravitationHandler orb = CashClashPlugin.getInstance().getCustomItemManager().getHandler(OrbOfGravitationHandler.class);
+        orb.releaseOnTeleport(player, target);
+        orb.releaseOnTeleport(target, player);
         player.teleport(targetLocation);
         target.teleport(playerLocation);
 

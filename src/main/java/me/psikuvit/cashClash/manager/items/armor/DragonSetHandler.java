@@ -1,6 +1,7 @@
 package me.psikuvit.cashClash.manager.items.armor;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.manager.items.custom.OrbOfGravitationHandler;
 
 import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
 import me.psikuvit.cashClash.manager.items.mythic.HudSegment;
@@ -227,6 +228,7 @@ public class DragonSetHandler extends ArmorSetHandler {
 
         player.setFlying(false);
         player.setAllowFlight(false);
+        CashClashPlugin.getInstance().getCustomItemManager().getHandler(OrbOfGravitationHandler.class).releaseOnTeleport(player, rushTarget);
 
         if (teammate) {
             // Teammate rush: land just short of the target, both players briefly invincible

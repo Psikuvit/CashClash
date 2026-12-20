@@ -61,6 +61,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
     private final Map<UUID, UUID> orbOwners;
     private final Map<UUID, BukkitTask> orbTrailTasks;
     private final Map<UUID, ItemDisplay> orbDisplays;
+    private final List<List<LivingEntity>> activePulls;
 
     public OrbOfGravitationHandler(CustomItemManager manager) {
         super(manager);
@@ -68,6 +69,19 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
         this.orbOwners = new HashMap<>();
         this.orbTrailTasks = new HashMap<>();
         this.orbDisplays = new HashMap<>();
+        this.activePulls = new ArrayList<>();
+    }
+
+    /**
+     * A teleport out of an orb's pull (Dragon Rush, Blink Swap) frees {@code mover} from it -
+     * unless they land on {@code destination} who that same orb is pulling too.
+     */
+    public void releaseOnTeleport(LivingEntity mover, LivingEntity destination) {
+        for (List<LivingEntity> pulled : activePulls) {
+            if (!pulled.contains(mover) || pulled.contains(destination)) continue;
+            pulled.remove(mover);
+            Messages.debug(DebugCategory.ITEMS, "Orb of Gravitation let go of " + mover.getName() + " - teleported to " + destination.getName());
+        }
     }
 
     public boolean isOrbEntity(Entity entity) {
@@ -220,6 +234,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
                 + pulled.stream().map(LivingEntity::getName).toList() + " for " + durationTicks + " ticks");
 
         Color pullYellow = Color.fromRGB(255, 220, 60);
+        activePulls.add(pulled);
         SchedulerUtils.runTaskTimer(new BukkitRunnable() {
             private int tick;
 
@@ -256,6 +271,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
                 ParticleUtils.spawnDust(center.clone().add(0, 1, 0), pullYellow, centerSize, 3, 0.3);
 
                 if (tick >= durationTicks) {
+                    activePulls.remove(pulled);
                     releasePulledPlayers(pulled, slownessTicks);
                     cancel();
                 }
