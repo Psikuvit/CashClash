@@ -197,7 +197,8 @@ public class MannequinManager implements Shutdownable {
      * loaded during a reload would come back next to the new one.
      */
     private void spawnMannequin(Location loc, String id, NamespacedKey key) {
-        loc.setYaw(90);
+        // the spectate NPC faces the direction it was made with
+        if (!key.equals(Keys.SPECTATE_NPC_KEY)) loc.setYaw(90);
         loc.setPitch(0);
 
         loc.getWorld().spawn(loc, Villager.class, mannequin -> {
