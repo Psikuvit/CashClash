@@ -136,6 +136,18 @@ public final class ParticleUtils {
         });
     }
 
+    /**
+     * Particles everyone in the location's world sees but {@code hidden}.
+     */
+    public static void spawnForOthers(Player hidden, Particle particle, Location location, int count) {
+        if (particle == null || location == null || location.getWorld() == null) return;
+        atDensity(count, n -> {
+            for (Player p : location.getWorld().getPlayers()) {
+                if (!p.equals(hidden)) p.spawnParticle(particle, location, n, 0, 0, 0, 0, null, true);
+            }
+        });
+    }
+
     public static void spawnFor(Collection<UUID> players, Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra) {
         if (players == null || particle == null || location == null) return;
         atDensity(count, n -> {

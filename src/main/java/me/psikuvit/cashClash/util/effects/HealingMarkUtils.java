@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -55,12 +56,13 @@ public class HealingMarkUtils {
 
     /**
      * The same mark drawn with {@code count} of {@code particle} at each point instead of
-     * coloured dust, its ring {@code spread} blocks from the middle.
+     * coloured dust, its ring {@code spread} blocks from the middle. Everyone sees it but the
+     * target.
      */
     public static void show(Player target, Particle particle, double spread, int count,
                             @Nullable Sound pulseSound, @Nullable String restoredMessageKey) {
-        show(target, spread, at -> ParticleUtils.spawn(particle, at, count, 0, 0, 0, 0),
-                at -> ParticleUtils.spawn(particle, at, count, 0, 0, 0, 0), pulseSound, restoredMessageKey);
+        show(target, spread, at -> ParticleUtils.spawnForOthers(target, particle, at, count),
+                at -> ParticleUtils.spawnForOthers(target, particle, at, count), pulseSound, restoredMessageKey);
     }
 
     private static void show(Player target, double ringRadius, Consumer<Location> ring, Consumer<Location> wisp,
@@ -74,11 +76,12 @@ public class HealingMarkUtils {
 
             @Override
             public void run() {
-                if (!target.isOnline() || !CashClashPlayer.isHealingReduced(target)) {
+                boolean spectating = target.getGameMode() == GameMode.SPECTATOR;
+                if (!target.isOnline() || spectating || !CashClashPlayer.isHealingReduced(target)) {
                     cancel();
                     ACTIVE_MARKS.remove(id);
                     CashClashPlayer.clearHealingReduction(target);
-                    if (restoredMessageKey != null && target.isOnline()) {
+                    if (restoredMessageKey != null && target.isOnline() && !spectating) {
                         Messages.send(target, restoredMessageKey);
                     }
                     return;
