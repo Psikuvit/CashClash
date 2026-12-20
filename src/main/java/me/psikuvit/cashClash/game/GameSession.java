@@ -887,8 +887,8 @@ public class GameSession {
      * Remove all players from teams
      */
     private void removeAllPlayersFromTeams() {
-        for (UUID u : teamRed.getPlayers()) teamRed.removePlayer(u);
-        for (UUID u : teamBlue.getPlayers()) teamBlue.removePlayer(u);
+        new ArrayList<>(teamRed.getPlayers()).forEach(teamRed::removePlayer);
+        new ArrayList<>(teamBlue.getPlayers()).forEach(teamBlue::removePlayer);
         players.clear();
     }
 
