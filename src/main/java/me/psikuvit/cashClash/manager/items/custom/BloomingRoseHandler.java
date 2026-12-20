@@ -314,6 +314,14 @@ public class BloomingRoseHandler extends CustomItemHandler {
         return cfg.getBloomingRoseMinHealthFloor();
     }
 
+    /**
+     * Whether a player is down to their team rose's health floor, where hits can't hurt them.
+     */
+    public boolean isOnHealthFloor(Player player) {
+        double floor = getBloomingRoseMinHealth(player);
+        return floor > 0 && player.getHealth() <= floor;
+    }
+
     private BloomingRoseZone findRoseZone(Player player) {
         double radius = cfg.getBloomingRoseZoneRadius();
         for (BloomingRoseZone zone : bloomingRoseZones.values()) {

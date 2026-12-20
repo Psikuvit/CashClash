@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.config.ItemsConfig;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.items.armor.CustomArmorManager;
 import me.psikuvit.cashClash.manager.items.armor.DragonSetHandler;
+import me.psikuvit.cashClash.manager.items.custom.BloomingRoseHandler;
 import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.items.custom.OverdriveHandler;
 import me.psikuvit.cashClash.manager.items.custom.TotemOfHauntingHandler;
@@ -193,7 +194,8 @@ public class InvincibilityStarsManager implements Shutdownable {
                 || customItemManager.getHandler(TotemOfHauntingHandler.class).isTotemInvincible(id)
                 || customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(id)
                 || customArmorManager.getHandler(DragonSetHandler.class).isDragonRushInvincible(id)
-                || mythicItemManager.getHandler(AlchemistWandHandler.class).isBlinkProtected(id);
+                || mythicItemManager.getHandler(AlchemistWandHandler.class).isBlinkProtected(id)
+                || customItemManager.getHandler(BloomingRoseHandler.class).isOnHealthFloor(player);
     }
 
     private static void removeAll(ItemDisplay[] displays) {

@@ -141,6 +141,7 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still lands and knocks back, it just does nothing
                 event.setDamage(0);
+                noteInvincibleHit(player);
                 Messages.debug(player, DebugCategory.COMBAT, "Damage zeroed - Totem of Haunting");
                 return;
             }
@@ -148,6 +149,7 @@ public class DamageListener implements Listener {
             if (customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(player.getUniqueId())) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
+                noteInvincibleHit(player);
                 Messages.debug(player, DebugCategory.COMBAT, "Damage cancelled - Overdrive Potion");
                 return;
             }
@@ -156,6 +158,7 @@ public class DamageListener implements Listener {
                 playInvincibleHitFeedbackIfEntity(event);
                 // Zeroed, not cancelled: the hit still knocks back, it just does no damage
                 event.setDamage(0);
+                noteInvincibleHit(player);
                 Messages.debug(player, DebugCategory.COMBAT, "Damage zeroed - Dragon Rush");
                 return;
             }
@@ -187,6 +190,10 @@ public class DamageListener implements Listener {
                 double floor = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseMinHealth(player);
                 double maxDamage = Math.max(0, player.getHealth() - floor);
                 event.setDamage(Math.min(event.getDamage(), maxDamage));
+                if (maxDamage <= 0) {
+                    playInvincibleHitFeedbackIfEntity(event);
+                    noteInvincibleHit(player);
+                }
                 Messages.debug(player, DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "%, never below "
                         + floor + " health -> " + event.getDamage());
             }
@@ -198,6 +205,7 @@ public class DamageListener implements Listener {
             if (!byAlly && mythicManager.getHandler(AlchemistWandHandler.class).handleAlchemistBlinkProtection(player)) {
                 playInvincibleHitFeedbackIfEntity(event);
                 event.setCancelled(true);
+                noteInvincibleHit(player);
                 Messages.debug(player, DebugCategory.COMBAT, "Damage cancelled - Blink Swap protection used a hit");
             }
 
@@ -704,6 +712,14 @@ public class DamageListener implements Listener {
         return customItemManager.getHandler(TotemOfHauntingHandler.class).isTotemInvincible(victimId)
                 || armorManager.getHandler(DragonSetHandler.class).isDragonRushInvincible(victimId)
                 || customItemManager.getHandler(OverdriveHandler.class).isOverdriveInvincible(victimId);
+    }
+
+    /**
+     * An invincible player took nothing from a hit - a taunting Alchemist's Taunt gets shorter
+     * when that hit was moved onto them.
+     */
+    private void noteInvincibleHit(Player player) {
+        mythicManager.getHandler(AlchemistWandHandler.class).onInvincibleRedirectedHit(player);
     }
 
     /**

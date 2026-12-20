@@ -247,6 +247,9 @@ mythic-items:
       cooldown-seconds: 26
       chain-radius: 6.5
       wielder-damage-increase-percent: 15
+      # A teammate's hit moved onto the wielder while the wielder can't be hurt (Overdrive, Totem,
+      # Dragon Rush, Blink Swap, the Blooming Rose's 2-heart floor) takes this much off the Taunt
+      invincible-hit-cut-seconds: 1.0
       # Chain formation considers only teammates (was temporarily true for testing with fewer
       # than 4 accounts).
       test-mode-all-players: false

@@ -972,6 +972,22 @@ public class AlchemistWandHandler extends MythicItemHandler {
         }
     }
 
+    /**
+     * A hit moved onto a taunting wielder who can't be hurt right now (Overdrive, Totem, Dragon
+     * Rush, Blink Swap, the Blooming Rose's floor) cuts the Taunt short by
+     * {@code taunt.invincible-hit-cut-seconds}. A chained teammate's own invincibility doesn't.
+     */
+    public void onInvincibleRedirectedHit(Player wielder) {
+        UUID uuid = wielder.getUniqueId();
+        TauntSession taunt = alchemistTaunts.get(uuid);
+        if (taunt == null || !alchemistTauntRedirecting.contains(uuid)) return;
+        long cutMs = (long) (cfg.getAlchemistTauntInvincibleHitCutSeconds() * 1000);
+        alchemistTaunts.put(uuid, new TauntSession(uuid, taunt.chainedPlayers(), taunt.edges(),
+                taunt.expiresAt() - cutMs, taunt.tickTask()));
+        Messages.debug(wielder, DebugCategory.MYTHIC, "ALCHEMIST_WAND: Invincible against a moved hit - Taunt "
+                + cutMs + "ms shorter, " + (taunt.expiresAt() - cutMs - System.currentTimeMillis()) + "ms left");
+    }
+
     // ==================== LIFECYCLE ====================
 
     @Override
