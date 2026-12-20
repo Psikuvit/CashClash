@@ -308,7 +308,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
                     "win_condition", String.valueOf(WIN_CONDITION));
         }
 
-        addTeamKill(killerTeam, killer);
+        if (killer != null && findPresidentTeam(killer.getUniqueId()) == killerTeam) addTeamKill(killerTeam, killer);
         if (suddenDeathManager.isInSuddenDeath()) {
             suddenDeathPresidentKills.merge(TeamColor.fromTeamNumber(killerTeam), 1, Integer::sum);
             checkSuddenDeathCycleTie();
