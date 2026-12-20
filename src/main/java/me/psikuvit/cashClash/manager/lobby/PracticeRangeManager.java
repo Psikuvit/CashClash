@@ -41,6 +41,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Skeleton;
 import org.bukkit.entity.ThrowableProjectile;
+import org.bukkit.entity.Trident;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
@@ -795,10 +796,10 @@ public class PracticeRangeManager implements Shutdownable, Listener {
         }
         if (player == null || !isPracticing(player)) return;
 
-        boolean thrownSpear = CashClashPlugin.getInstance().getMythicItemManager()
-                .getHandler(GoblinSpearHandler.class).getLandingSpear(player.getUniqueId()) != null;
-        String item = thrownSpear ? messagesConfig.getMessage("practice.zombie-damage-thrown-spear")
-                : weapon == null || weapon.getType().isAir()
+        Trident thrownSpear = CashClashPlugin.getInstance().getMythicItemManager()
+                .getHandler(GoblinSpearHandler.class).getLandingSpear(player.getUniqueId());
+        if (thrownSpear != null) weapon = thrownSpear.getItemStack();
+        String item = weapon == null || weapon.getType().isAir()
                 ? messagesConfig.getMessage("practice.zombie-damage-no-item")
                 : MiniMessage.miniMessage().serialize(weapon.effectiveName());
         Messages.send(player, "practice.zombie-damage",

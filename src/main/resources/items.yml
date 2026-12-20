@@ -130,6 +130,10 @@ mythic-items:
       cooldown-seconds: 30
       speed: 1.5                    # Charge speed multiplier
       max-duration-ticks: 60        # Max charge time (3 seconds)
+      # How far past the charger's body an enemy is caught, sideways and up/down (blocks)
+      hitbox:
+        horizontal: 1.5
+        vertical: 1.5
       recoil-damage-per-second: 2.0 # 1 heart/second traveled - dealt to the charger themselves on wall impact
       enemy-damage-per-second: 4.0  # dealt to each caught enemy on wall impact, per second traveled
       poison-duration-seconds: 3

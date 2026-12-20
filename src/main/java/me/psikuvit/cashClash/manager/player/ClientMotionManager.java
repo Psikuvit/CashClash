@@ -56,6 +56,8 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
     private static final RelativeFlag EVERYTHING = RelativeFlag.X.or(RelativeFlag.Y).or(RelativeFlag.Z)
             .or(RelativeFlag.YAW).or(RelativeFlag.PITCH)
             .or(RelativeFlag.DELTA_X).or(RelativeFlag.DELTA_Y).or(RelativeFlag.DELTA_Z);
+    private static final RelativeFlag KEEP_VERTICAL_SPEED = RelativeFlag.X.or(RelativeFlag.Y).or(RelativeFlag.Z)
+            .or(RelativeFlag.YAW).or(RelativeFlag.PITCH).or(RelativeFlag.DELTA_Y);
 
     private static final class Shift {
         private final Vector offset;
@@ -119,6 +121,15 @@ public class ClientMotionManager implements PacketListener, Listener, Shutdownab
                 .put(id, new Shift(offset.clone(), Bukkit.getCurrentTick()));
         return new WrapperPlayServerPlayerPositionAndLook(id, new Vector3d(offset.getX(), offset.getY(), offset.getZ()),
                 Vector3d.zero(), 0f, 0f, EVERYTHING);
+    }
+
+    /**
+     * Sets the horizontal speed a player's client has them at, leaving their vertical speed
+     * (jumps, falls) and everything else to the client.
+     */
+    public void setHorizontalSpeed(Player player, double x, double z) {
+        send(player, List.of(new WrapperPlayServerPlayerPositionAndLook(nextShiftId.decrementAndGet(), Vector3d.zero(),
+                new Vector3d(x, 0, z), 0f, 0f, KEEP_VERTICAL_SPEED)));
     }
 
     /**

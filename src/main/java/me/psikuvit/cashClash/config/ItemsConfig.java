@@ -343,6 +343,14 @@ public class ItemsConfig {
         return config.getInt("mythic-items.goblin-spear.charge.max-duration-ticks", 60);
     }
 
+    public double getGoblinChargeReachHorizontal() {
+        return config.getDouble("mythic-items.goblin-spear.charge.hitbox.horizontal", 1.5);
+    }
+
+    public double getGoblinChargeReachVertical() {
+        return config.getDouble("mythic-items.goblin-spear.charge.hitbox.vertical", 1.5);
+    }
+
     /** 1 heart (2.0 hp) of recoil damage per second the charge ran before hitting a wall - dealt to the charger themselves. */
     public double getGoblinChargeRecoilDamagePerSecond() {
         return config.getDouble("mythic-items.goblin-spear.charge.recoil-damage-per-second", 2.0);

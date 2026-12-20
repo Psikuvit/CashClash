@@ -30,8 +30,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
@@ -66,9 +64,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GoblinSpearHandler extends MythicItemHandler {
 
     private static final int PRIORITY_CHARGE_TIMER = 4;
-    private static final double CATCH_REACH = 1.5;
-    private static final double GRAVITY = 0.08;
-    private static final double AIR_DRAG = 0.98;
 
     private final Map<UUID, List<LivingEntity>> goblinSpearCharging;
     private final Map<UUID, BukkitTask> chargeTasks;
@@ -178,7 +173,6 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 }
 
                 if (player.isSneaking()) player.setSneaking(false);
-                Location previous = last;
                 // until the client confirms a push the server keeps it there, which reads as stalled again
                 if (pushedTo == null || !isAt(player.getLocation(), pushedTo)) {
                     Location to = pushOverEdge(player, last, chargeDirection, chargeSpeed);
@@ -187,10 +181,7 @@ public class GoblinSpearHandler extends MythicItemHandler {
                 last = player.getLocation();
 
                 Vector velocity = chargeDirection.clone().multiply(chargeSpeed);
-                // every tick's push sets the client's vertical speed too, which ate its own jumps
-                boolean jumping = player.isOnGround() && player.getCurrentInput().isJump();
-                velocity.setY(jumping ? jumpSpeed(player) : fallSpeed(player, previous, last));
-                player.setVelocity(velocity);
+                CashClashPlugin.getInstance().getClientMotionManager().setHorizontalSpeed(player, velocity.getX(), velocity.getZ());
 
                 // Check for wall collision
                 Location checkLoc = player.getLocation().add(chargeDirection.clone().multiply(0.5));
@@ -203,7 +194,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
 
                 // Check for nearby enemies to catch
                 List<LivingEntity> caughtPlayers = goblinSpearCharging.get(uuid);
-                for (Entity entity : player.getNearbyEntities(CATCH_REACH, CATCH_REACH, CATCH_REACH)) {
+                for (Entity entity : player.getNearbyEntities(cfg.getGoblinChargeReachHorizontal(), cfg.getGoblinChargeReachVertical(),
+                        cfg.getGoblinChargeReachHorizontal())) {
                     if (!AbilityTargets.isEnemy(player, entity)) continue;
                     LivingEntity target = (LivingEntity) entity;
                     if (caughtPlayers.contains(target)) continue;
@@ -409,34 +401,12 @@ public class GoblinSpearHandler extends MythicItemHandler {
     }
 
     /**
-     * The vertical speed to send with each tick's charge push. The server's own velocity for a
-     * player never falls, so sending it back pinned a charger who left the ground to a slow glide;
-     * instead the fall carries on from how far they dropped last tick, with vanilla's gravity.
-     */
-    private static double fallSpeed(Player player, Location previous, Location now) {
-        if (previous == null || previous.getWorld() != now.getWorld()) return player.getVelocity().getY();
-        if (player.isOnGround()) return -GRAVITY * AIR_DRAG;
-        double speed = (now.getY() - previous.getY() - GRAVITY) * AIR_DRAG;
-        Messages.debug(player, DebugCategory.MYTHIC, "GOBLIN_SPEAR: Charging in the air, falling at " + String.format("%.2f", speed));
-        return speed;
-    }
-
-    /**
      * The spear only poisons in a game - never in the practice range.
      */
     private static boolean inGame(Player player) {
         return CashClashPlugin.getInstance().getGameManager().getPlayerSession(player) != null;
     }
 
-    /**
-     * A jump's starting speed: the jump strength attribute plus Jump Boost's.
-     */
-    private static double jumpSpeed(Player player) {
-        AttributeInstance strength = player.getAttribute(Attribute.JUMP_STRENGTH);
-        double speed = strength != null ? strength.getValue() : 0.42;
-        PotionEffect boost = player.getPotionEffect(PotionEffectType.JUMP_BOOST);
-        return boost != null ? speed + 0.1 * (boost.getAmplifier() + 1) : speed;
-    }
 
     private static boolean isAt(Location location, Location target) {
         return location.getWorld() == target.getWorld() && location.distanceSquared(target) < 1.0E-6;
@@ -488,7 +458,8 @@ public class GoblinSpearHandler extends MythicItemHandler {
         for (UUID charging : goblinSpearCharging.keySet()) {
             Player charger = Bukkit.getPlayer(charging);
             if (charger != null && charger.getWorld().equals(player.getWorld()) && AbilityTargets.isEnemy(charger, player)
-                    && charger.getBoundingBox().expand(CATCH_REACH).overlaps(player.getBoundingBox())) return true;
+                    && charger.getBoundingBox().expand(cfg.getGoblinChargeReachHorizontal(), cfg.getGoblinChargeReachVertical(),
+                    cfg.getGoblinChargeReachHorizontal()).overlaps(player.getBoundingBox())) return true;
         }
         return false;
     }
