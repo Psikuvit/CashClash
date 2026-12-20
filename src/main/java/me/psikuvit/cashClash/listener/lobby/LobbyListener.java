@@ -19,6 +19,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -142,9 +143,20 @@ public class LobbyListener implements Listener {
         };
 
         // A number key or F moves the hotbar/offhand item without it ever being the clicked one
-        if (lobbyManager.isLobbyItem(clicked) || lobbyManager.isLobbyItem(cursor) || lobbyManager.isLobbyItem(swapped)) {
+        boolean toOffhand = event.getClick() == ClickType.SWAP_OFFHAND
+                && (lobbyManager.isLobbyItem(clicked) || lobbyManager.isLobbyItem(swapped));
+        if (toOffhand || isFixed(clicked) || isFixed(cursor) || isFixed(swapped)) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * A lobby item that stays where it was put. The practice range's door and the Leave Queue bed
+     * can be moved around the inventory.
+     */
+    private boolean isFixed(ItemStack item) {
+        LobbyItemType type = lobbyManager.getLobbyItemType(item);
+        return lobbyManager.isLobbyItem(item) && type != LobbyItemType.LEAVE_QUEUE && type != LobbyItemType.LEAVE_PRACTICE;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -152,7 +164,7 @@ public class LobbyListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (gameManager.getPlayerSession(player) != null || layoutManager.isEditing(player)) return;
 
-        if (lobbyManager.isLobbyItem(event.getOldCursor())) {
+        if (isFixed(event.getOldCursor())) {
             event.setCancelled(true);
         }
     }
