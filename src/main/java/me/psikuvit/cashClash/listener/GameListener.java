@@ -283,6 +283,11 @@ public class GameListener implements Listener {
         Messages.send(hitter, "listener.combat-log-kill", "player_name", leaver.getName());
     }
 
+    @EventHandler
+    public void onPresidentLeaveGame(PlayerLeaveGameEvent event) {
+        if (event.getSession().getGamemode() instanceof ProtectThePresidentGamemode ptp) ptp.handOffOnLeave(event.getPlayer());
+    }
+
     private void handleKillerRewards(GameSession session, Player victim, Player killer) {
         CashClashPlayer killerCCP = session.getCashClashPlayer(killer.getUniqueId());
         if (killerCCP == null) return;

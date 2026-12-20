@@ -11,6 +11,7 @@ import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.SuddenDeathManager;
 import me.psikuvit.cashClash.kit.KitService;
+import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
@@ -60,6 +61,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
     // Each team's latest president and how many rounds running they've been it
     private final Map<TeamColor, UUID> lastPresidents;
     private final Map<TeamColor, Integer> presidentRuns;
+    private final Map<TeamColor, UUID> awayPresidents;
 
     private final SuddenDeathManager suddenDeathManager;
     private final FinalStandManager finalStandManager;
@@ -92,6 +94,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         this.presidentLeftTimers = new HashMap<>();
         this.lastPresidents = new EnumMap<>(TeamColor.class);
         this.presidentRuns = new EnumMap<>(TeamColor.class);
+        this.awayPresidents = new EnumMap<>(TeamColor.class);
         this.suddenDeathManager = new SuddenDeathManager(session, this);
         this.finalStandManager = new FinalStandManager(session, this);
         this.buffies = new PTPBuffies(session, this);
@@ -178,6 +181,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
         glowingTasks.clear();
         presidentLeftTimers.values().forEach(this::cancelTask);
         presidentLeftTimers.clear();
+        awayPresidents.clear();
 
         // Reset deaths for next round
         presidents.replaceAll((team, pres) -> pres.withResetDeaths());
@@ -375,11 +379,7 @@ public class ProtectThePresidentGamemode extends Gamemode {
             return;
         }
 
-        presidents.computeIfPresent(color, (k, old)
-                -> new President(chosen, team, old.deaths(), old.selectedBuff()));
-        List<PresidentialBuff> buffs = selectedBuffs.remove(uuid);
-        if (buffs != null) selectedBuffs.put(chosen, buffs);
-        lastPresidents.put(color, chosen);
+        movePresidency(color, uuid, newPresident);
 
         Messages.debug(DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " swapped teams - " + newPresident.getName() + " is Team " + team + "'s president now");
         Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
@@ -388,6 +388,81 @@ public class ProtectThePresidentGamemode extends Gamemode {
             refreshPresidentEffects(presidents.get(color), true);
             schedulePresidentGlow(team, newPresident);
         }
+    }
+
+    /**
+     * A president leaving in the buy phase (buff selection included) hands the job, with their
+     * buff, to a random teammate until they're back ({@link #giveBackPresidency}). Runs before
+     * their rejoin data is saved, so a stashed inventory is put back first.
+     */
+    public void handOffOnLeave(Player player) {
+        UUID uuid = player.getUniqueId();
+        int team = findPresidentTeam(uuid);
+        if (team == 0 || session.getState() != GameState.SHOPPING) return;
+        if (selectionPhaseActive) PTPInventoryUtils.restoreInventory(player);
+
+        Team teamObj = team == 1 ? session.getTeamRed() : session.getTeamBlue();
+        Set<UUID> others = new HashSet<>(teamObj.getPlayers());
+        others.remove(uuid);
+        others.removeIf(id -> Bukkit.getPlayer(id) == null);
+        UUID chosen = randomPlayer(others);
+        Player standIn = chosen != null ? Bukkit.getPlayer(chosen) : null;
+        if (standIn == null) {
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] President " + player.getName() + " left in the buy phase with no teammate to stand in");
+            return;
+        }
+
+        TeamColor color = TeamColor.fromTeamNumber(team);
+        movePresidency(color, uuid, standIn);
+        awayPresidents.put(color, uuid);
+        Messages.debug(DebugCategory.GAMEMODE, "[PTP] President " + player.getName() + " left in the buy phase - " + standIn.getName() + " stands in");
+        Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
+                "color", team == 1 ? "red" : "blue", "player", standIn.getName());
+    }
+
+    /**
+     * A president who left in the buy phase and is back this round takes the job and buff back
+     * from whoever stood in.
+     */
+    private void giveBackPresidency(Player player) {
+        UUID uuid = player.getUniqueId();
+        for (TeamColor color : TeamColor.values()) {
+            if (!uuid.equals(awayPresidents.get(color))) continue;
+            awayPresidents.remove(color);
+            President pres = presidents.get(color);
+            if (pres == null || session.isRoundEnding() || session.getState() == GameState.ENDING) return;
+
+            Player standIn = Bukkit.getPlayer(pres.uuid());
+            if (standIn != null) {
+                cancelTask(glowingTasks.remove(color));
+                clearPresidentEffects(standIn);
+                PresidentialEffectsUtils.removeGlowEffect(standIn);
+                if (selectionPhaseActive) PTPInventoryUtils.restoreInventory(standIn);
+                CashClashPlayer standInCcp = session.getCashClashPlayer(standIn.getUniqueId());
+                if (standInCcp != null && session.getState() == GameState.COMBAT && getSelectedBuffs(pres.uuid()).contains(PresidentialBuff.HP)) {
+                    standInCcp.removeHealthModifierValue(CashClashPlugin.getInstance().getConfigManager().getPTPHpHealAmount());
+                    standInCcp.applyHealth();
+                }
+            }
+            movePresidency(color, pres.uuid(), player);
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] " + player.getName() + " is back - Team " + color.getTeamNumber() + "'s president again");
+            Messages.broadcast(session.getPlayers(), "gamemode-ptp.president-swapped",
+                    "color", color == TeamColor.RED ? "red" : "blue", "player", player.getName());
+            return;
+        }
+    }
+
+    /**
+     * Makes {@code to} their team's president in {@code from}'s place, with the same deaths and
+     * buffs; during buff selection they get the selection items.
+     */
+    private void movePresidency(TeamColor color, UUID from, Player to) {
+        UUID toUuid = to.getUniqueId();
+        presidents.computeIfPresent(color, (k, old) -> new President(toUuid, old.team(), old.deaths(), old.selectedBuff()));
+        List<PresidentialBuff> buffs = selectedBuffs.remove(from);
+        if (buffs != null) selectedBuffs.put(toUuid, buffs);
+        lastPresidents.put(color, toUuid);
+        if (selectionPhaseActive) PTPInventoryUtils.giveBuffSelectionItems(to);
     }
 
     private void broadcastPresidentLeft(String messageKey, int presidentTeam) {
@@ -401,10 +476,11 @@ public class ProtectThePresidentGamemode extends Gamemode {
     @Override
     public void onPlayerSpawn(Player player) {
         UUID playerUuid = player.getUniqueId();
+        giveBackPresidency(player);
 
         // Check if this player is a president
         int presidentTeam = findPresidentTeam(playerUuid);
-        if (presidentTeam != 0) {
+        if (presidentTeam != 0 && session.getState() == GameState.COMBAT && !selectionPhaseActive) {
             President pres = presidents.get(TeamColor.fromTeamNumber(presidentTeam));
             refreshPresidentEffects(pres, true);
             schedulePresidentGlow(presidentTeam, player);
