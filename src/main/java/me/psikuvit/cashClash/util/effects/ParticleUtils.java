@@ -24,7 +24,6 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -691,45 +690,43 @@ public final class ParticleUtils {
      * The money bonus flourish: two of {@code material} rise off the player's shoulders, spinning
      * fast and slowing down, stay a moment, then pop into a small green burst.
      */
-    public static void shoulderRise(Player player, Material material, double sideOffset, double riseSeconds, double riseBlocks, double staySeconds) {
+    public static void shoulderRise(Player player, Material material, double riseSeconds, double riseBlocks, double staySeconds) {
         Color popColor = material == Material.TOTEM_OF_UNDYING ? Color.fromRGB(255, 220, 40) : Color.fromRGB(40, 200, 60);
-        shoulderRise(player, new ItemStack(material), popColor, RiseSide.MONEY, sideOffset, riseSeconds, riseBlocks, staySeconds);
+        shoulderRise(player, new ItemStack(material), popColor, riseSeconds, riseBlocks, staySeconds);
     }
 
-    /**
-     * Whose shoulder rise it is. While a money bonus and a buffie rise at once on one player, the
-     * money bonus moves {@code sideOffset} to their right and the buffie as far to their left.
-     */
-    public enum RiseSide {
-        MONEY(-1),
-        BUFFIE(1);
-
-        private final int leftward;
-
-        RiseSide(int leftward) {
-            this.leftward = leftward;
-        }
+    private record ShoulderRise(List<ItemDisplay> pair, Color[] popColors) {
     }
 
-    private static final Map<UUID, Map<RiseSide, Integer>> RISING = new HashMap<>();
+    private static final Map<UUID, ShoulderRise> RISING = new HashMap<>();
 
     /**
-     * Two of {@code item} rise off the player's shoulders and pop into {@code popColor}, moved
-     * aside while the other {@link RiseSide}'s rise is going.
+     * Two of {@code item} rise off the player's shoulders and pop into {@code popColor}. One
+     * starting while another is still going on that player (a money bonus and a buffie together)
+     * doesn't add a pair: it takes over one shoulder of the running one instead.
      */
-    public static void shoulderRise(Player player, ItemStack item, Color popColor, RiseSide side, double sideOffset,
+    public static void shoulderRise(Player player, ItemStack item, Color popColor,
                                     double riseSeconds, double riseBlocks, double staySeconds) {
         if (player == null || !player.isOnline()) return;
 
+        UUID uuid = player.getUniqueId();
+        ShoulderRise running = RISING.get(uuid);
+        if (running != null) {
+            if (running.pair().stream().anyMatch(display -> display.getItemStack().isSimilar(item))) return;
+            running.pair().get(1).setItemStack(item);
+            running.popColors()[1] = popColor;
+            Messages.debug(player, DebugCategory.EFFECTS, "Shoulder rise: " + item.getType() + " takes over a running rise's shoulder");
+            return;
+        }
+
         int riseTicks = Math.max(1, (int) Math.round(riseSeconds * 20));
         int totalTicks = riseTicks + (int) Math.round(staySeconds * 20);
-        UUID uuid = player.getUniqueId();
-        RISING.computeIfAbsent(uuid, k -> new EnumMap<>(RiseSide.class)).merge(side, 1, Integer::sum);
-        RiseSide other = side == RiseSide.MONEY ? RiseSide.BUFFIE : RiseSide.MONEY;
-        Messages.debug(player, DebugCategory.EFFECTS,"Shoulder rise of " + item.getType() + " (" + side + "), pop colour " + popColor);
+        Messages.debug(player, DebugCategory.EFFECTS, "Shoulder rise of " + item.getType() + ", pop colour " + popColor);
         List<ItemDisplay> pair = new ArrayList<>();
+        ShoulderRise rise = new ShoulderRise(pair, new Color[] {popColor, popColor});
+        RISING.put(uuid, rise);
         for (int i = 0; i < 2; i++) {
-            pair.add(player.getWorld().spawn(shoulder(player, i, 0, 0), ItemDisplay.class, d -> {
+            pair.add(player.getWorld().spawn(shoulder(player, i, 0), ItemDisplay.class, d -> {
                 d.setItemStack(item);
                 d.setBillboard(Display.Billboard.FIXED);
                 d.setBrightness(new Display.Brightness(15, 15));
@@ -744,14 +741,11 @@ public final class ParticleUtils {
             final int step = tick;
             SchedulerUtils.runTaskLater(() -> {
                 if (step == totalTicks || !player.isOnline()) {
-                    Map<RiseSide, Integer> rising = RISING.get(uuid);
-                    if (rising != null) {
-                        rising.computeIfPresent(side, (k, n) -> n > 1 ? n - 1 : null);
-                        if (rising.isEmpty()) RISING.remove(uuid);
-                    }
-                    for (ItemDisplay display : pair) {
+                    RISING.remove(uuid, rise);
+                    for (int i = 0; i < pair.size(); i++) {
+                        ItemDisplay display = pair.get(i);
                         if (!display.isDead()) {
-                            spawnDust(display.getLocation(), popColor, 0.8f, 10, 0.12);
+                            spawnDust(display.getLocation(), rise.popColors()[i], 0.8f, 10, 0.12);
                             display.remove();
                         }
                     }
@@ -760,12 +754,10 @@ public final class ParticleUtils {
                 double progress = Math.min(1.0, step / (double) riseTicks);
                 double eased = 1 - Math.pow(1 - progress, 3);
                 float spin = (float) (eased * SHOULDER_SPIN_TURNS * 360);
-                Map<RiseSide, Integer> rising = RISING.get(uuid);
-                double shift = rising != null && rising.containsKey(other) ? side.leftward * sideOffset : 0;
                 for (int i = 0; i < pair.size(); i++) {
                     ItemDisplay display = pair.get(i);
                     if (display.isDead()) continue;
-                    Location at = shoulder(player, i, eased * riseBlocks, shift);
+                    Location at = shoulder(player, i, eased * riseBlocks);
                     at.setYaw(spin);
                     display.teleport(at);
                 }
@@ -773,10 +765,10 @@ public final class ParticleUtils {
         }
     }
 
-    private static Location shoulder(Player player, int side, double rise, double leftShift) {
+    private static Location shoulder(Player player, int side, double rise) {
         Location base = player.getLocation();
         double yaw = Math.toRadians(base.getYaw());
-        double across = (side == 0 ? 1 : -1) * SHOULDER_OFFSET + leftShift;
+        double across = (side == 0 ? 1 : -1) * SHOULDER_OFFSET;
         return base.clone().add(Math.cos(yaw) * across, SHOULDER_HEIGHT + rise, Math.sin(yaw) * across);
     }
 

@@ -42,6 +42,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -55,10 +56,10 @@ import java.util.concurrent.ThreadLocalRandom;
  * Protect the President's buffies, one per session: through combat a neutral tag keeps spawning
  * on the map's neutraltag spots with Kill Confirm's money tag rules (a beam in the buff's colour
  * {@code warning-seconds} before, capture time, overtime, contested, Final Stand). Capturing it
- * gives a random {@link PresidentialBuff} to the capturer, or - when a president captures it - to
- * a random living teammate, or the first one to respawn if none is alive. A buffie lasts until
- * its holder dies, shows as an enchanted potion over their head, and the Alchemist Wand can't
- * strip it.
+ * gives a random {@link PresidentialBuff} to the capturer - unless they already have that buff
+ * (as a buffie, or as a president's pick), when it goes to a random living teammate without it,
+ * or the first such teammate to respawn. Buffies stack and all last until their holder dies; each
+ * shows as an enchanted potion over their head, and the Alchemist Wand can't strip them.
  */
 public final class PTPBuffies {
 
@@ -69,23 +70,23 @@ public final class PTPBuffies {
     private static final class RefusedFlash {
         private final Player viewer;
         private final UUID holder;
-        private final ItemDisplay copy;
-        private final ItemDisplay original;
+        private final List<ItemDisplay> copies;
+        private final List<ItemDisplay> originals;
         private int ticksLeft = REFUSED_FLASH_TICKS;
 
-        private RefusedFlash(Player viewer, UUID holder, ItemDisplay copy, ItemDisplay original) {
+        private RefusedFlash(Player viewer, UUID holder, List<ItemDisplay> copies, List<ItemDisplay> originals) {
             this.viewer = viewer;
             this.holder = holder;
-            this.copy = copy;
-            this.original = original;
+            this.copies = copies;
+            this.originals = originals;
         }
     }
 
     private final GameSession session;
     private final ProtectThePresidentGamemode ptp;
-    private final Map<UUID, PresidentialBuff> holders = new HashMap<>();
-    private final Map<UUID, ItemDisplay> overheads = new HashMap<>();
-    private final Map<TeamColor, PresidentialBuff> waitingForRespawn = new EnumMap<>(TeamColor.class);
+    private final Map<UUID, Set<PresidentialBuff>> holders = new HashMap<>();
+    private final Map<UUID, Map<PresidentialBuff, ItemDisplay>> overheads = new HashMap<>();
+    private final Map<TeamColor, List<PresidentialBuff>> waitingForRespawn = new EnumMap<>(TeamColor.class);
     private final List<RefusedFlash> flashes = new ArrayList<>();
 
     private BukkitTask task;
@@ -119,78 +120,91 @@ public final class PTPBuffies {
         if (task != null) task.cancel();
         task = null;
         clearTag();
-        for (UUID uuid : new ArrayList<>(holders.keySet())) {
-            Player player = Bukkit.getPlayer(uuid);
-            PresidentialBuff buff = holders.remove(uuid);
-            if (player != null && player.isOnline()) removeBuff(player, buff, false);
-            removeOverhead(uuid);
-        }
-        overheads.values().forEach(ItemDisplay::remove);
-        overheads.clear();
-        waitingForRespawn.clear();
         new ArrayList<>(flashes).forEach(this::endFlash);
         flashes.clear();
+        for (UUID uuid : new ArrayList<>(holders.keySet())) {
+            Player player = Bukkit.getPlayer(uuid);
+            Set<PresidentialBuff> buffs = holders.remove(uuid);
+            if (player != null && player.isOnline()) buffs.forEach(buff -> removeBuff(player, buff, false));
+        }
+        for (UUID uuid : new ArrayList<>(overheads.keySet())) removeOverheads(uuid);
+        waitingForRespawn.clear();
     }
 
     /**
-     * A holder who dies or leaves loses their buffie.
+     * A holder who dies or leaves loses every buffie they hold.
      */
     public void lose(Player player) {
-        PresidentialBuff buff = holders.remove(player.getUniqueId());
-        if (buff == null) return;
-        removeBuff(player, buff, true);
-        removeOverhead(player.getUniqueId());
-        Messages.send(player, "gamemode-ptp.buffie-lost", "color", buff.getColorTag(), "buff", buff.getName());
-        Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Lost the " + buff.getName() + " buffie");
+        Set<PresidentialBuff> buffs = holders.remove(player.getUniqueId());
+        if (buffs == null) return;
+        removeOverheads(player.getUniqueId());
+        for (PresidentialBuff buff : buffs) {
+            removeBuff(player, buff, true);
+            Messages.send(player, "gamemode-ptp.buffie-lost", "color", buff.getColorTag(), "buff", buff.getName());
+            Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Lost the " + buff.getName() + " buffie");
+        }
     }
 
     /**
-     * A buffie captured while every teammate was dead goes to the first of them to respawn.
+     * Buffies captured while every teammate who could take them was dead go to the first of
+     * them to respawn.
      */
     public void onSpawn(Player player) {
-        if (!ptp.isNotPresident(player.getUniqueId())) return;
         Team team = session.getPlayerTeam(player);
         if (team == null) return;
-        PresidentialBuff buff = waitingForRespawn.remove(TeamColor.fromTeamNumber(team.getTeamNumber()));
-        if (buff != null) give(player, buff);
+        List<PresidentialBuff> waiting = waitingForRespawn.get(TeamColor.fromTeamNumber(team.getTeamNumber()));
+        if (waiting == null) return;
+        Iterator<PresidentialBuff> it = waiting.iterator();
+        while (it.hasNext()) {
+            PresidentialBuff buff = it.next();
+            if (hasBuff(player.getUniqueId(), buff)) continue;
+            it.remove();
+            give(player, buff);
+        }
     }
 
     public boolean has(UUID uuid, PresidentialBuff buff) {
-        return holders.get(uuid) == buff;
+        Set<PresidentialBuff> buffs = holders.get(uuid);
+        return buffs != null && buffs.contains(buff);
     }
 
     /**
-     * Whether {@code type} on this player is their buffie's own effect.
+     * Whether {@code type} on this player is one of their buffies' own effects.
      */
     public boolean isBuffieEffect(UUID uuid, PotionEffectType type) {
-        PresidentialBuff buff = holders.get(uuid);
-        return buff == PresidentialBuff.OFFENSE && type == PotionEffectType.STRENGTH
-                || buff == PresidentialBuff.SPEED && type == PotionEffectType.SPEED;
+        return has(uuid, PresidentialBuff.OFFENSE) && type == PotionEffectType.STRENGTH
+                || has(uuid, PresidentialBuff.SPEED) && type == PotionEffectType.SPEED;
     }
 
     /**
-     * An Alchemist Wand strip reaching a buffie holder: the potion over their head flashes red
+     * An Alchemist Wand strip reaching a buffie holder: the potions over their head flash red
      * for the wielder alone, who hears a conduit deactivate and is told it can't be done.
      *
      * @return whether the target holds a buffie
      */
     public boolean refuseClear(Player wielder, LivingEntity target) {
-        PresidentialBuff buff = holders.get(target.getUniqueId());
-        if (buff == null) return false;
+        Set<PresidentialBuff> buffs = holders.get(target.getUniqueId());
+        if (buffs == null || buffs.isEmpty()) return false;
 
-        ItemDisplay original = overheads.get(target.getUniqueId());
-        if (original != null && original.isValid()) {
-            ItemDisplay copy = spawnPotionDisplay(original.getLocation(), buff, false);
+        List<ItemDisplay> originals = new ArrayList<>();
+        List<ItemDisplay> copies = new ArrayList<>();
+        for (Map.Entry<PresidentialBuff, ItemDisplay> entry : overheadsOf(target.getUniqueId()).entrySet()) {
+            ItemDisplay original = entry.getValue();
+            if (!original.isValid()) continue;
+            ItemDisplay copy = spawnPotionDisplay(original.getLocation(), entry.getKey(), false);
+            copy.setTransformation(original.getTransformation());
             copy.setVisibleByDefault(false);
             copy.setGlowing(true);
             copy.setGlowColorOverride(REFUSED_COLOR);
             wielder.showEntity(CashClashPlugin.getInstance(), copy);
             wielder.hideEntity(CashClashPlugin.getInstance(), original);
-            flashes.add(new RefusedFlash(wielder, target.getUniqueId(), copy, original));
+            originals.add(original);
+            copies.add(copy);
         }
+        if (!copies.isEmpty()) flashes.add(new RefusedFlash(wielder, target.getUniqueId(), copies, originals));
         wielder.playSound(wielder.getLocation(), Sound.BLOCK_CONDUIT_DEACTIVATE, SoundCategory.MASTER, 2f, 0.8f);
         Messages.send(wielder, "gamemode-ptp.buffie-cant-clear");
-        Messages.debug(wielder, DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up refused on " + target.getName() + "'s " + buff.getName() + " buffie");
+        Messages.debug(wielder, DebugCategory.MYTHIC, "ALCHEMIST_WAND: Tidy Up refused on " + target.getName() + "'s buffies " + buffs);
         return true;
     }
 
@@ -351,6 +365,13 @@ public final class PTPBuffies {
         return teams;
     }
 
+    /**
+     * Whether this player already has {@code buff}: as a buffie, or as their president's pick.
+     */
+    private boolean hasBuff(UUID uuid, PresidentialBuff buff) {
+        return has(uuid, buff) || ptp.hasBuff(uuid, buff);
+    }
+
     private void capture(Player capturer, Team team) {
         PresidentialBuff buff = zone.getBuff();
         KCZoneUtils.despawnZoneEntities(zone);
@@ -363,7 +384,7 @@ public final class PTPBuffies {
                 "team_name", color.getDisplayName(), "team_color", color.getDisplayName().toLowerCase(),
                 "color", buff.getColorTag(), "buff", buff.getName());
 
-        if (ptp.isNotPresident(capturer.getUniqueId())) {
+        if (!hasBuff(capturer.getUniqueId(), buff)) {
             give(capturer, buff);
             return;
         }
@@ -372,24 +393,23 @@ public final class PTPBuffies {
         boolean anyTeammate = false;
         for (UUID uuid : team.getPlayers()) {
             Player mate = Bukkit.getPlayer(uuid);
-            if (mate == null || !mate.isOnline() || !ptp.isNotPresident(uuid)) continue;
+            if (mate == null || !mate.isOnline() || uuid.equals(capturer.getUniqueId()) || hasBuff(uuid, buff)) continue;
             anyTeammate = true;
             if (!CashClashPlayer.isPlayerDead(mate) && mate.getGameMode() != GameMode.SPECTATOR) alive.add(mate);
         }
         if (!alive.isEmpty()) {
             give(alive.get(ThreadLocalRandom.current().nextInt(alive.size())), buff);
         } else if (anyTeammate) {
-            waitingForRespawn.put(color, buff);
+            waitingForRespawn.computeIfAbsent(color, c -> new ArrayList<>()).add(buff);
             Messages.broadcast(team.getPlayers(), "gamemode-ptp.buffie-waiting", "color", buff.getColorTag(), "buff", buff.getName());
         } else {
-            Messages.debug(DebugCategory.GAMEMODE, "[PTP] President " + capturer.getName() + " captured a buffie with no teammate to give it to");
+            Messages.debug(DebugCategory.GAMEMODE, "[PTP] " + capturer.getName() + " captured a " + buff.getName()
+                    + " buffie every teammate already has");
         }
     }
 
     private void give(Player player, PresidentialBuff buff) {
-        PresidentialBuff old = holders.remove(player.getUniqueId());
-        if (old != null) removeBuff(player, old, false);
-        holders.put(player.getUniqueId(), buff);
+        holders.computeIfAbsent(player.getUniqueId(), k -> EnumSet.noneOf(PresidentialBuff.class)).add(buff);
 
         switch (buff) {
             case OFFENSE -> PresidentialEffectsUtils.applyPotionEffect(player, PotionEffectType.STRENGTH);
@@ -400,11 +420,10 @@ public final class PTPBuffies {
 
         ConfigManager cfg = config();
         ParticleUtils.shoulderRise(player, PresidentialBuffSelectionUtils.createBuffiePotion(buff, false), buff.getColor(),
-                ParticleUtils.RiseSide.BUFFIE, cfg.getMoneyBonusSideOffset(),
                 cfg.getMoneyBonusRiseSeconds(), cfg.getMoneyBonusRiseBlocks(), cfg.getMoneyBonusStaySeconds());
         player.playSound(player.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.MASTER, 3f, 1f);
         Messages.send(player, "gamemode-ptp.buffie-received", "color", buff.getColorTag(), "buff", buff.getName());
-        Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Got the " + buff.getName() + " buffie");
+        Messages.debug(player, DebugCategory.GAMEMODE, "[PTP] Got the " + buff.getName() + " buffie, now holds " + holders.get(player.getUniqueId()));
     }
 
     /**
@@ -429,34 +448,63 @@ public final class PTPBuffies {
         }
     }
 
+    private Map<PresidentialBuff, ItemDisplay> overheadsOf(UUID uuid) {
+        return overheads.computeIfAbsent(uuid, k -> new EnumMap<>(PresidentialBuff.class));
+    }
+
+    /**
+     * Keeps each holder's potions over their head, side by side, all shifted aside while a
+     * Hunter's Mark or Warden Gloves icon is over them too.
+     */
     private void tickOverheads() {
-        Iterator<Map.Entry<UUID, PresidentialBuff>> it = holders.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<UUID, PresidentialBuff> entry = it.next();
-            Player player = Bukkit.getPlayer(entry.getKey());
+        for (Map.Entry<UUID, Set<PresidentialBuff>> entry : holders.entrySet()) {
+            UUID uuid = entry.getKey();
+            Player player = Bukkit.getPlayer(uuid);
             if (player == null || !player.isOnline()) {
-                removeOverhead(entry.getKey());
+                removeOverheads(uuid);
                 continue;
             }
             Location at = overheadSpot(player);
-            ItemDisplay display = overheads.get(entry.getKey());
-            if (display == null || !display.isValid()) {
-                overheads.put(entry.getKey(), spawnPotionDisplay(at, entry.getValue(), true));
-            } else {
-                display.teleport(at);
+            double shift = sideShift(uuid);
+            double spacing = config().getPTPBuffieOverheadSpacing();
+            Map<PresidentialBuff, ItemDisplay> displays = overheadsOf(uuid);
+            int count = entry.getValue().size();
+            int index = 0;
+            for (PresidentialBuff buff : entry.getValue()) {
+                float x = (float) ((index++ - (count - 1) / 2.0) * spacing + shift);
+                ItemDisplay display = displays.get(buff);
+                if (display == null || !display.isValid()) {
+                    display = spawnPotionDisplay(at, buff, true);
+                    displays.put(buff, display);
+                } else {
+                    display.teleport(at);
+                }
+                setSideOffset(display, x);
             }
         }
     }
 
+    private static void setSideOffset(ItemDisplay display, float x) {
+        Transformation t = display.getTransformation();
+        if (t.getTranslation().x == x) return;
+        display.setTransformation(new Transformation(new Vector3f(x, 0, 0), t.getLeftRotation(), t.getScale(), t.getRightRotation()));
+    }
+
     private Location overheadSpot(Player player) {
-        ConfigManager cfg = config();
-        UUID uuid = player.getUniqueId();
-        CashClashPlugin plugin = CashClashPlugin.getInstance();
-        boolean stacked = plugin.getCustomItemManager().getHandler(HuntersMarkHandler.class).getMarkText(uuid) != null
-                || plugin.getMythicItemManager().getHandler(WardenGlovesHandler.class).hasFuryIconOver(uuid);
-        Location at = player.getEyeLocation().add(0, cfg.getPTPBuffieOverheadHeight() + (stacked ? cfg.getPTPBuffieOverheadStackOffset() : 0), 0);
+        Location at = player.getEyeLocation().add(0, config().getPTPBuffieOverheadHeight(), 0);
         at.setPitch(0f);
         return at;
+    }
+
+    /**
+     * How far aside the potions move for another icon over the same head. The displays face each
+     * viewer, so the shift is sideways for everyone.
+     */
+    private double sideShift(UUID uuid) {
+        CashClashPlugin plugin = CashClashPlugin.getInstance();
+        boolean shared = plugin.getCustomItemManager().getHandler(HuntersMarkHandler.class).getMarkText(uuid) != null
+                || plugin.getMythicItemManager().getHandler(WardenGlovesHandler.class).hasFuryIconOver(uuid);
+        return shared ? config().getPTPBuffieOverheadSideOffset() : 0;
     }
 
     private ItemDisplay spawnPotionDisplay(Location at, PresidentialBuff buff, boolean glint) {
@@ -468,34 +516,47 @@ public final class PTPBuffies {
             display.setBrightness(new Display.Brightness(15, 15));
             display.setPersistent(false);
             display.setTeleportDuration(1);
+            display.setInterpolationDuration(1);
             Transformation t = display.getTransformation();
             display.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(),
                     new Vector3f(scale, scale, scale), t.getRightRotation()));
         });
     }
 
-    private void removeOverhead(UUID uuid) {
-        ItemDisplay display = overheads.remove(uuid);
-        if (display != null && display.isValid()) display.remove();
+    private void removeOverheads(UUID uuid) {
+        Map<PresidentialBuff, ItemDisplay> displays = overheads.remove(uuid);
+        if (displays == null) return;
+        displays.values().forEach(display -> {
+            if (display.isValid()) display.remove();
+        });
     }
 
     private void tickFlashes() {
         for (RefusedFlash flash : new ArrayList<>(flashes)) {
             Player holder = Bukkit.getPlayer(flash.holder);
-            if (--flash.ticksLeft <= 0 || holder == null || !flash.original.isValid() || !flash.viewer.isOnline()) {
+            if (--flash.ticksLeft <= 0 || holder == null || !flash.viewer.isOnline()
+                    || flash.originals.stream().noneMatch(ItemDisplay::isValid)) {
                 endFlash(flash);
                 continue;
             }
-            flash.copy.teleport(overheadSpot(holder));
+            Location at = overheadSpot(holder);
+            for (int i = 0; i < flash.copies.size(); i++) {
+                ItemDisplay copy = flash.copies.get(i);
+                copy.teleport(at);
+                if (flash.originals.get(i).isValid()) setSideOffset(copy, flash.originals.get(i).getTransformation().getTranslation().x);
+            }
         }
     }
 
     private void endFlash(RefusedFlash flash) {
         flashes.remove(flash);
-        if (flash.copy.isValid()) flash.copy.remove();
-        if (flash.viewer.isOnline() && flash.original.isValid()) {
-            flash.viewer.showEntity(CashClashPlugin.getInstance(), flash.original);
-        }
+        flash.copies.forEach(copy -> {
+            if (copy.isValid()) copy.remove();
+        });
+        if (!flash.viewer.isOnline()) return;
+        flash.originals.forEach(original -> {
+            if (original.isValid()) flash.viewer.showEntity(CashClashPlugin.getInstance(), original);
+        });
     }
 
     private void expire() {
