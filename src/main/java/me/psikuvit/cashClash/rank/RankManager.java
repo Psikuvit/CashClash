@@ -1,14 +1,17 @@
 package me.psikuvit.cashClash.rank;
 
 import me.psikuvit.cashClash.CashClashPlugin;
+import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.manager.player.PlayerDataManager;
 import me.psikuvit.cashClash.storage.PlayerData;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
+import org.bukkit.command.PluginIdentifiableCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -167,8 +170,15 @@ public class RankManager implements Listener {
         return lower.substring(lower.indexOf(':') + 1);
     }
 
+    /**
+     * One of {@code builder.commands}, or a command of a plugin in {@code builder.plugins}
+     * (WorldEdit's, for the wooden axe wand).
+     */
     private static boolean isBuilderCommand(String command) {
-        return CashClashPlugin.getInstance().getConfigManager().getBuilderCommands().contains(bare(command));
+        ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+        if (config.getBuilderCommands().contains(bare(command))) return true;
+        return Bukkit.getCommandMap().getCommand(command.toLowerCase(Locale.ROOT)) instanceof PluginIdentifiableCommand owned
+                && config.getBuilderPlugins().contains(owned.getPlugin().getName());
     }
 
     private static boolean isTeleport(String command) {

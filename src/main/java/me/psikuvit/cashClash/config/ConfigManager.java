@@ -292,6 +292,10 @@ public class ConfigManager {
                 .map(command -> command.toLowerCase(Locale.ROOT).replaceFirst("^/", "")).toList();
     }
 
+    public List<String> getBuilderPlugins() {
+        return config.getStringList("builder.plugins");
+    }
+
     public List<String> getBuilderGiveItems() {
         return config.getStringList("builder.give-items").stream()
                 .map(item -> item.toLowerCase(Locale.ROOT).replaceFirst("^minecraft:", "")).toList();

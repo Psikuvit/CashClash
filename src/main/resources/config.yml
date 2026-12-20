@@ -1169,8 +1169,13 @@ builder:
     - gms
     - gmsp
     - tp
+  # Every command of these plugins is allowed too (WorldEdit's //wand, //set, ... for the wooden axe)
+  plugins:
+    - WorldEdit
+    - FastAsyncWorldEdit
   # Items a builder can /give (anyone, themselves included). /give of anything else is refused.
   give-items:
+    - wooden_axe
     - command_block
     - chain_command_block
     - repeating_command_block
