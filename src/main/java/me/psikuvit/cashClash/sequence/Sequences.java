@@ -49,8 +49,8 @@ public final class Sequences {
     }
 
     /**
-     * Round 1 start: freeze all players, the map's name a second in (timed like the SUDDEN DEATH
-     * title), then blind them, "Selecting Gamemode...", a 5-second
+     * Round 1 start: blind and freeze all players, the map's name and "Map selected!" with a
+     * level-up sound after the SUDDEN DEATH title's wait (and timed like it), "Selecting Gamemode...", a 5-second
      * countdown, then reveal the chosen gamemode and its objective. Payload counts down its own
      * {@code reveal-countdown-seconds}, then reveals the sides: "Determining sides...", a
      * countdown, and "Attackers" / "Defenders" to each team.
@@ -68,11 +68,15 @@ public final class Sequences {
         var titleCfg = CashClashPlugin.getInstance().getConfigManager();
         long mapTitleTicks = (titleCfg.getSuddenDeathTitleFadeInMs() + titleCfg.getSuddenDeathTitleStayMs()) / 50L;
         Sequence sequence = Sequence.create()
-                .pause(20)
-                .run(s -> SequenceEffects.showTitle(s.getPlayers(),
-                        component(MSG.getMessage("round-start.map-title", "map", mapName)), Component.empty(), suddenDeathTimes()))
-                .pause(mapTitleTicks)
                 .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
+                .waitSeconds(titleCfg.getSuddenDeathPreAnnouncementHoldSeconds())
+                .run(s -> {
+                    SequenceEffects.showTitle(s.getPlayers(),
+                            component(MSG.getMessage("round-start.map-title", "map", mapName)),
+                            component(MSG.getRaw("round-start.map-subtitle")), suddenDeathTimes());
+                    SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+                })
+                .pause(mapTitleTicks)
                 .pause(40)
                 .run(s -> SequenceEffects.showTitle(s.getPlayers(),
                         component(MSG.getRaw("round-start.selecting")), Component.empty()))

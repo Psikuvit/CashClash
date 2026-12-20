@@ -12,6 +12,7 @@ schema-version: 1
 round-start:
   # The map's name (its arena's display-name), a second after everyone spawns in
   map-title: "<gold><bold>{map}</bold></gold>"
+  map-subtitle: "<yellow>Map selected!</yellow>"
   selecting: "<yellow>Selecting Gamemode...</yellow>"
   selected-title: "<gold><bold>{gamemode}</bold></gold>"
   # Subtitle color is per-gamemode (CTF red, PTP blue, KC yellow) rather than the generic
