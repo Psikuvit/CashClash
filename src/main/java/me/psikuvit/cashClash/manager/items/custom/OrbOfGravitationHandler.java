@@ -73,7 +73,7 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
     }
 
     /**
-     * A teleport out of an orb's pull (Dragon Rush, Blink Swap) frees {@code mover} from it -
+     * A Dragon Rush out of an orb's pull frees {@code mover} from it -
      * unless they land on {@code destination} who that same orb is pulling too.
      */
     public void releaseOnTeleport(LivingEntity mover, LivingEntity destination) {
@@ -81,6 +81,23 @@ public class OrbOfGravitationHandler extends CustomItemHandler {
             if (!pulled.contains(mover) || pulled.contains(destination)) continue;
             pulled.remove(mover);
             Messages.debug(DebugCategory.ITEMS, "Orb of Gravitation let go of " + mover.getName() + " - teleported to " + destination.getName());
+        }
+    }
+
+    /**
+     * A Blink Swap between someone an orb pulls and someone it doesn't hands the pull over: the
+     * one landing in the pulled spot is pulled until the orb ends, the other gets away.
+     */
+    public void swapPlaces(LivingEntity first, LivingEntity second) {
+        for (List<LivingEntity> pulled : activePulls) {
+            boolean hasFirst = pulled.contains(first);
+            if (hasFirst == pulled.contains(second)) continue;
+            LivingEntity freed = hasFirst ? first : second;
+            LivingEntity caught = hasFirst ? second : first;
+            pulled.remove(freed);
+            pulled.add(caught);
+            if (caught instanceof Player player) Messages.send(player, "customitem.orb-pulled");
+            Messages.debug(DebugCategory.ITEMS, "Orb of Gravitation pulls " + caught.getName() + " in place of " + freed.getName() + " - Blink Swap");
         }
     }
 

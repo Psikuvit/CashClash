@@ -140,8 +140,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         playAlchemistBlinkVisual(targetLocation);
 
         OrbOfGravitationHandler orb = CashClashPlugin.getInstance().getCustomItemManager().getHandler(OrbOfGravitationHandler.class);
-        orb.releaseOnTeleport(player, target);
-        orb.releaseOnTeleport(target, player);
+        orb.swapPlaces(player, target);
         player.teleport(targetLocation);
         target.teleport(playerLocation);
 
