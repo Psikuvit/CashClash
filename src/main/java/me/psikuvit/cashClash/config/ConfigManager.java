@@ -1053,6 +1053,17 @@ public class ConfigManager {
     }
 
 
+    /**
+     * What Final Stand's closing border deals to a player outside it, however far out they are.
+     */
+    public double getPTPBorderDamage() {
+        return Math.max(0, config.getDouble("gamemodes.protect-the-president.border.damage", 2.0));
+    }
+
+    public int getPTPBorderDamageIntervalTicks() {
+        return Math.max(1, (int) Math.round(config.getDouble("gamemodes.protect-the-president.border.damage-interval-seconds", 1.0) * 20));
+    }
+
     public boolean isPTPBuffiesEnabled() {
         return config.getBoolean("gamemodes.protect-the-president.buffies.enabled", true);
     }

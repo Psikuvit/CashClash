@@ -628,6 +628,11 @@ gamemodes:
     potion-duration-bonus-percent: 40.0
     # HP buff: permanent max-health increase, applied via the health modifier system (4.0 = 2 hearts)
     hp-heal-amount: 4.0
+    # Final Stand's closing border: what a player outside it takes (2 = one heart) every
+    # damage-interval-seconds. The same however far out they are, and armor doesn't lower it
+    border:
+      damage: 2.0
+      damage-interval-seconds: 1.0
     # Buffies: a neutral tag on the map's neutraltag spots, with Kill Confirm's money tag rules
     # (beam, capture time, overtime, contested, Final Stand). It gives a random president buff
     # (Extra Hearts, Strength, Speed or Potion Duration) to the capturer until they die. Buffies

@@ -33,6 +33,7 @@ import java.math.RoundingMode;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -97,6 +98,7 @@ public class DamageStackingListener implements Listener {
     private final Map<UUID, Swing> swings = new HashMap<>();
     private final Map<UUID, Integer> noKnockbackTick = new HashMap<>();
     private final Map<UUID, int[]> debugLines = new HashMap<>();
+    private final Map<UUID, Integer> borderHits = new HashMap<>();
 
     public DamageStackingListener(GameManager gameManager, ConfigManager configManager, MythicItemManager mythicManager,
                                   WeaponItemManager weaponItemManager, ClientMotionManager clientMotionManager) {
@@ -140,6 +142,10 @@ public class DamageStackingListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onHitStart(EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.WORLD_BORDER) {
+            if (event.getEntity() instanceof Player victim && gameManager.getPlayerSession(victim) != null) dealBorderDamage(event, victim);
+            return;
+        }
         if (!(event.getEntity() instanceof Player victim) || UNTOUCHED.contains(event.getCause())
                 || gameManager.getPlayerSession(victim) == null) return;
         UUID victimId = victim.getUniqueId();
@@ -322,6 +328,26 @@ public class DamageStackingListener implements Listener {
     }
 
     /**
+     * Vanilla's border hurts every tick its victim has no i-frames, for more the further out they
+     * are, so 20 blocks out was an instant death. In a game it deals the configured damage at the
+     * configured pace instead, wherever outside they are and whatever they wear, never stacked.
+     */
+    private void dealBorderDamage(EntityDamageEvent event, Player victim) {
+        int tick = Bukkit.getCurrentTick();
+        Integer last = borderHits.get(victim.getUniqueId());
+        if (last != null && tick - last < configManager.getPTPBorderDamageIntervalTicks()) {
+            event.setCancelled(true);
+            return;
+        }
+        borderHits.put(victim.getUniqueId(), tick);
+        event.setDamage(configManager.getPTPBorderDamage());
+        for (EntityDamageEvent.DamageModifier modifier : List.of(EntityDamageEvent.DamageModifier.MAGIC, EntityDamageEvent.DamageModifier.RESISTANCE)) {
+            if (event.isApplicable(modifier)) event.setDamage(modifier, 0);
+        }
+        Messages.debug(victim, DebugCategory.COMBAT, "Outside the border: " + format(dealt(event)) + " damage");
+    }
+
+    /**
      * What a hit takes off a player, golden hearts included.
      */
     private static double dealt(EntityDamageEvent event) {
@@ -375,6 +401,7 @@ public class DamageStackingListener implements Listener {
         swings.remove(id);
         noKnockbackTick.remove(id);
         debugLines.remove(id);
+        borderHits.remove(id);
     }
 
     // ==================== DEBUG CHAT ====================
