@@ -727,6 +727,8 @@ messages:
      you-are-frozen: "<aqua>You are frozen in place!</aqua>"
      alchemist-taunt-activated: "<gold>Alchemist Wand: TAUNT! Teammates chained together.</gold>"
      alchemist-taunt-ended: "<gray>Alchemist Wand: Taunt has ended.</gray>"
+     alchemist-taunt-cut-debug: "<dark_gray>[Taunt debug]</dark_gray> <gray>Invincible against a teammate's moved hit: Taunt <yellow>-{cut}s</yellow>, <yellow>{left}s</yellow> left</gray>"
+     alchemist-taunt-direct-debug: "<dark_gray>[Taunt debug]</dark_gray> <gray>Invincible against a hit aimed at you: no cut, <yellow>{left}s</yellow> left</gray>"
      alchemist-blink-protected: "<aqua>Blink Swap! You absorb the next {hits} hits for {seconds}s.</aqua>"
      alchemist-blink-flag-carrier: "<red>You can't swap places with the flag carrier!</red>"
      alchemist-blink-protection-used: "<gray>Blink Swap protection used up.</gray>"

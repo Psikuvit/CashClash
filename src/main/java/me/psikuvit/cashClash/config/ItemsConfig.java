@@ -602,6 +602,10 @@ public class ItemsConfig {
         return config.getDouble("mythic-items.alchemist-wand.taunt.invincible-hit-cut-seconds", 1.0);
     }
 
+    public boolean isAlchemistTauntInvincibleHitDebug() {
+        return config.getBoolean("mythic-items.alchemist-wand.taunt.invincible-hit-debug", false);
+    }
+
     public int getAlchemistTauntCooldown() {
         return config.getInt("mythic-items.alchemist-wand.taunt.cooldown-seconds", 26);
     }

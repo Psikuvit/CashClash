@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
 import me.psikuvit.cashClash.manager.items.custom.OrbOfGravitationHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.CooldownManager;
+import me.psikuvit.cashClash.util.FormatUtils;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.ParticleUtils;
@@ -980,12 +981,22 @@ public class AlchemistWandHandler extends MythicItemHandler {
     public void onInvincibleRedirectedHit(Player wielder) {
         UUID uuid = wielder.getUniqueId();
         TauntSession taunt = alchemistTaunts.get(uuid);
-        if (taunt == null || !alchemistTauntRedirecting.contains(uuid)) return;
+        if (taunt == null || taunt.expiresAt() <= System.currentTimeMillis()) return;
+        boolean debug = cfg.isAlchemistTauntInvincibleHitDebug();
+        if (!alchemistTauntRedirecting.contains(uuid)) {
+            if (debug) Messages.send(wielder, "mythic.alchemist-taunt-direct-debug",
+                    "left", FormatUtils.formatDecimal((taunt.expiresAt() - System.currentTimeMillis()) / 1000.0, 1));
+            return;
+        }
         long cutMs = (long) (cfg.getAlchemistTauntInvincibleHitCutSeconds() * 1000);
         alchemistTaunts.put(uuid, new TauntSession(uuid, taunt.chainedPlayers(), taunt.edges(),
                 taunt.expiresAt() - cutMs, taunt.tickTask()));
+        long leftMs = taunt.expiresAt() - cutMs - System.currentTimeMillis();
         Messages.debug(wielder, DebugCategory.MYTHIC, "ALCHEMIST_WAND: Invincible against a moved hit - Taunt "
-                + cutMs + "ms shorter, " + (taunt.expiresAt() - cutMs - System.currentTimeMillis()) + "ms left");
+                + cutMs + "ms shorter, " + leftMs + "ms left");
+        if (debug) Messages.send(wielder, "mythic.alchemist-taunt-cut-debug",
+                "cut", FormatUtils.formatDecimal(cutMs / 1000.0, 1), "left", FormatUtils.formatDecimal(Math.max(0, leftMs) / 1000.0, 1));
+        if (leftMs <= 0) endAlchemistTaunt(wielder, true);
     }
 
     // ==================== LIFECYCLE ====================
