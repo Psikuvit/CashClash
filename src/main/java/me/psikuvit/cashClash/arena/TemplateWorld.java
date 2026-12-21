@@ -67,6 +67,7 @@ public class TemplateWorld {
     // A payload map plays Payload and nothing else
     public static final int PAYLOAD_CHECKPOINTS = 4;
     private boolean payloadMap;
+    private String payloadModel;
     private final Map<Integer, PayloadCheckpoint> payloadCheckpoints;
 
     // The outlines around a payload map's spawns that give whoever is inside Resistance
@@ -437,6 +438,18 @@ public class TemplateWorld {
 
     public void setPayloadMap(boolean payloadMap) {
         this.payloadMap = payloadMap;
+    }
+
+    /**
+     * The name of the payload model this map picked ({@code gamemodes.payload.models}), or null
+     * for the default one.
+     */
+    public String getPayloadModel() {
+        return payloadModel;
+    }
+
+    public void setPayloadModel(String payloadModel) {
+        this.payloadModel = payloadModel;
     }
 
     /**

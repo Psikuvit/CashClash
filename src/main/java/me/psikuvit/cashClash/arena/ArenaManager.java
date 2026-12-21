@@ -362,6 +362,7 @@ public class ArenaManager {
 
     private void loadPayload(FileConfiguration cfg, TemplateWorld tpl) {
         tpl.setPayloadMap(cfg.getBoolean("payload.map", false));
+        tpl.setPayloadModel(cfg.getString("payload.model"));
         for (TeamColor team : TeamColor.values()) {
             for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
                 for (int position = 1; position <= TemplateWorld.PAYLOAD_SPAWN_POSITIONS; position++) {
@@ -438,6 +439,7 @@ public class ArenaManager {
 
     private void savePayload(FileConfiguration cfg, TemplateWorld tpl) {
         if (tpl.isPayloadMap()) cfg.set("payload.map", true);
+        if (tpl.getPayloadModel() != null) cfg.set("payload.model", tpl.getPayloadModel());
         for (TeamColor team : TeamColor.values()) {
             for (int spawn = 1; spawn <= TemplateWorld.PAYLOAD_SPAWNS; spawn++) {
                 for (int position = 1; position <= TemplateWorld.PAYLOAD_SPAWN_POSITIONS; position++) {

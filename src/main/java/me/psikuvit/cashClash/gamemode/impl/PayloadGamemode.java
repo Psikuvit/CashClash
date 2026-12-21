@@ -414,8 +414,8 @@ public class PayloadGamemode extends Gamemode {
     private void animate() {
         if (animation == null) return;
         switch (cartState) {
-            case FORWARD -> animation.tick(config.getPayloadAnimationForwardTicksPerFrame(), false);
-            case BACKWARD -> animation.tick(config.getPayloadAnimationBackwardTicksPerFrame(), true);
+            case FORWARD -> animation.tick(false);
+            case BACKWARD -> animation.tick(true);
             default -> { }
         }
     }
@@ -616,7 +616,8 @@ public class PayloadGamemode extends Gamemode {
             return;
         }
         Messages.debug(DEBUG, "Payload: found " + cart.getPartCount() + " part(s), " + cart.getCollisionPartCount() + " collision");
-        animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadAnimationFrames());
+        animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadModel(template.getPayloadModel()),
+                config.getPayloadModels().values());
         if (path != null && !path.isEmpty()) cart.place(path.positionAt(distance), path.yawAt(distance));
     }
 

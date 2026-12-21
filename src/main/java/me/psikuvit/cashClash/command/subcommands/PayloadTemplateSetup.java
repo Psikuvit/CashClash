@@ -15,6 +15,7 @@ import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.payload.PayloadAnimation;
 import me.psikuvit.cashClash.util.game.payload.PayloadCart;
 import me.psikuvit.cashClash.util.game.payload.PayloadGuide;
+import me.psikuvit.cashClash.util.game.payload.PayloadModel;
 import me.psikuvit.cashClash.util.game.payload.PayloadPath;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -31,6 +32,7 @@ import org.bukkit.util.BlockVector;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +61,8 @@ import java.util.stream.IntStream;
  *         along a checkpoint and back</li>
  *     <li>{@code guides <templateId>} - shows or hides the lines and labels drawn in the template</li>
  *     <li>{@code show <templateId>} - what's set and what's still missing</li>
+ *     <li>{@code model <templateId> <model>} - the payload model the map shows
+ *         ({@code gamemodes.payload.models})</li>
  * </ul>
  * Every point is stood on: the player's spot, centred on its block.
  */
@@ -66,7 +70,7 @@ public class PayloadTemplateSetup {
 
     private static final List<String> ACTIONS = List.of("start", "addpoint", "removepoint", "end", "set",
             "clearbarriers", "tagparts", "untagparts", "preview", "previewstop", "guides", "show",
-            "removestart", "removeend", "remove");
+            "removestart", "removeend", "remove", "model");
     private static final List<String> DIRECTIONS = Arrays.stream(PayloadDirection.values())
             .map(d -> d.name().toLowerCase(Locale.ROOT)).toList();
     private static final int BARRIER_STACK = 64;
@@ -114,6 +118,7 @@ public class PayloadTemplateSetup {
             case "previewstop" -> stopPreview(sender);
             case "guides" -> toggleGuides(sender, args);
             case "show" -> show(sender, args);
+            case "model" -> setModel(sender, args);
             default -> Messages.send(sender, "template.payload-usage");
         }
     }
@@ -161,6 +166,8 @@ public class PayloadTemplateSetup {
                 case "tagparts", "untagparts" -> i == 3 ? templates : i == 4 ? List.of("8", "16") : List.of();
                 case "preview" -> i == 3 ? templates : i == 4 ? checkpoints : List.of();
                 case "guides", "show" -> i == 3 ? templates : List.of();
+                case "model" -> i == 3 ? templates
+                        : i == 4 ? new ArrayList<>(CashClashPlugin.getInstance().getConfigManager().getPayloadModels().keySet()) : List.of();
                 default -> i == 3 ? List.of("map") : List.of();
             };
         }
@@ -523,14 +530,14 @@ public class PayloadTemplateSetup {
         double turn = config.getPayloadTurnDegreesPerSecond() / 20.0;
         double[] distance = {0};
         UUID uuid = player.getUniqueId();
-        PayloadAnimation animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadAnimationFrames());
-        int ticksPerFrame = config.getPayloadAnimationForwardTicksPerFrame();
+        PayloadAnimation animation = new PayloadAnimation(cart.getModelParts(), config.getPayloadModel(tpl.getPayloadModel()),
+                config.getPayloadModels().values());
 
         BukkitTask task = SchedulerUtils.runTaskTimer(() -> {
             if (cart.isFacing(path.yawAt(distance[0]))) distance[0] = Math.min(path.length(), distance[0] + step);
             List<Player> players = tpl.getWorld().getPlayers();
             cart.moveTo(path.positionAt(distance[0]), path.yawAt(distance[0]), turn);
-            animation.tick(ticksPerFrame, false);
+            animation.tick(false);
             cart.collide(players);
             if (distance[0] >= path.length()) finishPreview(uuid);
         }, 1L, 1L);
@@ -555,6 +562,52 @@ public class PayloadTemplateSetup {
         Messages.send(player, "template.payload-preview-stopped");
     }
 
+    // ==================== MODEL ====================
+
+    private void setModel(CommandSender sender, String[] args) {
+        ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+        Map<String, PayloadModel> models = config.getPayloadModels();
+        String names = String.join(", ", models.keySet());
+        if (args.length < 4) {
+            Messages.send(sender, "template.payload-model-usage", "models", names);
+            return;
+        }
+        TemplateWorld tpl = template(sender, args[2]);
+        if (tpl == null) return;
+        PayloadModel model = models.get(args[3].toLowerCase(Locale.ROOT));
+        if (model == null) {
+            Messages.send(sender, "template.payload-model-unknown", "model", args[3], "models", names);
+            return;
+        }
+
+        tpl.setPayloadModel(model.name());
+        save(args[2]);
+        Messages.send(sender, "template.payload-model-set", "template_id", args[2], "model", model.name(),
+                "parts", String.valueOf(showModelInTemplate(tpl, model, models.values())));
+    }
+
+    /**
+     * Switches the template's own built display parts to the model right away (and saves the world,
+     * which games are copied from), so it looks in the template the way it will in a game.
+     *
+     * @return how many display parts show it, 0 when the template isn't loaded
+     */
+    private static int showModelInTemplate(TemplateWorld tpl, PayloadModel model, Collection<PayloadModel> allModels) {
+        World world = tpl.getWorld();
+        PayloadPoint origin = tpl.getPayloadCheckpoint(1).getStart();
+        if (world == null || origin == null) return 0;
+        ConfigManager config = CashClashPlugin.getInstance().getConfigManager();
+        Location center = origin.location().clone();
+        center.setWorld(world);
+        double radius = config.getPayloadPartSearchRadius();
+        String partTag = config.getPayloadPartTag();
+        Collection<Entity> parts = world.getNearbyEntities(center, radius, radius, radius,
+                entity -> entity.getScoreboardTags().contains(partTag));
+        int shown = new PayloadAnimation(parts, model, allModels).getDisplayCount();
+        if (shown > 0) world.save();
+        return shown;
+    }
+
     // ==================== SHOW ====================
 
     private void toggleGuides(CommandSender sender, String[] args) {
@@ -577,6 +630,8 @@ public class PayloadTemplateSetup {
 
         Messages.send(sender, "template.payload-show-title", "template_id", args[2],
                 "map", tpl.isPayloadMap() ? "yes" : "no");
+        Messages.send(sender, "template.payload-status-model", "model",
+                CashClashPlugin.getInstance().getConfigManager().getPayloadModel(tpl.getPayloadModel()).name());
         List<String> missing = new ArrayList<>();
         if (!tpl.isPayloadMap()) missing.add("map");
         for (int c = 1; c <= TemplateWorld.PAYLOAD_CHECKPOINTS; c++) {

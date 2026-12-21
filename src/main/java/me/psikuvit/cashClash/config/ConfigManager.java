@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.config;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.game.payload.PayloadModel;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
@@ -16,8 +17,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
@@ -932,27 +935,45 @@ public class ConfigManager {
     }
 
     /**
-     * The item models the cart's animation steps through, in order; unparsable keys are skipped.
+     * Every payload model a template can pick, by lowercase name, in config order; unparsable
+     * frame keys are skipped.
      */
-    public List<NamespacedKey> getPayloadAnimationFrames() {
-        List<NamespacedKey> frames = new ArrayList<>();
-        for (String frame : config.getStringList("gamemodes.payload.animation.frames")) {
-            NamespacedKey key = NamespacedKey.fromString(frame.toLowerCase(Locale.ROOT));
-            if (key != null) {
-                frames.add(key);
-            } else {
-                Messages.debug(DebugCategory.CONFIG, "Unknown payload animation frame: " + frame);
+    public Map<String, PayloadModel> getPayloadModels() {
+        Map<String, PayloadModel> models = new LinkedHashMap<>();
+        ConfigurationSection section = config.getConfigurationSection("gamemodes.payload.models");
+        if (section == null) return models;
+        for (String name : section.getKeys(false)) {
+            String path = "gamemodes.payload.models." + name;
+            List<NamespacedKey> frames = new ArrayList<>();
+            for (String frame : config.getStringList(path + ".frames")) {
+                NamespacedKey key = NamespacedKey.fromString(frame.toLowerCase(Locale.ROOT));
+                if (key != null) {
+                    frames.add(key);
+                } else {
+                    Messages.debug(DebugCategory.CONFIG, "Unknown frame in payload model " + name + ": " + frame);
+                }
             }
+            String id = name.toLowerCase(Locale.ROOT);
+            models.put(id, new PayloadModel(id, frames, config.getInt(path + ".forward-ticks-per-frame", 6),
+                    config.getInt(path + ".backward-ticks-per-frame", 12)));
         }
-        return frames;
+        return models;
     }
 
-    public int getPayloadAnimationForwardTicksPerFrame() {
-        return config.getInt("gamemodes.payload.animation.forward-ticks-per-frame", 6);
+    public String getPayloadDefaultModel() {
+        return config.getString("gamemodes.payload.default-model", "cart").toLowerCase(Locale.ROOT);
     }
 
-    public int getPayloadAnimationBackwardTicksPerFrame() {
-        return config.getInt("gamemodes.payload.animation.backward-ticks-per-frame", 12);
+    /**
+     * The named model, or the default one when the name is unset or no longer in the config
+     * (then the first listed, then a model with no frames).
+     */
+    public PayloadModel getPayloadModel(String name) {
+        Map<String, PayloadModel> models = getPayloadModels();
+        PayloadModel model = name != null ? models.get(name.toLowerCase(Locale.ROOT)) : null;
+        if (model == null) model = models.get(getPayloadDefaultModel());
+        if (model == null && !models.isEmpty()) model = models.values().iterator().next();
+        return model != null ? model : new PayloadModel("none", List.of(), 6, 12);
     }
 
     public boolean isPayloadCollisionInvisible() {
