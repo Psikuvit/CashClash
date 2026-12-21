@@ -640,11 +640,10 @@ gamemodes:
       warning-seconds: 15
       lifespan-seconds: 9
       # The enchanted potions over a buffed player's head: height over their eyes, the gap
-      # between two potions side by side, how far sideways they all move while a Hunter's Mark
-      # or Warden Gloves icon is over them, and size
+      # between two icons in the row (a Hunter's Mark or Warden Gloves icon over them joins it,
+      # and the row stays centred), and size
       overhead-height: 0.9
       overhead-spacing: 0.35
-      overhead-side-offset: 0.5
       overhead-scale: 0.5
 
 # ============================================

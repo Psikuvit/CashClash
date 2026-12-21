@@ -2,6 +2,8 @@ package me.psikuvit.cashClash.manager.items.mythic;
 
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.config.ItemsConfig;
+import me.psikuvit.cashClash.game.GameSession;
+import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.items.custom.HuntersMarkHandler;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.SchedulerUtils;
@@ -23,9 +25,11 @@ import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -34,14 +38,20 @@ import java.util.UUID;
  * During Rising Fury, a warden glove over every enemy the wielder can reach, seen by the
  * wielder alone. Over a target that also has a Hunter's Mark the wielder sees the two side by
  * side - the glove to the left, the "+N%" to the right - and whichever is left re-centres once
- * the other goes. Everyone else keeps seeing the mark's own text in the middle: the wielder gets
- * their own copy of it to move, and the shared one is hidden from them.
+ * the other goes. Over a Protect the President buffie holder the glove, the mark and the potions
+ * make one evenly spaced, centred row. Everyone else keeps seeing the shared icons centred
+ * without the glove: the wielder gets their own copies to move, and the shared ones are hidden
+ * from them.
  */
 final class RisingFuryIcons {
 
     private static final long UPDATE_TICKS = 2L;
 
-    private record Icon(ItemDisplay glove, TextDisplay markCopy, TextDisplay hiddenMark) {}
+    /**
+     * @param shared the target's Hunter's Mark, if any, then their buffie potions, left to right
+     * @param copies the wielder's own copy of each of them
+     */
+    private record Icon(ItemDisplay glove, List<Display> shared, List<Display> copies) {}
 
     private final ItemsConfig cfg;
     private final Map<UUID, Map<UUID, Icon>> icons = new HashMap<>();
@@ -61,13 +71,6 @@ final class RisingFuryIcons {
         if (task != null) task.cancel();
         Map<UUID, Icon> shown = icons.remove(wielder.getUniqueId());
         if (shown != null) shown.values().forEach(icon -> remove(wielder, icon));
-    }
-
-    boolean isShownOver(UUID target) {
-        for (Map<UUID, Icon> shown : icons.values()) {
-            if (shown.containsKey(target)) return true;
-        }
-        return false;
     }
 
     void stopAll() {
@@ -97,12 +100,16 @@ final class RisingFuryIcons {
 
             Icon icon = shown.get(target.getUniqueId());
             TextDisplay mark = marks.getMarkText(target.getUniqueId());
-            if (icon == null || icon.hiddenMark() != mark) {
+            List<ItemDisplay> buffies = buffiesOver(target);
+            List<Display> shared = new ArrayList<>();
+            if (mark != null) shared.add(mark);
+            shared.addAll(buffies);
+            if (icon == null || !icon.shared().equals(shared)) {
                 if (icon != null) remove(wielder, icon);
-                icon = create(wielder, target, mark);
+                icon = create(wielder, target, shared);
                 shown.put(target.getUniqueId(), icon);
             }
-            place(icon, target, mark);
+            place(icon, target, !buffies.isEmpty());
         }
 
         Iterator<Map.Entry<UUID, Icon>> it = shown.entrySet().iterator();
@@ -114,7 +121,7 @@ final class RisingFuryIcons {
         }
     }
 
-    private Icon create(Player wielder, LivingEntity target, TextDisplay mark) {
+    private Icon create(Player wielder, LivingEntity target, List<Display> shared) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
         Location at = target.getEyeLocation();
         ItemDisplay glove = at.getWorld().spawn(at, ItemDisplay.class, display -> {
@@ -130,46 +137,80 @@ final class RisingFuryIcons {
         });
         wielder.showEntity(plugin, glove);
 
-        TextDisplay copy = null;
-        if (mark != null) {
-            copy = at.getWorld().spawn(mark.getLocation(), TextDisplay.class, display -> {
-                display.text(mark.text());
-                display.setBillboard(Display.Billboard.CENTER);
-                display.setSeeThrough(true);
-                display.setShadowed(false);
-                display.setPersistent(false);
-                display.setVisibleByDefault(false);
-                display.setTeleportDuration(1);
-            });
+        List<Display> copies = new ArrayList<>();
+        for (Display display : shared) {
+            Display copy = copyOf(display);
             wielder.showEntity(plugin, copy);
-            wielder.hideEntity(plugin, mark);
+            wielder.hideEntity(plugin, display);
+            copies.add(copy);
         }
-        return new Icon(glove, copy, mark);
+        return new Icon(glove, shared, copies);
     }
 
-    private void place(Icon icon, LivingEntity target, TextDisplay mark) {
-        boolean sideBySide = icon.markCopy() != null;
-        float scale = (float) cfg.getWardenFuryIconScale();
-        icon.glove().teleport(target.getEyeLocation().add(0, cfg.getWardenFuryIconHeight(), 0));
-        Transformation glove = icon.glove().getTransformation();
-        icon.glove().setTransformation(new Transformation(
-                new Vector3f(sideBySide ? (float) -cfg.getWardenFuryIconSideOffset() : 0f, 0f, 0f),
-                glove.getLeftRotation(), new Vector3f(scale, scale, scale), glove.getRightRotation()));
+    private static Display copyOf(Display original) {
+        Class<? extends Display> type = original instanceof TextDisplay ? TextDisplay.class : ItemDisplay.class;
+        return original.getWorld().spawn(original.getLocation(), type, copy -> {
+            if (copy instanceof TextDisplay text) {
+                text.text(((TextDisplay) original).text());
+                text.setSeeThrough(true);
+                text.setShadowed(false);
+            } else if (copy instanceof ItemDisplay item) {
+                item.setItemStack(((ItemDisplay) original).getItemStack());
+                item.setBrightness(original.getBrightness());
+            }
+            copy.setTransformation(original.getTransformation());
+            copy.setBillboard(Display.Billboard.CENTER);
+            copy.setPersistent(false);
+            copy.setVisibleByDefault(false);
+            copy.setTeleportDuration(1);
+        });
+    }
 
-        if (!sideBySide) return;
-        icon.markCopy().teleport(mark.getLocation());
-        Transformation text = icon.markCopy().getTransformation();
-        icon.markCopy().setTransformation(new Transformation(
-                new Vector3f((float) cfg.getWardenFuryMarkSideOffset(), 0f, 0f),
-                text.getLeftRotation(), text.getScale(), text.getRightRotation()));
+    private void place(Icon icon, LivingEntity target, boolean buffieRow) {
+        float scale = (float) cfg.getWardenFuryIconScale();
+        Transformation glove = icon.glove().getTransformation();
+        icon.glove().setTransformation(new Transformation(glove.getTranslation(), glove.getLeftRotation(),
+                new Vector3f(scale, scale, scale), glove.getRightRotation()));
+
+        List<Display> copies = icon.copies();
+        for (int i = 0; i < copies.size(); i++) {
+            copies.get(i).teleport(icon.shared().get(i).getLocation());
+        }
+        if (buffieRow) {
+            icon.glove().teleport(icon.shared().getLast().getLocation());
+            double spacing = cfg.getWardenFuryBuffieRowSpacing();
+            double left = -copies.size() * spacing / 2.0;
+            setSideOffset(icon.glove(), left);
+            for (int i = 0; i < copies.size(); i++) setSideOffset(copies.get(i), left + (i + 1) * spacing);
+            return;
+        }
+        icon.glove().teleport(target.getEyeLocation().add(0, cfg.getWardenFuryIconHeight(), 0));
+        setSideOffset(icon.glove(), copies.isEmpty() ? 0 : -cfg.getWardenFuryIconSideOffset());
+        copies.forEach(mark -> setSideOffset(mark, cfg.getWardenFuryMarkSideOffset()));
+    }
+
+    private static void setSideOffset(Display display, double x) {
+        Transformation t = display.getTransformation();
+        display.setTransformation(new Transformation(new Vector3f((float) x, 0f, 0f),
+                t.getLeftRotation(), t.getScale(), t.getRightRotation()));
+    }
+
+    private static List<ItemDisplay> buffiesOver(LivingEntity target) {
+        if (!(target instanceof Player player)) return List.of();
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
+        return session != null && session.getGamemode() instanceof ProtectThePresidentGamemode ptp
+                ? ptp.getBuffies().getOverheads(player.getUniqueId()) : List.of();
     }
 
     private static void remove(Player wielder, Icon icon) {
         if (icon.glove().isValid()) icon.glove().remove();
-        if (icon.markCopy() != null && icon.markCopy().isValid()) icon.markCopy().remove();
-        if (wielder != null && icon.hiddenMark() != null && icon.hiddenMark().isValid()) {
-            wielder.showEntity(CashClashPlugin.getInstance(), icon.hiddenMark());
-        }
+        icon.copies().forEach(copy -> {
+            if (copy.isValid()) copy.remove();
+        });
+        if (wielder == null) return;
+        icon.shared().forEach(display -> {
+            if (display.isValid()) wielder.showEntity(CashClashPlugin.getInstance(), display);
+        });
     }
 
     private static double reach(Player player) {

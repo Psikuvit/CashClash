@@ -10,7 +10,6 @@ import me.psikuvit.cashClash.gamemode.impl.KCZone;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.manager.items.custom.HuntersMarkHandler;
 import me.psikuvit.cashClash.manager.items.custom.OverdriveHandler;
-import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
@@ -34,6 +33,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -453,8 +453,8 @@ public final class PTPBuffies {
     }
 
     /**
-     * Keeps each holder's potions over their head, side by side, all shifted aside while a
-     * Hunter's Mark or Warden Gloves icon is over them too.
+     * Keeps each holder's potions over their head in one evenly spaced row centred on them,
+     * together with a Hunter's Mark over them (first in the row).
      */
     private void tickOverheads() {
         for (Map.Entry<UUID, Set<PresidentialBuff>> entry : holders.entrySet()) {
@@ -465,13 +465,13 @@ public final class PTPBuffies {
                 continue;
             }
             Location at = overheadSpot(player);
-            double shift = sideShift(uuid);
-            double spacing = config().getPTPBuffieOverheadSpacing();
             Map<PresidentialBuff, ItemDisplay> displays = overheadsOf(uuid);
-            int count = entry.getValue().size();
+            TextDisplay mark = markText(uuid);
+            int slots = entry.getValue().size() + (mark != null ? 1 : 0);
             int index = 0;
+            if (mark != null) setSideOffset(mark, slotX(index++, slots));
             for (PresidentialBuff buff : entry.getValue()) {
-                float x = (float) ((index++ - (count - 1) / 2.0) * spacing + shift);
+                float x = slotX(index++, slots);
                 ItemDisplay display = displays.get(buff);
                 if (display == null || !display.isValid()) {
                     display = spawnPotionDisplay(at, buff, true);
@@ -484,7 +484,23 @@ public final class PTPBuffies {
         }
     }
 
-    private static void setSideOffset(ItemDisplay display, float x) {
+    /**
+     * The potions over a player, left to right - empty when they hold no buffie.
+     */
+    public List<ItemDisplay> getOverheads(UUID uuid) {
+        Map<PresidentialBuff, ItemDisplay> displays = overheads.get(uuid);
+        return displays == null ? List.of() : displays.values().stream().filter(ItemDisplay::isValid).toList();
+    }
+
+    private float slotX(int index, int slots) {
+        return (float) ((index - (slots - 1) / 2.0) * config().getPTPBuffieOverheadSpacing());
+    }
+
+    private static TextDisplay markText(UUID uuid) {
+        return CashClashPlugin.getInstance().getCustomItemManager().getHandler(HuntersMarkHandler.class).getMarkText(uuid);
+    }
+
+    private static void setSideOffset(Display display, float x) {
         Transformation t = display.getTransformation();
         if (t.getTranslation().x == x) return;
         display.setTransformation(new Transformation(new Vector3f(x, 0, 0), t.getLeftRotation(), t.getScale(), t.getRightRotation()));
@@ -494,17 +510,6 @@ public final class PTPBuffies {
         Location at = player.getEyeLocation().add(0, config().getPTPBuffieOverheadHeight(), 0);
         at.setPitch(0f);
         return at;
-    }
-
-    /**
-     * How far aside the potions move for another icon over the same head. The displays face each
-     * viewer, so the shift is sideways for everyone.
-     */
-    private double sideShift(UUID uuid) {
-        CashClashPlugin plugin = CashClashPlugin.getInstance();
-        boolean shared = plugin.getCustomItemManager().getHandler(HuntersMarkHandler.class).getMarkText(uuid) != null
-                || plugin.getMythicItemManager().getHandler(WardenGlovesHandler.class).hasFuryIconOver(uuid);
-        return shared ? config().getPTPBuffieOverheadSideOffset() : 0;
     }
 
     private ItemDisplay spawnPotionDisplay(Location at, PresidentialBuff buff, boolean glint) {
@@ -526,6 +531,8 @@ public final class PTPBuffies {
     private void removeOverheads(UUID uuid) {
         Map<PresidentialBuff, ItemDisplay> displays = overheads.remove(uuid);
         if (displays == null) return;
+        TextDisplay mark = markText(uuid);
+        if (mark != null) setSideOffset(mark, 0);
         displays.values().forEach(display -> {
             if (display.isValid()) display.remove();
         });

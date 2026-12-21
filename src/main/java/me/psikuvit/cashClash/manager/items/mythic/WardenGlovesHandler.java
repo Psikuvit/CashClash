@@ -388,13 +388,6 @@ public class WardenGlovesHandler extends MythicItemHandler {
     }
 
     /**
-     * Whether some Rising Fury wielder sees a glove icon over this player.
-     */
-    public boolean hasFuryIconOver(UUID target) {
-        return furyIcons.isShownOver(target);
-    }
-
-    /**
      * Applies (or clears, at {@code stacks == 0}) Rising Fury's reach-stack modifiers by
      * re-issuing the held ItemStack's meta - attribute modifiers live on the item itself, not a
      * runtime AttributeInstance. Damage/speed are untouched here; they're the item's permanent

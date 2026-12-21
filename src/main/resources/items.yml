@@ -203,6 +203,9 @@ mythic-items:
         # mark's "+N%" this far right (for the wielder only); alone, each sits in the middle
         glove-side-offset: 0.35
         mark-side-offset: 0.35
+        # Over a Protect the President buffie holder, the glove, the mark and the potions are one
+        # centred row (for the wielder only) with this gap between two icons
+        buffie-row-spacing: 0.45
 
   # BlazeBite Crossbows - no shot limit; each player's shots alternate between a Glacier arrow
   # (frostbite/freeze) and a Volcano arrow (Magma Storm), whatever they hit.

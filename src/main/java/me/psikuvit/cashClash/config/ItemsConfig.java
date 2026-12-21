@@ -487,6 +487,14 @@ public class ItemsConfig {
         return config.getDouble("mythic-items.warden-gloves.rising-fury.icon.mark-side-offset", 0.35);
     }
 
+    /**
+     * The gap between two icons over a Protect the President buffie holder while the wielder's
+     * glove is in the row.
+     */
+    public double getWardenFuryBuffieRowSpacing() {
+        return config.getDouble("mythic-items.warden-gloves.rising-fury.icon.buffie-row-spacing", 0.45);
+    }
+
     public int getWardenRisingFuryCooldown() {
         return config.getInt("mythic-items.warden-gloves.rising-fury.cooldown-seconds", 30);
     }

@@ -1077,10 +1077,6 @@ public class ConfigManager {
         return config.getDouble("gamemodes.protect-the-president.buffies.overhead-height", 0.9);
     }
 
-    public double getPTPBuffieOverheadSideOffset() {
-        return config.getDouble("gamemodes.protect-the-president.buffies.overhead-side-offset", 0.5);
-    }
-
     public double getPTPBuffieOverheadSpacing() {
         return config.getDouble("gamemodes.protect-the-president.buffies.overhead-spacing", 0.35);
     }
