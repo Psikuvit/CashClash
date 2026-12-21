@@ -1540,7 +1540,7 @@ messages:
     not-in-queue: "<gold>Not in the queue ({count}):</gold> <white>{players}</white>"
     not-in-queue-in-game: "{player} <dark_gray>(in a game)</dark_gray>"
     not-in-queue-none: "<gray>Everyone online is in the queue.</gray>"
-    remove-usage: "<gray>Usage: /cc remove huntersmarktext</gray>"
+    remove-usage: "<gray>Usage: /cc remove huntersmarktext, or /cc remove builder <player></gray>"
     hunters-mark-text-removed: "<green>Removed {count} Hunter's Mark text(s) nearby.</green>"
     opme-done: "<green>You are now op.</green>"
 
