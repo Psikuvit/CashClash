@@ -184,18 +184,16 @@ public class DamageListener implements Listener {
                 Messages.debug(player, DebugCategory.COMBAT, "Taunting: damage +" + increase + "% -> " + event.getDamage());
             }
 
-            double roseReduction = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseDamageReduction(player);
+            BloomingRoseHandler rose = customItemManager.getHandler(BloomingRoseHandler.class);
+            double roseReduction = rose.getBloomingRoseDamageReduction(player);
             if (roseReduction > 0) {
                 event.setDamage(event.getDamage() * (1.0 - roseReduction / 100.0));
-                double floor = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseMinHealth(player);
-                double maxDamage = Math.max(0, player.getHealth() - floor);
-                event.setDamage(Math.min(event.getDamage(), maxDamage));
-                if (maxDamage <= 0) {
+                if (rose.isOnHealthFloor(player)) {
+                    event.setDamage(0);
                     playInvincibleHitFeedbackIfEntity(event);
                     noteInvincibleHit(player);
                 }
-                Messages.debug(player, DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "%, never below "
-                        + floor + " health -> " + event.getDamage());
+                Messages.debug(player, DebugCategory.COMBAT, "Blooming Rose: damage -" + roseReduction + "% -> " + event.getDamage());
             }
 
             handleArmorDefenseEffects(event, player);

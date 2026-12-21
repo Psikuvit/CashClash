@@ -26,6 +26,7 @@ import me.psikuvit.cashClash.gui.builder.GuiListener;
 import me.psikuvit.cashClash.listener.BlockListener;
 import me.psikuvit.cashClash.listener.ChatListener;
 import me.psikuvit.cashClash.listener.DamageListener;
+import me.psikuvit.cashClash.listener.BloomingRoseFloorListener;
 import me.psikuvit.cashClash.listener.DamageStackingListener;
 import me.psikuvit.cashClash.listener.GameListener;
 import me.psikuvit.cashClash.listener.HungerListener;
@@ -387,6 +388,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 new GuiListener(),
                 new BlockListener(configManager, gameManager, itemsConfig, practiceRangeManager, customItemManager),
                 new DamageStackingListener(gameManager, configManager, mythicItemManager, weaponItemManager, clientMotionManager),
+                new BloomingRoseFloorListener(customItemManager),
                 new DamageListener(gameManager, customArmorManager, customItemManager, mythicItemManager, weaponItemManager, cooldownManager, itemsConfig, configManager),
                 new InteractListener(gameManager, customItemManager, mythicItemManager, customArmorManager, weaponItemManager),
                 new MoveListener(gameManager, customItemManager, customArmorManager, weaponItemManager),
