@@ -13,9 +13,11 @@ import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -157,6 +159,9 @@ public class TemplateCommand extends AbstractArgCommand {
                 case "shop" -> {
                     for (String t : List.of("teamred", "teamblue")) if (t.startsWith(last)) out.add(t);
                 }
+                case "villager" -> {
+                    for (String t : villagerTypes()) if (t.startsWith(last)) out.add(t);
+                }
                 case "ctf", "minishop", "finalstandflag", "payloadspawn" -> {
                     for (String t : List.of("red", "blue")) if (t.startsWith(last)) out.add(t);
                 }
@@ -213,6 +218,10 @@ public class TemplateCommand extends AbstractArgCommand {
         }
 
         return Collections.emptyList();
+    }
+
+    private static List<String> villagerTypes() {
+        return Registry.VILLAGER_TYPE.stream().map(type -> type.getKey().getKey()).sorted().toList();
     }
 
     private void templateRegister(CommandSender sender, String[] args) {
@@ -402,6 +411,8 @@ public class TemplateCommand extends AbstractArgCommand {
             Messages.send(player, "template.show-team-blue-spawn", "index", idx, "location", formatLoc(tpl.getTeamBlueSpawn(i)));
         }
 
+        Messages.send(player, "template.show-villager-type",
+                "type", tpl.getVillagerType() != null ? tpl.getVillagerType().getKey().getKey() : "by biome");
         for (TeamColor team : TeamColor.values()) {
             for (int spot = 1; spot <= TemplateWorld.SHOP_SPOTS; spot++) {
                 Messages.send(player, "template.show-shop-spot", "team", team.getDisplayName(),
@@ -618,8 +629,21 @@ public class TemplateCommand extends AbstractArgCommand {
                         "spawn_type", type, "index", String.valueOf(idx), "template_id", templateId);
             }
             case "villager" -> {
-                tpl.addVillagerSpawnPoint(stored);
-                Messages.send(player, "template.set-villager-success", "template_id", templateId);
+                if (args.length >= 4) {
+                    Villager.Type villagerType = Registry.VILLAGER_TYPE.stream()
+                            .filter(t -> t.getKey().getKey().equalsIgnoreCase(args[3])).findFirst().orElse(null);
+                    if (villagerType == null) {
+                        Messages.send(player, "template.invalid-villager-type", "type", args[3], "types", String.join(", ", villagerTypes()));
+                        return;
+                    }
+                    tpl.setVillagerType(villagerType);
+                    Messages.send(player, "template.set-villager-type-success", "type", villagerType.getKey().getKey(), "template_id", templateId);
+                }
+                // With a type, only a map without a villager gets one: changing the type isn't adding another
+                if (args.length < 4 || tpl.getVillagersSpawnPoint().isEmpty()) {
+                    tpl.addVillagerSpawnPoint(stored);
+                    Messages.send(player, "template.set-villager-success", "template_id", templateId);
+                }
             }
             case "neutraltag" -> {
                 tpl.addNeutralTag(stored);

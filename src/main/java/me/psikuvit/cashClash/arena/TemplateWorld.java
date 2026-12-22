@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Villager;
 import org.bukkit.util.BlockVector;
 
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ public class TemplateWorld {
     public static final int SHOP_SPOTS = 4;
     private final Map<TeamColor, Location[]> shopSpawns = new EnumMap<>(TeamColor.class);
     private final List<Location> villagersSpawnPoint;
+    private Villager.Type villagerType;
 
     // CTF Flag locations
     private Location redFlagLoc;
@@ -172,6 +174,18 @@ public class TemplateWorld {
 
     public void setShopSpawn(TeamColor team, int spot, Location loc) {
         shopSpawns.computeIfAbsent(team, k -> new Location[SHOP_SPOTS])[spot - 1] = loc;
+    }
+
+    /**
+     * @return the biome look of this map's shop and mini shop villagers, or null to go by the
+     *         biome they stand in
+     */
+    public Villager.Type getVillagerType() {
+        return villagerType;
+    }
+
+    public void setVillagerType(Villager.Type villagerType) {
+        this.villagerType = villagerType;
     }
 
     /**

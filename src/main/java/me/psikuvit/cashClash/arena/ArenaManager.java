@@ -12,6 +12,8 @@ import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.configuration.ConfigurationSection;
@@ -139,6 +141,9 @@ public class ArenaManager {
                     if (loc != null) tpl.setShopSpawn(team, spot, loc);
                 }
             }
+
+            String villagerType = cfg.getString("villager-type");
+            if (villagerType != null) tpl.setVillagerType(Registry.VILLAGER_TYPE.get(NamespacedKey.minecraft(villagerType.toLowerCase(Locale.ROOT))));
 
             // Load villager spawn points
             if (cfg.contains("villagers")) {
@@ -279,6 +284,8 @@ public class ArenaManager {
                 if (loc != null) LocationUtils.serializeLocation(cfg, shopSpawnPath(team, spot), loc);
             }
         }
+
+        if (tpl.getVillagerType() != null) cfg.set("villager-type", tpl.getVillagerType().getKey().getKey());
 
         // Save villager spawn points
         int index = 0;

@@ -167,6 +167,8 @@ public class ShopManager {
         villager.setAI(false);
         villager.setSilent(true);
         villager.setPersistent(true);
+        TemplateWorld template = session.getArenaTemplate();
+        if (template != null && template.getVillagerType() != null) villager.setVillagerType(template.getVillagerType());
 
         Location tagLoc = villager.getLocation().add(0, villager.getHeight() + NAME_TAG_HEIGHT, 0);
         TextDisplay nameTag = spawnLoc.getWorld().spawn(tagLoc, TextDisplay.class, display -> {
