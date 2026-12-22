@@ -161,7 +161,8 @@ public class FlagBannerUtils {
      * tell which camera view a player is in, but Minecraft never draws your own helmet in first
      * person, so it shows in both third-person views only. It's re-sent every
      * {@value #CARRIER_HAT_RESEND_TICKS} ticks in case the client's inventory resyncs, and their
-     * real helmet goes back on their screen when they stop carrying it.
+     * real helmet goes back on their screen when they stop carrying it. A carried banner doesn't
+     * glow.
      *
      * @param banner The banner to move
      * @param player The player to follow
@@ -170,6 +171,7 @@ public class FlagBannerUtils {
      */
     public static BukkitTask createCarryingTask(BlockDisplay banner, Player player, Runnable onTaskComplete) {
         player.hideEntity(CashClashPlugin.getInstance(), banner);
+        banner.setGlowing(false);
         ItemStack carrierHat = new ItemStack(banner.getBlock().getMaterial());
 
         return SchedulerUtils.runTaskTimer(new BukkitRunnable() {
@@ -224,11 +226,12 @@ public class FlagBannerUtils {
      }
 
     /**
-     * Undoes {@link #createCarryingTask}'s view for whoever was carrying the banner - the one
-     * player it's hidden from: shows it to them again and puts their real helmet back on their
-     * own screen.
+     * Undoes {@link #createCarryingTask}'s view: the banner glows again, and whoever was carrying
+     * it - the one player it's hidden from - sees it again and gets their real helmet back on
+     * their own screen.
      */
     private static void releaseFromCarrier(BlockDisplay banner) {
+        banner.setGlowing(true);
         for (Player viewer : banner.getWorld().getPlayers()) {
             if (viewer.canSee(banner)) continue;
             viewer.showEntity(CashClashPlugin.getInstance(), banner);
