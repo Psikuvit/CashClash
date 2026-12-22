@@ -13,12 +13,15 @@ import me.psikuvit.cashClash.manager.lobby.PracticeRangeManager;
 import me.psikuvit.cashClash.manager.lobby.QueueManager;
 import me.psikuvit.cashClash.util.Messages;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -64,6 +67,16 @@ public class LobbyListener implements Listener {
         if (practiceRangeManager.isPracticing(player) && BlockListener.isPracticePlacedBlock(event.getBlock())) return;
 
         event.setCancelled(true);
+    }
+
+    /**
+     * Nobody tramples farmland, and the crops on it, outside a game.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFarmlandTrample(EntityChangeBlockEvent event) {
+        if (event.getBlock().getType() != Material.FARMLAND) return;
+        World world = event.getBlock().getWorld();
+        if (gameManager.getActiveSessions().stream().noneMatch(session -> world.equals(session.getGameWorld()))) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
