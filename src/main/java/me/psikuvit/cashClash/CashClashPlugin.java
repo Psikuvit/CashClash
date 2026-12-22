@@ -394,7 +394,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 new MoveListener(gameManager, customItemManager, customArmorManager, weaponItemManager),
                 new GameListener(configManager, cooldownManager, customArmorManager, customItemManager, gameManager, itemsConfig, mythicItemManager, respawnManager, shopManager, weaponItemManager),
                 new HungerListener(),
-                new SpeedStrengthListener(configManager),
+                new SpeedStrengthListener(configManager, gameManager),
                 new PlayerConnectionListener(configManager, gameManager, layoutManager, lobbyManager, mythicItemManager, partyManager, playerDataManager, rejoinManager, scoreboardManager, tabListManager, worldVisibilityManager),
                 new LobbyListener(gameManager, lobbyManager, layoutManager, configManager, queueManager, practiceRangeManager),
                 new AfkListener(),

@@ -75,6 +75,15 @@ spawn-area-no-block:
 # boost, 0.5 = half of it, 0 = no boost at all. Speed II and up are left as they are.
 speed-one-strength: 1.0
 
+# How fast players move in games on each template, as a multiple of vanilla's speed: 1 = vanilla,
+# 1.2 = 20% faster. Add a line per template id under templates; the rest use the default.
+# Everything else that changes speed (Speed, Slowness, items) works on top of it. After
+# /cc reload config it applies from a player's next respawn or the next game.
+base-speed:
+  default: 1.0
+  templates:
+    "1": 1.0
+
 # ============================================
 # GAME SETTINGS
 # ============================================

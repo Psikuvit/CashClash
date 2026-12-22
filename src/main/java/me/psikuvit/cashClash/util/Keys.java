@@ -134,6 +134,7 @@ public class Keys {
     public static final NamespacedKey SOUL_KATANA_DAMAGE;
     public static final NamespacedKey SOUL_KATANA_SPEED;
     public static final NamespacedKey SPEED_ONE_STRENGTH;
+    public static final NamespacedKey MAP_BASE_SPEED;
 
     /**
      * Warden Gloves' Rising Fury reach-stack modifier keys (one per stack, up to 3).
@@ -302,6 +303,7 @@ public class Keys {
         SOUL_KATANA_DAMAGE = new NamespacedKey(CashClashPlugin.getInstance(), "soul_katana_damage");
         SOUL_KATANA_SPEED = new NamespacedKey(CashClashPlugin.getInstance(), "soul_katana_speed");
         SPEED_ONE_STRENGTH = new NamespacedKey(CashClashPlugin.getInstance(), "speed_one_strength");
+        MAP_BASE_SPEED = new NamespacedKey(CashClashPlugin.getInstance(), "map_base_speed");
         WARDEN_REACH_STACK_1 = new NamespacedKey(CashClashPlugin.getInstance(), "warden_reach_stack_1");
         WARDEN_REACH_STACK_2 = new NamespacedKey(CashClashPlugin.getInstance(), "warden_reach_stack_2");
         WARDEN_REACH_STACK_3 = new NamespacedKey(CashClashPlugin.getInstance(), "warden_reach_stack_3");

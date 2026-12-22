@@ -159,6 +159,13 @@ public class ConfigManager {
         return Math.max(0.0, config.getDouble("speed-one-strength", 1.0));
     }
 
+    /**
+     * How fast players move in games on a template, as a multiple of vanilla's speed.
+     */
+    public double getBaseSpeed(String templateId) {
+        return Math.max(0.0, config.getDouble("base-speed.templates." + templateId, config.getDouble("base-speed.default", 1.0)));
+    }
+
     public int getMinPlayers() {
         return config.getInt("game.min-players", 8);
     }
