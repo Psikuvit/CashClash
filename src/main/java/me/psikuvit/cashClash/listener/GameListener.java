@@ -40,7 +40,6 @@ import me.psikuvit.cashClash.manager.items.weapon.CashBlasterHandler;
 import me.psikuvit.cashClash.manager.items.weapon.SoulKatanaHandler;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
 import me.psikuvit.cashClash.manager.player.BonusManager;
-import me.psikuvit.cashClash.manager.player.PlayerDataManager;
 import me.psikuvit.cashClash.manager.shop.ShopManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.shop.items.CustomItem;
@@ -126,15 +125,14 @@ public class GameListener implements Listener {
     private final GameManager gameManager;
     private final ItemsConfig itemsConfig;
     private final MythicItemManager mythicManager;
-    private final PlayerDataManager playerDataManager;
     private final RespawnManager respawnManager;
     private final ShopManager shopManager;
     private final WeaponItemManager weaponItemManager;
 
     public GameListener(ConfigManager configManager, CooldownManager cooldownManager,
                        CustomArmorManager armorManager, CustomItemManager customItemManager, GameManager gameManager,
-                       ItemsConfig itemsConfig, MythicItemManager mythicManager, PlayerDataManager playerDataManager,
-                       RespawnManager respawnManager, ShopManager shopManager, WeaponItemManager weaponItemManager) {
+                       ItemsConfig itemsConfig, MythicItemManager mythicManager, RespawnManager respawnManager,
+                       ShopManager shopManager, WeaponItemManager weaponItemManager) {
         this.configManager = configManager;
         this.cooldownManager = cooldownManager;
         this.armorManager = armorManager;
@@ -142,7 +140,6 @@ public class GameListener implements Listener {
         this.gameManager = gameManager;
         this.itemsConfig = itemsConfig;
         this.mythicManager = mythicManager;
-        this.playerDataManager = playerDataManager;
         this.respawnManager = respawnManager;
         this.shopManager = shopManager;
         this.weaponItemManager = weaponItemManager;
@@ -206,7 +203,7 @@ public class GameListener implements Listener {
         mythicManager.cleanup(player);
         mythicManager.getHandler(GoblinSpearHandler.class).restoreToOwner(player, session);
 
-        playerDataManager.incDeaths(player.getUniqueId());
+        session.getMatchStats(player.getUniqueId()).incDeaths();
 
         DeathmaulerSetHandler deathmauler = armorManager.getHandler(DeathmaulerSetHandler.class);
         Player deathmaulerHitter = creditableHitter(session, player, deathmauler.takeRecentHitter(player));
@@ -294,7 +291,7 @@ public class GameListener implements Listener {
 
         EconomyManager.transferKillMoney(session, victim, killer);
 
-        playerDataManager.incKills(killer.getUniqueId());
+        session.getMatchStats(killer.getUniqueId()).incKills();
         killerCCP.handleKill();
         session.getCurrentRoundData().addKill(killer.getUniqueId());
 

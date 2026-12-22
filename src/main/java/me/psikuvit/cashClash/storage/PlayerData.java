@@ -132,6 +132,19 @@ public class PlayerData {
     }
 
     /**
+     * Adds what another copy counted, one match's stats, on top of these. Playtime isn't a match
+     * stat and is left alone.
+     */
+    public void addMatchStats(PlayerData match) {
+        wins += match.wins;
+        losses += match.losses;
+        deaths += match.deaths;
+        kills += match.kills;
+        totalCoinsInvested += match.totalCoinsInvested;
+        totalCoinsEarned += match.totalCoinsEarned;
+    }
+
+    /**
      * Zeroes every stat - wins, losses, kills, deaths, coins and playtime. Kit layouts are
      * preferences, not stats, and are kept.
      */

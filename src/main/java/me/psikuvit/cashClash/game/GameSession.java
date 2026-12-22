@@ -93,6 +93,7 @@ public class GameSession {
     private RoundData currentRoundData;
     private RoundData previousRoundData;
     private final List<RoundData> playedRounds = new ArrayList<>();
+    private final Map<UUID, PlayerData> matchStats = new HashMap<>();
     private int roundWinner = SummaryUtils.NO_RESULT;
 
     private RoundManager roundManager;
@@ -771,9 +772,24 @@ public class GameSession {
         cleanupArena();
     }
 
+    /**
+     * Ends the match, counting it toward everyone's stats.
+     */
     public void end() {
+        end(true);
+    }
+
+    /**
+     * @param countsForStats false for a match that was cut short (/cc stop, the server shutting
+     *                       down): nothing done in it is added to anyone's stats
+     */
+    public void end(boolean countsForStats) {
         stopPause();
-        if (getState() != GameState.ENDING) SummaryUtils.sendRoundSummaries(this, roundWinner, true);
+        if (getState() != GameState.ENDING) {
+            SummaryUtils.sendRoundSummaries(this, roundWinner, true);
+            if (countsForStats) recordMatchStats();
+            Messages.debug(DebugCategory.GAME, "Session " + sessionId + " ended, stats " + (countsForStats ? "saved" : "thrown away"));
+        }
         stateMachine.transitionTo(GameState.ENDING);
 
         // Clear any pending rejoins for this session
@@ -834,7 +850,6 @@ public class GameSession {
             }
         }
 
-        recordWins();
         removeAllPlayersFromTeams();
 
         // Only now (after team/players membership is actually cleared) is a returning player's
@@ -870,17 +885,22 @@ public class GameSession {
     }
 
     /**
-     * Record wins for the winning team and losses for the losing team.
+     * What a player has done in this match: kills, deaths, coins earned. It only reaches their
+     * own stats once the match is played out ({@link #end(boolean)}).
      */
-    private void recordWins() {
+    public PlayerData getMatchStats(UUID uuid) {
+        return matchStats.computeIfAbsent(uuid, PlayerData::new);
+    }
+
+    /**
+     * Adds the match to everyone's stats, those who left included, with a win for the winning
+     * team and a loss for the losing one.
+     */
+    private void recordMatchStats() {
         Team winner = calculateWinner();
-        Team loser = getOpposingTeam(winner);
-        for (UUID u : winner.getPlayers()) {
-            playerDataManager.incWins(u);
-        }
-        for (UUID u : loser.getPlayers()) {
-            playerDataManager.incLosses(u);
-        }
+        winner.getPlayers().forEach(u -> getMatchStats(u).incWins());
+        getOpposingTeam(winner).getPlayers().forEach(u -> getMatchStats(u).incLosses());
+        matchStats.values().forEach(playerDataManager::addMatchStats);
     }
 
     /**

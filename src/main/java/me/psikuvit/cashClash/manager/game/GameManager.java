@@ -119,7 +119,7 @@ public class GameManager implements Shutdownable {
         // End all active sessions
         for (GameSession session : activeSessions.values()) {
             try {
-                session.end();
+                session.end(false);
             } catch (Exception e) {
                 Messages.debug(DebugCategory.GAME, "Error ending session " + session.getSessionId() + ": " + e.getMessage());
             }

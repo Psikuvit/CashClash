@@ -218,33 +218,13 @@ public class PlayerDataManager implements Shutdownable {
         return all.size();
     }
 
-    public void incWins(UUID uuid) {
-        PlayerData d = getOrLoadData(uuid);
-        d.incWins();
-    }
-
-    public void incLosses(UUID uuid) {
-        PlayerData d = getOrLoadData(uuid);
-        d.incLosses();
-    }
-
-    public void incDeaths(UUID uuid) {
-        PlayerData d = getOrLoadData(uuid);
-        d.incDeaths();
-    }
-
-    public void incKills(UUID uuid) {
-        PlayerData d = getOrLoadData(uuid);
-        d.incKills();
-    }
-
-    public void addInvestedCoins(UUID uuid, long amount) {
-        PlayerData d = getOrLoadData(uuid);
-        d.addInvestedCoins(amount);
-    }
-
-    public void addEarnedCoins(UUID uuid, long amount) {
-        PlayerData d = getOrLoadData(uuid);
-        d.addEarnedCoins(amount);
+    /**
+     * Adds a finished match's stats to a player's own and saves them, online or not.
+     */
+    public void addMatchStats(PlayerData match) {
+        readData(match.getUuid()).ifPresent(data -> {
+            data.addMatchStats(match);
+            saveData(data);
+        });
     }
 }

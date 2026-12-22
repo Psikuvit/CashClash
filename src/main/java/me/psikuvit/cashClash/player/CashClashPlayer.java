@@ -6,7 +6,6 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.GameState;
 import me.psikuvit.cashClash.kit.Kit;
 import me.psikuvit.cashClash.manager.lobby.PracticeRangeManager;
-import me.psikuvit.cashClash.manager.player.PlayerDataManager;
 import me.psikuvit.cashClash.shop.ShopCategory;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.BonusType;
@@ -110,8 +109,8 @@ public class CashClashPlayer {
     public void addCoins(long amount) {
         coins += amount;
         // Track lifetime coins earned for the leaderboard (excludes refunds/admin grants)
-        PlayerDataManager manager = CashClashPlugin.getInstance().getPlayerDataManager();
-        if (manager != null) manager.addEarnedCoins(uuid, amount);
+        GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
+        if (session != null) session.getMatchStats(uuid).addEarnedCoins(amount);
         Messages.debug(player, DebugCategory.ECONOMY,"Added $" + amount + " (Total: $" + this.coins + ")");
     }
 

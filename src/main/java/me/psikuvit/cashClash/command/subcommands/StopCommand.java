@@ -29,7 +29,7 @@ public class StopCommand extends AbstractArgCommand {
             return true;
         }
 
-        session.end();
+        session.end(false);
         Messages.send(sender, "admin.stop-sender-success");
         return true;
     }
