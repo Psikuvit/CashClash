@@ -30,6 +30,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.SummaryUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -119,13 +120,7 @@ public class RoundManager {
         if (tpl == null) return;
         World copiedWorld = session.getGameWorld();
 
-        UUID uuid = p.getUniqueId();
-        Location destTemplate = null;
-        if (session.getTeamRed().hasPlayer(uuid)) {
-            destTemplate = tpl.getTeamRedShopSpawn();
-        } else if (session.getTeamBlue().hasPlayer(uuid)) {
-            destTemplate = tpl.getTeamBlueShopSpawn();
-        }
+        Location destTemplate = shopSpot(p, tpl);
 
         if (destTemplate == null) {
             Messages.send(p, "round.shopping-area-missing");
@@ -139,6 +134,19 @@ public class RoundManager {
             p.closeInventory();
         }
         resetCooldowns(p);
+    }
+
+    /**
+     * A player's own spot in their team's shop area, one per teammate, or the team's first one
+     * where the map doesn't have theirs.
+     */
+    private Location shopSpot(Player p, TemplateWorld tpl) {
+        Team team = session.getPlayerTeam(p);
+        if (team == null) return null;
+        TeamColor color = TeamColor.fromTeamNumber(team.getTeamNumber());
+        int index = team.getPlayers().stream().sorted().toList().indexOf(p.getUniqueId());
+        Location spot = tpl.getShopSpawn(color, index % TemplateWorld.SHOP_SPOTS + 1);
+        return spot != null ? spot : tpl.getShopSpawn(color, 1);
     }
 
     /**

@@ -33,9 +33,9 @@ public class TemplateWorld {
     private final List<Location> teamRedSpawns;
     private final List<Location> teamBlueSpawns;
 
-    // Shop spawn points for each team (template-space)
-    private Location teamRedShopSpawn;
-    private Location teamBlueShopSpawn;
+    // Each team's player spots in its shop area (template-space)
+    public static final int SHOP_SPOTS = 4;
+    private final Map<TeamColor, Location[]> shopSpawns = new EnumMap<>(TeamColor.class);
     private final List<Location> villagersSpawnPoint;
 
     // CTF Flag locations
@@ -161,17 +161,17 @@ public class TemplateWorld {
         return LocationUtils.clone(teamBlueSpawns.get(idx));
     }
 
-    public Location getTeamRedShopSpawn() {
-        return LocationUtils.clone(teamRedShopSpawn);
+    /**
+     * @param spot 1 to {@link #SHOP_SPOTS}
+     * @return that spot of the team's in its shop area, or null if not set
+     */
+    public Location getShopSpawn(TeamColor team, int spot) {
+        Location[] spots = shopSpawns.get(team);
+        return spots == null ? null : LocationUtils.clone(spots[spot - 1]);
     }
-    public void setTeamRedShopSpawn(Location teamRedShopSpawn) {
-        this.teamRedShopSpawn = teamRedShopSpawn;
-    }
-    public Location getTeamBlueShopSpawn() {
-        return LocationUtils.clone(teamBlueShopSpawn);
-    }
-    public void setTeamBlueShopSpawn(Location teamBlueShopSpawn) {
-        this.teamBlueShopSpawn = teamBlueShopSpawn;
+
+    public void setShopSpawn(TeamColor team, int spot, Location loc) {
+        shopSpawns.computeIfAbsent(team, k -> new Location[SHOP_SPOTS])[spot - 1] = loc;
     }
 
     /**
@@ -535,6 +535,6 @@ public class TemplateWorld {
         if (teamBlueSpawns.stream().anyMatch(Objects::isNull)) return false;
         if (villagersSpawnPoint.isEmpty()) return false;
         if (!payloadMap && (redFlagLoc == null || blueFlagLoc == null)) return false;
-        return teamRedShopSpawn != null && teamBlueShopSpawn != null;
+        return getShopSpawn(TeamColor.RED, 1) != null && getShopSpawn(TeamColor.BLUE, 1) != null;
     }
 }

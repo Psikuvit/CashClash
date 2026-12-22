@@ -133,12 +133,11 @@ public class ArenaManager {
                 }
             }
 
-            // Load shop spawns
-            if (cfg.contains("shop.team1")) {
-                tpl.setTeamRedShopSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection("shop.team1")));
-            }
-            if (cfg.contains("shop.team2")) {
-                tpl.setTeamBlueShopSpawn(LocationUtils.deserializeLocation(cfg.getConfigurationSection("shop.team2")));
+            for (TeamColor team : TeamColor.values()) {
+                for (int spot = 1; spot <= TemplateWorld.SHOP_SPOTS; spot++) {
+                    Location loc = LocationUtils.deserializeLocation(cfg.getConfigurationSection(shopSpawnPath(team, spot)));
+                    if (loc != null) tpl.setShopSpawn(team, spot, loc);
+                }
             }
 
             // Load villager spawn points
@@ -274,12 +273,11 @@ public class ArenaManager {
             }
         }
 
-        if (tpl.getTeamRedShopSpawn() != null) {
-            LocationUtils.serializeLocation(cfg, "shop.team1", tpl.getTeamRedShopSpawn());
-        }
-
-        if (tpl.getTeamBlueShopSpawn() != null) {
-            LocationUtils.serializeLocation(cfg, "shop.team2", tpl.getTeamBlueShopSpawn());
+        for (TeamColor team : TeamColor.values()) {
+            for (int spot = 1; spot <= TemplateWorld.SHOP_SPOTS; spot++) {
+                Location loc = tpl.getShopSpawn(team, spot);
+                if (loc != null) LocationUtils.serializeLocation(cfg, shopSpawnPath(team, spot), loc);
+            }
         }
 
         // Save villager spawn points
@@ -358,6 +356,13 @@ public class ArenaManager {
         } catch (IOException e) {
             Messages.debug(DebugCategory.ARENA, "Failed to save template " + id + ": " + e.getMessage());
         }
+    }
+
+    /**
+     * Spot 1 keeps the path from when a team only had one, so maps set up back then still load.
+     */
+    private static String shopSpawnPath(TeamColor team, int spot) {
+        return spot == 1 ? "shop.team" + team.getTeamNumber() : "shop-spots.team" + team.getTeamNumber() + "." + spot;
     }
 
     private void loadPayload(FileConfiguration cfg, TemplateWorld tpl) {

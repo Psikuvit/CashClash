@@ -17,6 +17,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.enums.LeaveResult;
+import me.psikuvit.cashClash.util.enums.TeamColor;
 import me.psikuvit.cashClash.util.game.ptp.PTPFinalStandUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -165,7 +166,7 @@ public class SpectatorManager implements Listener, Shutdownable {
         UUID anchor = null;
         if (buyPhase) {
             boolean red = ThreadLocalRandom.current().nextBoolean();
-            spot = red ? template.getTeamRedShopSpawn() : template.getTeamBlueShopSpawn();
+            spot = template.getShopSpawn(red ? TeamColor.RED : TeamColor.BLUE, 1);
             anchor = randomPlayer((red ? session.getTeamRed() : session.getTeamBlue()).getPlayers());
         }
         if (spot == null) spot = template.getSpectatorSpawn();

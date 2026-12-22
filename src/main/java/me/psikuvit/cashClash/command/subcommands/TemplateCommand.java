@@ -176,6 +176,11 @@ public class TemplateCommand extends AbstractArgCommand {
             return out;
         }
 
+        if (args.length == 5 && action.equals("set") && args[2].equalsIgnoreCase("shop")) {
+            for (String t : List.of("1", "2", "3", "4")) if (t.startsWith(last)) out.add(t);
+            return out;
+        }
+
         if (action.equals("set") && args[2].equalsIgnoreCase("spawnareanoblock")) {
             List<String> options = switch (args.length) {
                 case 5, 8 -> List.of("1", "2", "3", "4");
@@ -397,9 +402,11 @@ public class TemplateCommand extends AbstractArgCommand {
             Messages.send(player, "template.show-team-blue-spawn", "index", idx, "location", formatLoc(tpl.getTeamBlueSpawn(i)));
         }
 
-        Messages.send(player, "template.show-shop-red", "location", formatLoc(tpl.getTeamRedShopSpawn()));
-        Messages.send(player, "template.show-shop-blue", "location", formatLoc(tpl.getTeamBlueShopSpawn()));
         for (TeamColor team : TeamColor.values()) {
+            for (int spot = 1; spot <= TemplateWorld.SHOP_SPOTS; spot++) {
+                Messages.send(player, "template.show-shop-spot", "team", team.getDisplayName(),
+                        "spot", String.valueOf(spot), "location", formatLoc(tpl.getShopSpawn(team, spot)));
+            }
             Messages.send(player, "template.show-minishop", "team", team.getDisplayName(),
                     "location", formatLoc(tpl.getMiniShopVillager(team)));
         }
@@ -546,18 +553,29 @@ public class TemplateCommand extends AbstractArgCommand {
                     Messages.send(player, "template.set-shop-usage");
                     return;
                 }
-                String team = args[3].toLowerCase(Locale.ROOT);
-
-                if ("teamred".equals(team)) {
-                    tpl.setTeamRedShopSpawn(stored);
-                    Messages.send(player, "template.set-shop-red-success", "template_id", templateId);
-                } else if ("teamblue".equals(team)) {
-                    tpl.setTeamBlueShopSpawn(stored);
-                    Messages.send(player, "template.set-shop-blue-success", "template_id", templateId);
-                } else {
+                TeamColor team = switch (args[3].toLowerCase(Locale.ROOT)) {
+                    case "teamred" -> TeamColor.RED;
+                    case "teamblue" -> TeamColor.BLUE;
+                    default -> null;
+                };
+                if (team == null) {
                     Messages.send(player, "template.invalid-shop-team");
                     return;
                 }
+                int spot = args.length < 5 ? 1 : switch (args[4]) {
+                    case "1" -> 1;
+                    case "2" -> 2;
+                    case "3" -> 3;
+                    case "4" -> 4;
+                    default -> 0;
+                };
+                if (spot == 0) {
+                    Messages.send(player, "template.set-shop-usage");
+                    return;
+                }
+                tpl.setShopSpawn(team, spot, stored);
+                Messages.send(player, "template.set-shop-spot-success", "team", team.getDisplayName(),
+                        "spot", String.valueOf(spot), "template_id", templateId);
             }
             case "ctf" -> {
                 if (args.length < 4) {
