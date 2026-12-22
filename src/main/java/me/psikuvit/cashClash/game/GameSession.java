@@ -268,8 +268,9 @@ public class GameSession {
 
     /**
      * Whether a {@link me.psikuvit.cashClash.sequence.Sequence} is currently locking
-     * players (movement cancelled in MoveListener, game-affecting death handling
-     * suppressed in GameListener). Only {@link SequenceManager} and the sequence bodies in
+     * players (no damage or item use, game-affecting death handling suppressed in GameListener,
+     * Slowness from {@link SequenceManager}), or the match is paused. Only
+     * {@link SequenceManager} and the sequence bodies in
      * {@link me.psikuvit.cashClash.sequence.Sequences} should set this - it's ref-counted so
      * two overlapping sequences (e.g. sudden-death title over a PTP president reveal) don't
      * unlock each other early.

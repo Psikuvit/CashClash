@@ -15,9 +15,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Reusable presentation helpers for {@link Sequence} steps: title display and temporary
- * blindness. Movement lock itself is enforced via {@code GameSession#isSequenceLocked()}
- * checked in {@code MoveListener}, not a potion effect.
+ * Reusable presentation helpers for {@link Sequence} steps: title display, temporary blindness,
+ * and the Slowness that holds players through a locking sequence.
  */
 public final class SequenceEffects {
 
@@ -55,6 +54,19 @@ public final class SequenceEffects {
 
     public static void clearBlindness(Collection<UUID> players) {
         forEachOnline(players, p -> CashClashPlayer.removeEffect(p, PotionEffectType.BLINDNESS));
+    }
+
+    /**
+     * Slows everyone at {@code sequences.slowness-level} until {@link #clearSlowness}.
+     */
+    public static void applySlowness(Collection<UUID> players) {
+        int level = CashClashPlugin.getInstance().getConfigManager().getSequenceSlownessLevel();
+        if (level <= 0) return;
+        forEachOnline(players, p -> CashClashPlayer.applyEffect(p, PotionEffectType.SLOWNESS, PotionEffect.INFINITE_DURATION, level - 1, false, false));
+    }
+
+    public static void clearSlowness(Collection<UUID> players) {
+        forEachOnline(players, p -> CashClashPlayer.removeEffect(p, PotionEffectType.SLOWNESS));
     }
 
     private static void forEachOnline(Collection<UUID> players, Consumer<Player> action) {
