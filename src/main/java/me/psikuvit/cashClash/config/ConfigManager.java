@@ -159,13 +159,6 @@ public class ConfigManager {
         return Math.max(0.0, config.getDouble("speed-one-strength", 1.0));
     }
 
-    /**
-     * How fast players move in games on a template, as a multiple of vanilla's speed.
-     */
-    public double getBaseSpeed(String templateId) {
-        return Math.max(0.0, config.getDouble("base-speed.templates." + templateId, config.getDouble("base-speed.default", 1.0)));
-    }
-
     public int getMinPlayers() {
         return config.getInt("game.min-players", 8);
     }
@@ -786,8 +779,13 @@ public class ConfigManager {
         return getCombatPhaseDuration();
     }
 
-    public double getPayloadBaseSpeed() {
-        return config.getDouble("gamemodes.payload.base-speed", 0.6);
+    /**
+     * How fast the payload moves on a template, in blocks per second: its own line under
+     * {@code template-base-speeds}, or {@code base-speed} for a map without one.
+     */
+    public double getPayloadBaseSpeed(String templateId) {
+        double base = config.getDouble("gamemodes.payload.base-speed", 0.6);
+        return Math.max(0.0, config.getDouble("gamemodes.payload.template-base-speeds." + templateId, base));
     }
 
     public double getPayloadExtraAttackerSpeedPercent() {

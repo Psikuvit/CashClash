@@ -526,7 +526,7 @@ public class PayloadTemplateSetup {
 
         PayloadPath path = new PayloadPath(cp.getRoute());
         cart.place(path.positionAt(0), path.yawAt(0));
-        double step = config.getPayloadBaseSpeed() / 20.0;
+        double step = config.getPayloadBaseSpeed(tpl.getId()) / 20.0;
         double turn = config.getPayloadTurnDegreesPerSecond() / 20.0;
         double[] distance = {0};
         UUID uuid = player.getUniqueId();

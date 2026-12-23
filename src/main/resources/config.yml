@@ -75,15 +75,6 @@ spawn-area-no-block:
 # boost, 0.5 = half of it, 0 = no boost at all. Speed II and up are left as they are.
 speed-one-strength: 1.0
 
-# How fast players move in games on each template, as a multiple of vanilla's speed: 1 = vanilla,
-# 1.2 = 20% faster. Add a line per template id under templates; the rest use the default.
-# Everything else that changes speed (Speed, Slowness, items) works on top of it. After
-# /cc reload config it applies from a player's next respawn or the next game.
-base-speed:
-  default: 1.0
-  templates:
-    "1": 1.0
-
 # ============================================
 # GAME SETTINGS
 # ============================================
@@ -484,6 +475,10 @@ gamemodes:
       7: 300
     # How fast the payload moves (blocks per second) with one attacker on it
     base-speed: 0.6
+    # The payload's speed on single maps, one line per template id. Any map without a line uses
+    # base-speed above
+    template-base-speeds:
+      "1": 0.6
     # Speed each attacker on it past the first adds, as a percent of base-speed
     extra-attacker-speed-percent: 5
     # Seconds with no attacker on the payload before it starts rolling back, and how fast it

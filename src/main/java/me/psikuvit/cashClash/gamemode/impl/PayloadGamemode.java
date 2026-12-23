@@ -447,7 +447,7 @@ public class PayloadGamemode extends Gamemode {
                 }
             } else {
                 cartState = CartState.FORWARD;
-                speed = config.getPayloadBaseSpeed()
+                speed = config.getPayloadBaseSpeed(template.getId())
                         * (1 + config.getPayloadExtraAttackerSpeedPercent() / 100.0 * (attackers - 1));
                 distance = Math.min(path.length(), distance + speed / 20.0);
             }
