@@ -50,6 +50,7 @@ import me.psikuvit.cashClash.util.effects.ParticleUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.game.AbilityTargets;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -428,6 +429,11 @@ public class DamageListener implements Listener {
         event.setDamage(0);
         Messages.debug(wielder, DebugCategory.COMBAT, "Taunt: takes " + redirected + " damage meant for " + victim.getName());
         handler.redirectTauntDamage(wielder, redirected, event.getDamager());
+        if (resolveAttacker(event) != null) {
+            SoundUtils.playAt(victim.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1.0f, 0.7f);
+            ParticleUtils.spawnForOthers(victim instanceof Player player ? player : null, Particle.WAX_ON,
+                    victim.getLocation().add(0, 1, 0), 40, 0.3, 0.5, 0.3, 0.05);
+        }
         return true;
     }
 
