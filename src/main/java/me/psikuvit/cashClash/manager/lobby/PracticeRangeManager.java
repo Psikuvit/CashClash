@@ -793,8 +793,12 @@ public class PracticeRangeManager implements Shutdownable, Listener {
             player = shooter;
             weapon = projectile instanceof AbstractArrow arrow ? arrow.getWeapon() : null;
             if (weapon == null && projectile instanceof ThrowableProjectile thrown) weapon = thrown.getItem();
+            if (projectile.getPersistentDataContainer().has(Keys.BULLSEYE_STORM_SOURCE)) weapon = shooter.getInventory().getLeggings();
         }
         if (player == null || !isPracticing(player)) return;
+
+        ItemStack armorPiece = CashClashPlugin.getInstance().getCustomArmorManager().getDealingPiece();
+        if (armorPiece != null) weapon = armorPiece;
 
         Trident thrownSpear = CashClashPlugin.getInstance().getMythicItemManager()
                 .getHandler(GoblinSpearHandler.class).getLandingSpear(player.getUniqueId());

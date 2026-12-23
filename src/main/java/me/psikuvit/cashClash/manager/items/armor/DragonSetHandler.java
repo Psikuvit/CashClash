@@ -28,6 +28,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -588,7 +589,7 @@ public class DragonSetHandler extends ArmorSetHandler {
         for (Entity entity : world.getNearbyEntities(location, 5, 3, 5)) {
             if (!(entity instanceof LivingEntity target) || !AbilityTargets.isEnemy(player, target)) continue;
 
-            target.damage(cfg.getDragonOutrageDamage(), player);
+            manager.damageWith(player, EquipmentSlot.CHEST, target, cfg.getDragonOutrageDamage());
 
             Vector knockback = target.getLocation()
                     .toVector()

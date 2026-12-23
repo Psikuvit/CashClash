@@ -18,6 +18,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
@@ -180,7 +181,7 @@ public class TectonicCapHandler extends ArmorSetHandler {
             double distance = horizontalDistance(target.getLocation(), impact);
             if (distance > radius) continue;
 
-            target.damage(damage, player);
+            manager.damageWith(player, EquipmentSlot.HEAD, target, damage);
 
             Vector knockback = target.getLocation()
                     .toVector()
