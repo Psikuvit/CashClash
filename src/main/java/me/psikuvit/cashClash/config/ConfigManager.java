@@ -1521,11 +1521,4 @@ public class ConfigManager {
     public boolean isSequencesEnabled() {
         return config.getBoolean("sequences.enabled", true);
     }
-
-    /**
-     * The Slowness level players have through a locking sequence, 0 for none.
-     */
-    public int getSequenceSlownessLevel() {
-        return Math.clamp(config.getInt("sequences.slowness-level", 10), 0, 255);
-    }
 }

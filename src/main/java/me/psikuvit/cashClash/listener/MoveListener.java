@@ -66,10 +66,10 @@ public class MoveListener implements Listener {
     public void onPausedFlyingKick(PlayerKickEvent event) {
         if (event.getCause() != PlayerKickEvent.Cause.FLYING_PLAYER) return;
         GameSession session = gameManager.getPlayerSession(event.getPlayer());
-        if (session == null || !session.isPaused()) return;
+        if (session == null || !session.isSequenceLocked()) return;
         event.setCancelled(true);
         CashClashPlugin.getInstance().getClientMotionManager().resetFloating(event.getPlayer());
-        Messages.debug(event.getPlayer(), DebugCategory.GAME, "Flying kick cancelled - the match is paused");
+        Messages.debug(event.getPlayer(), DebugCategory.GAME, "Flying kick cancelled - the match is paused or frozen");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -85,8 +85,9 @@ public class MoveListener implements Listener {
             return;
         }
 
-        // Paused: cancel positional movement but let players keep looking around.
-        if (session.isPaused()) {
+        // A Sequence is locking players (title/reveal moments) - cancel positional
+        // movement but let players keep looking around.
+        if (session.isSequenceLocked()) {
             Location from = event.getFrom();
             Location to = event.getTo();
             if (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ()) {
@@ -96,7 +97,7 @@ public class MoveListener implements Listener {
         }
 
         // Skip if in shopping phase
-        if (session.getState() == GameState.SHOPPING || session.isActionsRestricted() || session.isSequenceLocked()) return;
+        if (session.getState() == GameState.SHOPPING || session.isActionsRestricted()) return;
 
         // Soul Katana Phantom Slice: the dash strike resolves once the player leaves the ground
         // and touches back down

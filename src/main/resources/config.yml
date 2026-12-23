@@ -669,9 +669,6 @@ sequences:
   # Enable scripted title/freeze sequences (round start, president reveal, round end,
   # sudden death, victory)
   enabled: true
-  # Slowness level everyone has through the round start, president reveal and sudden death
-  # sequences, gone when the sequence ends. From level 7 on nobody can walk; 0 = no Slowness
-  slowness-level: 10
   title-times:
     default-fade-in-ms: 250
     default-stay-ms: 5000

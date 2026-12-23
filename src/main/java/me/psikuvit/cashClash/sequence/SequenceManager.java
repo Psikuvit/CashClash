@@ -24,18 +24,12 @@ public class SequenceManager {
     }
 
     /**
-     * Play a sequence, optionally locking players (via {@link GameSession#setSequenceLocked}) and
-     * slowing them down for its duration. Used by the blind reveal moments (round start,
-     * president reveal, sudden death).
+     * Play a sequence, optionally freezing player movement (via {@link GameSession#setSequenceLocked})
+     * for its duration. Used by the blind+freeze reveal moments (round start, president
+     * reveal).
      */
     public void play(Sequence sequence, boolean lockPlayers, Runnable onComplete) {
-        playInternal(sequence, lockPlayers ? this::lockPlayers : null, onComplete);
-    }
-
-    private void lockPlayers(boolean locked) {
-        session.setSequenceLocked(locked);
-        if (locked) SequenceEffects.applySlowness(session.getPlayers());
-        else SequenceEffects.clearSlowness(session.getPlayers());
+        playInternal(sequence, lockPlayers ? session::setSequenceLocked : null, onComplete);
     }
 
     /**
