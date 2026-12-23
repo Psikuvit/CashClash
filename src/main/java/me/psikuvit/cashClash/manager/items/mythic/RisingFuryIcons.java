@@ -38,7 +38,7 @@ import java.util.UUID;
  * During Rising Fury, a warden glove over every enemy the wielder can reach, seen by the
  * wielder alone. Over a target that also has a Hunter's Mark the wielder sees the two side by
  * side - the glove to the left, the "+N%" to the right - and whichever is left re-centres once
- * the other goes. Over a Protect the President buffie holder the glove, the mark and the potions
+ * the other goes. The glove always stays at the same height; potions beside it move to it. Over a Protect the President buffie holder the glove, the mark and the potions
  * make one evenly spaced, centred row. Everyone else keeps seeing the shared icons centred
  * without the glove: the wielder gets their own copies to move, and the shared ones are hidden
  * from them.
@@ -172,19 +172,19 @@ final class RisingFuryIcons {
         icon.glove().setTransformation(new Transformation(glove.getTranslation(), glove.getLeftRotation(),
                 new Vector3f(scale, scale, scale), glove.getRightRotation()));
 
+        icon.glove().teleport(target.getEyeLocation().add(0, cfg.getWardenFuryIconHeight(), 0));
         List<Display> copies = icon.copies();
         for (int i = 0; i < copies.size(); i++) {
-            copies.get(i).teleport(icon.shared().get(i).getLocation());
+            boolean besideGlove = buffieRow && copies.get(i) instanceof ItemDisplay;
+            copies.get(i).teleport(besideGlove ? icon.glove().getLocation() : icon.shared().get(i).getLocation());
         }
         if (buffieRow) {
-            icon.glove().teleport(icon.shared().getLast().getLocation());
             double spacing = cfg.getWardenFuryBuffieRowSpacing();
             double left = -copies.size() * spacing / 2.0;
             setSideOffset(icon.glove(), left);
             for (int i = 0; i < copies.size(); i++) setSideOffset(copies.get(i), left + (i + 1) * spacing);
             return;
         }
-        icon.glove().teleport(target.getEyeLocation().add(0, cfg.getWardenFuryIconHeight(), 0));
         setSideOffset(icon.glove(), copies.isEmpty() ? 0 : -cfg.getWardenFuryIconSideOffset());
         copies.forEach(mark -> setSideOffset(mark, cfg.getWardenFuryMarkSideOffset()));
     }
