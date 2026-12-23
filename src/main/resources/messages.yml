@@ -47,6 +47,8 @@ messages:
   # CHAT MESSAGES
   # ============================================
   chat:
+    team-chat-on: "<green>Team chat is on.</green> <gray>Only your team sees your messages - <yellow>/tc</yellow> turns it off.</gray>"
+    team-chat-off: "<yellow>Team chat is off.</yellow> <gray>Everyone in the game sees your messages.</gray>"
     switched-to-global: "<gray>Switched to </gray><white>Global</white><gray> chat.</gray>"
     switched-to-channel: "<gray>Switched to </gray>{channel_color}{channel_name}<gray> chat.</gray>"
     current-channel: "<gray>Current channel: </gray>{channel_color}{channel_name}"

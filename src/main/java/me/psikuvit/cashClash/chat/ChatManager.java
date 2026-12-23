@@ -7,7 +7,9 @@ import me.psikuvit.cashClash.party.Party;
 import me.psikuvit.cashClash.party.PartyManager;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.TeamColor;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -96,7 +98,8 @@ public class ChatManager implements Shutdownable {
         // Route based on current channel
         return switch (channel) {
             case ChatChannel.Party ignored -> sendPartyMessage(sender, message);
-            case ChatChannel.Team ignored -> sendTeamMessage(sender, message);
+            // Left on by someone who has since left the game: they talk to the hub like anyone else
+            case ChatChannel.Team ignored -> gameManager.getPlayerSession(sender) != null && sendTeamMessage(sender, message);
             case ChatChannel.Game ignored -> sendGameMessage(sender, message);
             case ChatChannel.Global ignored -> false; // Let default chat handler process it
         };
@@ -139,10 +142,8 @@ public class ChatManager implements Shutdownable {
             return true;
         }
 
-        Component chatMessage = Messages.parse(ChatChannel.TEAM.getPrefix())
-                .append(Messages.parse(ChatChannel.TEAM.getNameColor() + sender.getName()))
-                .append(Messages.parse("<gray>: </gray>"))
-                .append(Messages.parse("<white>" + message + "</white>"));
+        String color = TeamColor.fromTeamNumber(team.getTeamNumber()).getMiniMessageColor();
+        Component chatMessage = Messages.parse(color + "[Team] " + sender.getName() + ": " + MiniMessage.miniMessage().escapeTags(message));
 
         for (UUID memberId : team.getPlayers()) {
             Player member = Bukkit.getPlayer(memberId);
