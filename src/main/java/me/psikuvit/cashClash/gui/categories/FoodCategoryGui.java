@@ -5,6 +5,9 @@ import me.psikuvit.cashClash.shop.items.FoodItem;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
+import java.util.Comparator;
+
 /**
  * Shop category GUI for food items.
  */
@@ -22,22 +25,25 @@ public class FoodCategoryGui extends AbstractShopCategoryGui {
     @Override
     protected void populateItems() {
         // Special food
-        setButton(19, createPurchasableButton(FoodItem.SPEED_CARROT, 2));
-        setButton(20, createPurchasableButton(FoodItem.GOLDEN_CHICKEN, 2));
-        setButton(21, createPurchasableButton(FoodItem.COOKIE_OF_LIFE, 2));
-        setButton(22, createPurchasableButton(FoodItem.SUNSCREEN, 2));
-        setButton(23, createPurchasableButton(FoodItem.CAN_OF_SPINACH, 2));
+        setRowByPrice(19, 2, FoodItem.SPEED_CARROT, FoodItem.GOLDEN_CHICKEN, FoodItem.COOKIE_OF_LIFE,
+                FoodItem.SUNSCREEN, FoodItem.CAN_OF_SPINACH);
 
         // Standard food
         setButton(25, createPurchasableButton(FoodItem.GOLDEN_APPLE, 1));
-        setButton(29, createPurchasableButton(FoodItem.BREAD, 4));
-        setButton(30, createPurchasableButton(FoodItem.STEAK, 4));
-        setButton(31, createPurchasableButton(FoodItem.GOLDEN_CARROT, 4));
+        setRowByPrice(29, 4, FoodItem.BREAD, FoodItem.STEAK, FoodItem.GOLDEN_CARROT);
         setButton(34, createPurchasableButton(FoodItem.ENCHANTED_GOLDEN_APPLE, 1));
 
         // Separator
         for (int i = 0; i < 2; i++) {
             setItem(SEPARATOR_COLUMN_BASE_SLOT + i * 9, createPane(Material.LIGHT_BLUE_STAINED_GLASS_PANE));
         }
+    }
+
+    /**
+     * Puts the items side by side from {@code firstSlot}, cheapest on the left.
+     */
+    private void setRowByPrice(int firstSlot, int quantity, FoodItem... items) {
+        Arrays.sort(items, Comparator.comparingLong(FoodItem::getPrice));
+        for (int i = 0; i < items.length; i++) setButton(firstSlot + i, createPurchasableButton(items[i], quantity));
     }
 }
