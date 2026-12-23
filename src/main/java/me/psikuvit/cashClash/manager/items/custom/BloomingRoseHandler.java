@@ -319,7 +319,7 @@ public class BloomingRoseHandler extends CustomItemHandler {
      */
     public boolean isOnHealthFloor(Player player) {
         double floor = getBloomingRoseMinHealth(player);
-        return floor > 0 && player.getHealth() <= floor;
+        return floor > 0 && player.getHealth() <= floor + 0.01;
     }
 
     private BloomingRoseZone findRoseZone(Player player) {

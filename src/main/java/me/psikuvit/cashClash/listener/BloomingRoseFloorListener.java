@@ -2,6 +2,8 @@ package me.psikuvit.cashClash.listener;
 
 import me.psikuvit.cashClash.manager.items.custom.BloomingRoseHandler;
 import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
+import me.psikuvit.cashClash.manager.items.mythic.AlchemistWandHandler;
+import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -21,11 +23,14 @@ public class BloomingRoseFloorListener implements Listener {
 
     private static final Set<EntityDamageEvent.DamageCause> UNTOUCHED = EnumSet.of(EntityDamageEvent.DamageCause.VOID,
             EntityDamageEvent.DamageCause.KILL, EntityDamageEvent.DamageCause.SUICIDE);
+    private static final double OVERSHOOT = 0.001;
 
     private final CustomItemManager customItemManager;
+    private final MythicItemManager mythicManager;
 
-    public BloomingRoseFloorListener(CustomItemManager customItemManager) {
+    public BloomingRoseFloorListener(CustomItemManager customItemManager, MythicItemManager mythicManager) {
         this.customItemManager = customItemManager;
+        this.mythicManager = mythicManager;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -33,9 +38,19 @@ public class BloomingRoseFloorListener implements Listener {
         if (!(event.getEntity() instanceof Player player) || UNTOUCHED.contains(event.getCause())) return;
         double floor = customItemManager.getHandler(BloomingRoseHandler.class).getBloomingRoseMinHealth(player);
         if (floor <= 0) return;
-        double room = Math.max(0, player.getHealth() - floor);
-        for (int i = 0; i < 20 && event.getFinalDamage() > room + 1e-4; i++) {
-            event.setDamage(room <= 0 ? 0 : event.getDamage() * room / event.getFinalDamage());
+        double room = player.getHealth() - floor;
+        if (room <= 0) {
+            event.setDamage(0);
+            return;
         }
+        // The client rounds health up to the next half heart, so a hair over the floor shows as one more
+        room += OVERSHOOT;
+        if (event.getFinalDamage() <= room) return;
+        // Armor blocks more of a smaller hit, so one step lands short of the floor
+        for (int i = 0; i < 20 && Math.abs(event.getFinalDamage() - room) > 1e-4; i++) {
+            event.setDamage(event.getDamage() * room / event.getFinalDamage());
+        }
+        // Regeneration keeps lifting them off the floor between hits, so one the floor cut short counts too
+        mythicManager.getHandler(AlchemistWandHandler.class).onInvincibleRedirectedHit(player);
     }
 }

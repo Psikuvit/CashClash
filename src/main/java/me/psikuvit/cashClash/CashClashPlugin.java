@@ -388,7 +388,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 new GuiListener(),
                 new BlockListener(configManager, gameManager, itemsConfig, practiceRangeManager, customItemManager),
                 new DamageStackingListener(gameManager, configManager, mythicItemManager, weaponItemManager, clientMotionManager),
-                new BloomingRoseFloorListener(customItemManager),
+                new BloomingRoseFloorListener(customItemManager, mythicItemManager),
                 new DamageListener(gameManager, customArmorManager, customItemManager, mythicItemManager, weaponItemManager, cooldownManager, itemsConfig, configManager),
                 new InteractListener(gameManager, customItemManager, mythicItemManager, customArmorManager, weaponItemManager),
                 new MoveListener(gameManager, customItemManager, customArmorManager, weaponItemManager),
