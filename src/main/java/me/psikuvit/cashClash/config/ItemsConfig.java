@@ -577,6 +577,26 @@ public class ItemsConfig {
     }
 
     // Alchemist Wand Tidy Up
+    public int getAlchemistTidyUpIconsPerSide() {
+        return config.getInt("mythic-items.alchemist-wand.tidy-up.icons.max-per-side", 3);
+    }
+
+    public double getAlchemistTidyUpIconHeight() {
+        return config.getDouble("mythic-items.alchemist-wand.tidy-up.icons.height", 0.7);
+    }
+
+    public double getAlchemistTidyUpIconSideOffset() {
+        return config.getDouble("mythic-items.alchemist-wand.tidy-up.icons.side-offset", 0.55);
+    }
+
+    public double getAlchemistTidyUpIconPracticeSideOffset() {
+        return config.getDouble("mythic-items.alchemist-wand.tidy-up.icons.practice-side-offset", 1.0);
+    }
+
+    public double getAlchemistTidyUpIconSpacing() {
+        return config.getDouble("mythic-items.alchemist-wand.tidy-up.icons.spacing", 0.35);
+    }
+
     public int getAlchemistTidyUpDuration() {
         return config.getInt("mythic-items.alchemist-wand.tidy-up.duration-seconds", 10);
     }

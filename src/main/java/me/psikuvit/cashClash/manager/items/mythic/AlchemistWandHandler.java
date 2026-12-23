@@ -38,6 +38,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -45,6 +47,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -394,7 +397,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
         }
 
         for (LivingEntity target : targets) {
-            Map<PotionEffectType, ItemDisplay> bottles = perTarget.computeIfAbsent(target.getUniqueId(), k -> new ConcurrentHashMap<>());
+            Map<PotionEffectType, ItemDisplay> bottles = perTarget.computeIfAbsent(target.getUniqueId(), k -> new LinkedHashMap<>());
 
             Set<PotionEffectType> active = new HashSet<>();
             for (PotionEffect effect : target.getActivePotionEffects()) {
@@ -409,6 +412,7 @@ public class AlchemistWandHandler extends MythicItemHandler {
             });
 
             for (PotionEffectType type : active) {
+                if (bottles.size() >= cfg.getAlchemistTidyUpIconsPerSide() * 2) break;
                 bottles.computeIfAbsent(type, t -> spawnAlchemistTidyUpBottle(wielder, target, t));
             }
 
@@ -450,22 +454,22 @@ public class AlchemistWandHandler extends MythicItemHandler {
     }
 
     /**
-     * Lays out a target's current bottle icons in a horizontal row above their head - Billboard
-     * CENTER always faces the viewer, so a flat world-space row (no facing-relative rotation
-     * needed) reads correctly regardless of where the wielder is standing.
+     * Lays out a target's bottle icons on both sides of the health over their head: the first to
+     * the right of it, the second to the left, the third further right and so on. The offsets are
+     * the displays' own, so like the buffies the row faces the wielder from wherever they look.
      */
     private void layoutAlchemistTidyUpBottles(LivingEntity target, Map<PotionEffectType, ItemDisplay> bottles) {
-        if (bottles.isEmpty()) return;
-
-        Location base = target.getEyeLocation().add(0, 0.4, 0);
-        List<ItemDisplay> ordered = new ArrayList<>(bottles.values());
-        int count = ordered.size();
-
-        for (int i = 0; i < count; i++) {
-            ItemDisplay display = ordered.get(i);
-            if (display == null || display.isDead()) continue;
-            double xOffset = (i - (count - 1) / 2.0) * 0.35;
-            display.teleport(base.clone().add(xOffset, 0, 0));
+        Location base = target.getEyeLocation().add(0, cfg.getAlchemistTidyUpIconHeight(), 0);
+        base.setPitch(0f);
+        double first = target instanceof Player ? cfg.getAlchemistTidyUpIconSideOffset() : cfg.getAlchemistTidyUpIconPracticeSideOffset();
+        int slot = 0;
+        for (ItemDisplay display : bottles.values()) {
+            int pair = slot / 2;
+            double x = first + pair * cfg.getAlchemistTidyUpIconSpacing();
+            if (slot++ % 2 == 1) x = -x;
+            display.teleport(base);
+            Transformation t = display.getTransformation();
+            display.setTransformation(new Transformation(new Vector3f((float) x, 0f, 0f), t.getLeftRotation(), t.getScale(), t.getRightRotation()));
         }
     }
 

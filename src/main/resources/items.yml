@@ -244,6 +244,13 @@ mythic-items:
       duration-seconds: 10
       cooldown-seconds: 24
       remove-max-seconds: 10
+      # The potions the wielder sees beside each player's health, filled right, left, right, left...
+      icons:
+        max-per-side: 3
+        height: 0.7                 # Blocks above the player's eyes
+        side-offset: 0.55           # The first potion on each side: how far from the middle
+        practice-side-offset: 1.0   # The same for the practice range's mobs, whose name is wider
+        spacing: 0.35               # Between two potions on the same side
     # Taunt - Shift + right click to chain nearby teammates, redirecting their damage to you
     taunt:
       duration-seconds: 7
