@@ -116,7 +116,7 @@ public class PayloadTemplateSetup {
             case "untagparts" -> tagParts(sender, args, false);
             case "preview" -> startPreview(sender, args);
             case "previewstop" -> stopPreview(sender);
-            case "guides" -> toggleGuides(sender, args);
+            case "guides" -> toggleGuides(sender, args.length < 3 ? null : args[2]);
             case "show" -> show(sender, args);
             case "model" -> setModel(sender, args);
             default -> Messages.send(sender, "template.payload-usage");
@@ -129,7 +129,7 @@ public class PayloadTemplateSetup {
         List<String> checkpoints = IntStream.rangeClosed(1, TemplateWorld.PAYLOAD_CHECKPOINTS).mapToObj(String::valueOf).toList();
         List<String> subPoints = IntStream.rangeClosed(1, PayloadCheckpoint.MAX_SUB_POINTS).mapToObj(String::valueOf).toList();
 
-        List<String> options = List.of();
+        List<String> options;
         int zoneAt = Arrays.asList(args).subList(0, args.length - 1).stream().map(a -> a.toLowerCase(Locale.ROOT)).toList().indexOf("defendersspawn");
         if (args.length == 2) {
             options = new ArrayList<>(ACTIONS);
@@ -610,14 +610,14 @@ public class PayloadTemplateSetup {
 
     // ==================== SHOW ====================
 
-    private void toggleGuides(CommandSender sender, String[] args) {
-        if (args.length < 3) {
-            Messages.send(sender, "template.payload-guides-usage");
+    void toggleGuides(CommandSender sender, String templateId) {
+        if (templateId == null) {
+            Messages.send(sender, "template.guides-usage");
             return;
         }
-        if (template(sender, args[2]) == null) return;
-        boolean showing = CashClashPlugin.getInstance().getPayloadGuideManager().toggle(args[2]);
-        Messages.send(sender, showing ? "template.payload-guides-on" : "template.payload-guides-off", "template_id", args[2]);
+        if (template(sender, templateId) == null) return;
+        boolean showing = CashClashPlugin.getInstance().getPayloadGuideManager().toggle(templateId);
+        Messages.send(sender, showing ? "template.guides-on" : "template.guides-off", "template_id", templateId);
     }
 
     private void show(CommandSender sender, String[] args) {

@@ -66,6 +66,7 @@ public class TemplateCommand extends AbstractArgCommand {
             case "tp" -> templateTeleport(sender, args);
             case "removevillager" -> templateRemoveVillager(sender, args);
             case "setpayload" -> payloadSetup.onCommand(sender, args);
+            case "guides" -> payloadSetup.toggleGuides(sender, args.length < 2 ? null : args[1]);
             case "resetborder" -> templateResetBorder(sender, args);
             case "resetspawnlines" -> {
                 if (args.length < 2) {
@@ -97,7 +98,7 @@ public class TemplateCommand extends AbstractArgCommand {
         List<String> out = new ArrayList<>();
 
         if (args.length == 1) {
-            for (String a : List.of("register", "setspawn", "set", "remove", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "setpayload")) if (a.startsWith(last)) out.add(a);
+            for (String a : List.of("register", "setspawn", "set", "remove", "list", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "setpayload", "guides")) if (a.startsWith(last)) out.add(a);
             return out;
         }
 
@@ -108,7 +109,7 @@ public class TemplateCommand extends AbstractArgCommand {
             return out;
         }
         if (args.length == 2) {
-            if (List.of("setspawn", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "remove").contains(action)) {
+            if (List.of("setspawn", "tp", "show", "removevillager", "resetborder", "resetspawnlines", "remove", "guides").contains(action)) {
                 out.addAll(CashClashPlugin.getInstance().getArenaManager().getAllTemplates().keySet().stream()
                         .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(last))
                         .toList());

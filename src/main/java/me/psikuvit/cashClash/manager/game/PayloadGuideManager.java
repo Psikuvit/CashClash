@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Keeps the payload's hitbox and the {@link PayloadGuides setup guides} drawn in every payload
+ * Keeps the {@link PayloadGuides setup guides} (and a payload map's hitbox) drawn in every
  * template someone is in, and up to date as it's being set up.
  */
 public class PayloadGuideManager implements Shutdownable {
@@ -96,7 +96,6 @@ public class PayloadGuideManager implements Shutdownable {
         for (Map.Entry<String, TemplateWorld> entry : arenaManager.getAllTemplates().entrySet()) {
             TemplateWorld template = entry.getValue();
             if (template == null || hidden.contains(entry.getKey())) continue;
-            if (!template.isPayloadMap() && template.getPayloadCheckpoint(1).getStart() == null) continue;
             World world = template.getWorld();
             if (world == null || world.getPlayers().isEmpty()) continue;
             showing.add(entry.getKey());

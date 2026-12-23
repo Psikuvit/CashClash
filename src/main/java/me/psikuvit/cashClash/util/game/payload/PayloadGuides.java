@@ -21,7 +21,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Everything drawn in a payload template to set it up by, worked out from what's set so far: each
+ * Everything drawn in a template to set it up by, worked out from what's set so far: every map's
+ * spawns, shops, flags and other spots, and for a payload map each
  * checkpoint's route in its own colour with its points, directions and the room the payload takes
  * up at both ends, the spawns, and the spawn walls.
  */
@@ -78,7 +79,44 @@ public final class PayloadGuides {
             }
         }
         if (payload != null) payload.getCollisionBoxes().forEach(guides::addSideNumbers);
+        guides.addMapSpots(template);
         return guides.guides;
+    }
+
+    /**
+     * The spots any map has, payload or not.
+     */
+    private void addMapSpots(TemplateWorld template) {
+        addMapSpot(template.getLobbySpawn(), Material.WHITE_CONCRETE, "map-lobby");
+        addMapSpot(template.getSpectatorSpawn(), Material.WHITE_CONCRETE, "map-spectator");
+        template.getVillagersSpawnPoint().forEach(at -> addMapSpot(at, Material.LIME_CONCRETE, "map-shop-villager"));
+        List<Location> tags = template.getNeutralTags();
+        for (int i = 0; i < tags.size(); i++) {
+            addMapSpot(tags.get(i), Material.YELLOW_CONCRETE, "map-neutral-tag", "spot", String.valueOf(i + 1));
+        }
+        for (int corner = 1; corner <= 2; corner++) {
+            addMapSpot(template.getBorderCorner(corner), Material.MAGENTA_CONCRETE, "map-border", "spot", String.valueOf(corner));
+        }
+        for (TeamColor team : TeamColor.values()) {
+            for (int spot = 1; spot <= TemplateWorld.SHOP_SPOTS; spot++) {
+                addTeamSpot(team == TeamColor.RED ? template.getTeamRedSpawn(spot - 1) : template.getTeamBlueSpawn(spot - 1), team, "map-spawn", spot);
+                addTeamSpot(template.getShopSpawn(team, spot), team, "map-shop-spot", spot);
+            }
+            addTeamSpot(template.getMiniShopVillager(team), team, "map-mini-shop", 1);
+            addTeamSpot(team == TeamColor.RED ? template.getRedFlagLoc() : template.getBlueFlagLoc(), team, "map-flag", 1);
+            addTeamSpot(template.getFinalStandFlag(team), team, "map-final-stand-flag", 1);
+        }
+    }
+
+    private void addTeamSpot(Location at, TeamColor team, String key, int spot) {
+        addMapSpot(at, team == TeamColor.RED ? Material.RED_CONCRETE : Material.BLUE_CONCRETE, key,
+                "team", team.getDisplayName(), "team_color", team.getMiniMessageColor(), "spot", String.valueOf(spot));
+    }
+
+    private void addMapSpot(Location at, Material color, String key, String... placeholders) {
+        if (at == null) return;
+        addPad(at, color);
+        addLabel(at, LABEL_HEIGHT, key, placeholders);
     }
 
     /**
