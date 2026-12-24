@@ -1253,7 +1253,20 @@ messages:
   # LEADERBOARD MESSAGES
   # ============================================
   leaderboard:
-    usage: "<red>Usage: /cc leaderboard [wins|playtime|coins]</red>"
+    usage: "<red>Usage: /cc leaderboard [kills|wins|winstreaks|playtime|coins]</red>"
+    place-usage: "<red>Usage: /cc leaderboard place <kills|wins|winstreaks|playtime|coins> (stand where it goes), or /cc leaderboard remove</red>"
+    placed: "<green>Placed the {board} leaderboard here.</green>"
+    removed: "<green>Removed {count} leaderboard(s) within 5 blocks.</green>"
+    # The boards floating in the hub
+    display:
+      title-kills: "<green><bold>Kills</bold></green>"
+      title-wins: "<green><bold>Wins</bold></green>"
+      title-winstreaks: "<green><bold>Win Streaks</bold></green>"
+      title-playtime: "<green><bold>Playtime</bold></green>"
+      title-coins: "<green><bold>Coins Earned</bold></green>"
+      subtitle: "<gray>Lifetime</gray>"
+      line: "<yellow>{rank}.</yellow> <gray>{player_name}</gray> <dark_gray>-</dark_gray> <yellow>{value}</yellow>"
+      own-line: "<yellow>{rank}.</yellow> <white>{player_name}</white> <dark_gray>-</dark_gray> <yellow>{value}</yellow>"
     header-all: "<gold><bold>===== Leaderboards =====</bold></gold>"
     header: "<gold><bold>===== {board} Leaderboard =====</bold></gold>"
     entry: "<gray>#{rank} <white>{player_name}</white> - <yellow>{value}</yellow></gray>"

@@ -1291,6 +1291,13 @@ public class ConfigManager {
     }
 
     /**
+     * How big the text of the hub's floating leaderboards is, 1 being normal.
+     */
+    public double getLeaderboardDisplayScale() {
+        return config.getDouble("leaderboard.display-scale", 1.0);
+    }
+
+    /**
      * How often (minutes) the leaderboards are recomputed by the async worker.
      * 0 disables automatic refresh (boards are only computed on startup).
      */

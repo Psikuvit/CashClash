@@ -1014,6 +1014,8 @@ leaderboard:
   size: 10
   # How often (minutes) the leaderboards are recomputed (async worker)
   refresh-minutes: 5
+  # How big the text of the boards floating in the hub is (/cc leaderboard place), 1 = normal
+  display-scale: 1.0
 
 # ============================================
 # QUEUE SETTINGS

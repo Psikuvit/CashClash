@@ -60,6 +60,7 @@ import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
 import me.psikuvit.cashClash.manager.lobby.LaunchPadManager;
 import me.psikuvit.cashClash.manager.lobby.LayoutManager;
+import me.psikuvit.cashClash.manager.lobby.LeaderboardDisplayManager;
 import me.psikuvit.cashClash.manager.lobby.LobbyManager;
 import me.psikuvit.cashClash.manager.lobby.MannequinManager;
 import me.psikuvit.cashClash.manager.lobby.PracticeRangeManager;
@@ -113,6 +114,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private RejoinManager rejoinManager;
     private RespawnManager respawnManager;
     private LeaderboardManager leaderboardManager;
+    private LeaderboardDisplayManager leaderboardDisplayManager;
     private AfkManager afkManager;
     private MannequinManager mannequinManager;
     private LaunchPadManager launchPadManager;
@@ -191,6 +193,7 @@ public final class CashClashPlugin extends JavaPlugin {
             lobbyManager = new LobbyManager(itemsConfig, arenaManager, scoreboardManager, tabListManager);
             customArmorManager = new CustomArmorManager(cooldownManager, itemsConfig);
             mythicItemManager = new MythicItemManager(itemsConfig, cooldownManager, itemFactory);
+            leaderboardDisplayManager = new LeaderboardDisplayManager(this);
             spawnLineManager = new SpawnLineManager(gameManager, arenaManager, configManager);
             payloadGuideManager = new PayloadGuideManager(this);
 
@@ -248,6 +251,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
             // Step 5: Spawn persistent mannequins
             mannequinManager.spawnAll();
+            leaderboardDisplayManager.start();
             getLogger().info("Mannequin NPCs spawned");
 
             // Mark as successfully initialized
@@ -287,6 +291,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
         Set<Shutdownable> managers = new LinkedHashSet<>();
         managers.add(leaderboardManager);
+        managers.add(leaderboardDisplayManager);
         managers.add(queueManager);
         managers.add(practiceRangeManager);
         managers.add(spectatorManager);
@@ -357,6 +362,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public RejoinManager getRejoinManager() { return rejoinManager; }
     public RespawnManager getRespawnManager() { return respawnManager; }
     public LeaderboardManager getLeaderboardManager() { return leaderboardManager; }
+    public LeaderboardDisplayManager getLeaderboardDisplayManager() { return leaderboardDisplayManager; }
     public AfkManager getAfkManager() { return afkManager; }
     public MannequinManager getMannequinManager() { return mannequinManager; }
     public LaunchPadManager getLaunchPadManager() { return launchPadManager; }
