@@ -210,6 +210,10 @@ public class CaptureTheFlagGamemode extends Gamemode {
         resetFlagBases();
         returnFlagToBase(1);
         returnFlagToBase(2);
+        // They only glow in combat, whose start spawns new, glowing ones
+        for (FlagState flag : flagStates.values()) {
+            if (flag.bannerDisplay() != null) flag.bannerDisplay().setGlowing(false);
+        }
         for (Player carrier : carriers) {
             clearCarrierPenalties(carrier);
         }
