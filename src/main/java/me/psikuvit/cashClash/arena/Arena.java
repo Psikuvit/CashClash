@@ -38,14 +38,15 @@ public class Arena {
     // Track worlds that have been deleted during this JVM run to prevent reattempts
     private static final Set<String> deletedWorlds;
 
+    // Folders of the copies games are on (or that are still being deleted) - several at once on one
+    // arena, since any number of duels can share a map. Never handed to another game or pruned.
+    private static final Set<String> copiesInUse;
+
     static {
         skipUnloadUntil = new ConcurrentHashMap<>();
         deletedWorlds = ConcurrentHashMap.newKeySet();
+        copiesInUse = ConcurrentHashMap.newKeySet();
     }
-
-    // Track the active copied world for this arena and the session that created it.
-    private World activeCopiedWorld;
-    private UUID activeSessionId;
 
     // If true, the arena was loaded from a persisted arena file and should be treated as configured
     private boolean configuredFromFile;
@@ -56,8 +57,6 @@ public class Arena {
     public Arena(String name, String templateId) {
         this.name = name;
         this.templateId = templateId;
-        this.activeCopiedWorld = null;
-        this.activeSessionId = null;
         this.configuredFromFile = false;
         this.deletionInProgress = false;
     }
@@ -68,26 +67,13 @@ public class Arena {
     }
 
     /**
-     * Creates a copy of the template world for a game session
-     * - If a copy already exists for the provided session it will be returned instead of creating a new one.
-     * - If there is an active copied world that belongs to another session, it will not be reused.
+     * Creates a copy of the template world for a game session. Every session gets its own, whatever
+     * else is being played on this arena.
      *
      * @param sessionId The unique session ID
      * @return The copied world or null on failure
      */
     public synchronized World createWorldCopy(UUID sessionId) {
-        // If we already created a copy for this session, return it.
-        if (activeSessionId != null && activeSessionId.equals(sessionId) && activeCopiedWorld != null) {
-            if (Bukkit.getWorld(activeCopiedWorld.getName()) != null) {
-                Messages.debug(DebugCategory.ARENA, "Reusing existing copied world for arena " + name + " session " + sessionId);
-                return activeCopiedWorld;
-            } else {
-                // World object stale, clear references and continue to recreate
-                activeCopiedWorld = null;
-                activeSessionId = null;
-            }
-        }
-
         World templateWorld = getTemplateWorldInternal();
         if (templateWorld == null) {
             Messages.debug(DebugCategory.ARENA, "Template world not set for arena " + name);
@@ -102,17 +88,6 @@ public class Arena {
             File templateWorldFolder = templateWorld.getWorldFolder();
             File copyWorldFolder = new File(worldsFolder, WorldFolders.folderName(copyWorldName));
 
-            // Try to reuse any already loaded world that matches our arena prefix
-            for (World w : Bukkit.getWorlds()) {
-                if (w.getName().startsWith(name + "_session_")) {
-                    // If found reuse it for this session (helps across reloads where names match)
-                    Messages.debug(DebugCategory.ARENA, "Found already loaded copy for arena " + name + ": " + w.getName());
-                    activeCopiedWorld = w;
-                    activeSessionId = sessionId;
-                    return activeCopiedWorld;
-                }
-            }
-
             // Cleanup stale copied folders for this arena (best-effort). This prevents accumulation of many copies
             File[] children = worldsFolder.listFiles();
             if (children != null) {
@@ -120,14 +95,14 @@ public class Arena {
                     if (!child.isDirectory()) continue;
                     String fname = child.getName();
                     if (fname.startsWith(WorldFolders.folderName(name + "_session_"))) {
-                        if (fname.equals(copyWorldFolder.getName())) continue;
+                        if (fname.equals(copyWorldFolder.getName()) || copiesInUse.contains(fname)) continue;
 
                         // If a world with this folder name is loaded -> try unloading it first
                         World loaded = Bukkit.getWorld(fname);
                         if (loaded != null) {
                             try {
                                 Messages.debug(DebugCategory.ARENA, "Unloading stale loaded world before pruning: " + fname);
-                                Bukkit.unloadWorld(loaded, false);
+                                if (!Bukkit.unloadWorld(loaded, false)) continue;
                             } catch (Exception t) {
                                 Messages.debug(DebugCategory.ARENA, "Failed to unload stale world " + fname + ": " + t.getMessage());
                                 continue;
@@ -145,14 +120,6 @@ public class Arena {
             }
 
             if (copyWorldFolder.exists()) {
-                World maybeLoaded = Bukkit.getWorld(copyWorldName);
-                if (maybeLoaded != null) {
-                    Messages.debug(DebugCategory.ARENA, "World copy already loaded: " + copyWorldName + " - reusing it.");
-                    activeCopiedWorld = maybeLoaded;
-                    activeSessionId = sessionId;
-                    return activeCopiedWorld;
-                }
-
                 // Attempt a best-effort delete of the old folder before copying new
                 deleteWorld(copyWorldFolder);
                 if (copyWorldFolder.exists()) {
@@ -196,9 +163,7 @@ public class Arena {
 
                 Messages.debug(DebugCategory.ARENA, "Created world copy: " + copyWorldName + " for arena " + name);
 
-                // Track active copy for lifecycle management
-                activeCopiedWorld = copiedWorld;
-                activeSessionId = sessionId;
+                copiesInUse.add(copyWorldFolder.getName());
                 return copiedWorld;
             } else {
                 Messages.debug(DebugCategory.ARENA, "WorldCreator returned null when creating " + copyWorldName);
@@ -260,10 +225,10 @@ public class Arena {
         deletedWorlds.add(worldName);
 
         try {
-            boolean isActive = activeCopiedWorld != null && worldName.equals(activeCopiedWorld.getName());
             File worldFolder = world.getWorldFolder();
+            String folderName = WorldFolders.folderName(worldName);
 
-            // If the world is already unloaded, just delete the folder (async if possible) and clear refs
+            // If the world is already unloaded, just delete the folder (async if possible)
             if (Bukkit.getWorld(worldName) == null) {
                 Messages.debug(DebugCategory.ARENA, "World " + worldName + " is not loaded - performing folder deletion.");
                 if (CashClashPlugin.getInstance().isEnabled()) {
@@ -271,6 +236,7 @@ public class Arena {
                         deleteWorld(worldFolder);
                         Messages.debug(DebugCategory.ARENA, "Deleted world folder: " + worldFolder.getAbsolutePath());
                         skipUnloadUntil.remove(worldName);
+                        copiesInUse.remove(folderName);
                         // world already marked deleted in deletedWorlds set
                     });
                 } else {
@@ -280,23 +246,12 @@ public class Arena {
                     skipUnloadUntil.remove(worldName);
                 }
 
-                if (isActive) {
-                    activeCopiedWorld = null;
-                    activeSessionId = null;
-                }
-
                 deletionInProgress = false;
                 return;
             }
 
             // If plugin is still enabled we can schedule async deletion tasks safely.
             if (CashClashPlugin.getInstance().isEnabled()) {
-                // Clear tracked refs early to avoid duplicate attempts from other threads
-                if (isActive) {
-                    activeCopiedWorld = null;
-                    activeSessionId = null;
-                }
-
                 // Teleport players out and unload world on main thread
                 SchedulerUtils.runTask(() -> {
                     try {
@@ -320,6 +275,7 @@ public class Arena {
                             } catch (Exception t) {
                                 Messages.debug(DebugCategory.ARENA, "Error deleting world folder " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
                             } finally {
+                                copiesInUse.remove(folderName);
                                 // ensure we clear the deletion flag on the main thread and clear skip entry
                                 SchedulerUtils.runTask(() -> {
                                     deletionInProgress = false;
@@ -334,6 +290,7 @@ public class Arena {
                         skipUnloadUntil.remove(worldName);
                         // if the deletion failed we should remove the deletedWorlds marker so retries are possible
                         deletedWorlds.remove(worldName);
+                        copiesInUse.remove(folderName);
                     }
                 });
 
@@ -354,12 +311,6 @@ public class Arena {
                 Messages.debug(DebugCategory.ARENA, "Deleted world copy folder (shutdown path): " + worldFolder.getAbsolutePath());
             } catch (Exception t) {
                 Messages.debug(DebugCategory.ARENA, "Error deleting world folder during shutdown " + worldFolder.getAbsolutePath() + ": " + t.getMessage());
-            }
-
-            // During shutdown skip reloading the template world; simply clear tracked refs
-            if (isActive) {
-                activeCopiedWorld = null;
-                activeSessionId = null;
             }
 
         } finally {
