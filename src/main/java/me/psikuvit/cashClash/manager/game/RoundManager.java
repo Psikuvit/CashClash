@@ -13,6 +13,7 @@ import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.kit.KitService;
+import me.psikuvit.cashClash.manager.items.armor.DragonSetHandler;
 import me.psikuvit.cashClash.manager.items.armor.FlamebringerSetHandler;
 import me.psikuvit.cashClash.manager.items.armor.TectonicCapHandler;
 import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
@@ -174,8 +175,9 @@ public class RoundManager {
     /**
      * Puts every item cooldown back to zero for the buy phase, so nothing is left counting down
      * on the action bar: the shared cooldowns, the charge timers Tectonic Cap and Electric Eel
-     * keep themselves, and the gray overlays on the hotbar. A Taunt, Tidy Up or spin still running
-     * is ended first, as its cooldown starts when it ends.
+     * keep themselves, and the gray overlays on the hotbar. Dragon Scales go too, as those charged
+     * in the practice range would otherwise carry into a match. A Taunt, Tidy Up or spin still
+     * running is ended first, as its cooldown starts when it ends.
      */
     private void resetCooldowns(Player p) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
@@ -183,6 +185,7 @@ public class RoundManager {
         plugin.getMythicItemManager().getHandler(CarlsBattleaxeHandler.class).stopSpin(p);
         plugin.getCooldownManager().clearAllCooldowns(p.getUniqueId());
         plugin.getCustomArmorManager().getHandler(TectonicCapHandler.class).resetCharges(p.getUniqueId());
+        plugin.getCustomArmorManager().getHandler(DragonSetHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(ElectricEelHandler.class).resetCharges(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(GoblinSpearHandler.class).resetVoidCooldown(p.getUniqueId());
         plugin.getMythicItemManager().getHandler(BloodwrenchHandler.class).resetHits(p.getUniqueId());

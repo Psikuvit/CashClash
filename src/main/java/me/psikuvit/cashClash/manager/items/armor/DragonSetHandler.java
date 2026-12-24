@@ -99,6 +99,14 @@ public class DragonSetHandler extends ArmorSetHandler {
         return dragonScales.getOrDefault(player.getUniqueId(), 0);
     }
 
+    /**
+     * Drops a player's charged scales and the hits counted toward the next one.
+     */
+    public void resetCharges(UUID uuid) {
+        dragonScales.remove(uuid);
+        dragonHitCount.remove(uuid);
+    }
+
     public int getMaxDragonScales() {
         return cfg.getDragonMaxScales();
     }
