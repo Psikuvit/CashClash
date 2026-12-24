@@ -33,6 +33,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -71,6 +72,8 @@ public class CaptureTheFlagGamemode extends Gamemode {
     private final Map<TeamColor, Integer> suddenDeathCycleCaptures;
     private final Map<TeamColor, FlagState> flagStates;
     private final Map<TeamColor, Location> flagBaseLocations;
+    private final Map<TeamColor, Block> flagBlocks = new EnumMap<>(TeamColor.class);
+    private final Map<Block, BlockData> replacedFloor = new HashMap<>(); // the map's own blocks where flag blocks went
     private final Map<TeamColor, BukkitTask> flagReturnTasks;
     private final Map<TeamColor, BukkitTask> flagReturnDisplayTasks;
     private final Map<TeamColor, Long> flagReturnExpiry; // scheduled return time (ms) for dropped flags
@@ -204,7 +207,7 @@ public class CaptureTheFlagGamemode extends Gamemode {
         flagReturnExpiry.clear();
         clearAllOvertime();
         List<Player> carriers = onlineCarriers();
-        // Resets holders only - plate locations and banners survive into the next round.
+        resetFlagBases();
         returnFlagToBase(1);
         returnFlagToBase(2);
         for (Player carrier : carriers) {
@@ -530,16 +533,28 @@ public class CaptureTheFlagGamemode extends Gamemode {
 
          Map<TeamColor, FlagState> newFlags = FlagBannerUtils.initializeFlagBanners(redFlagLoc, blueFlagLoc);
          flagStates.putAll(newFlags);
-
-         if (redFlagLoc != null) {
-             flagBaseLocations.put(TeamColor.RED, redFlagLoc.clone());
-             placeFlagBlock(TeamColor.RED, redFlagLoc);
-         }
-         if (blueFlagLoc != null) {
-             flagBaseLocations.put(TeamColor.BLUE, blueFlagLoc.clone());
-             placeFlagBlock(TeamColor.BLUE, blueFlagLoc);
-         }
+         resetFlagBases();
      }
+
+    /**
+     * Puts both bases back at their usual spots and the map's own blocks back where Final Stand
+     * left its gold and coal.
+     */
+    private void resetFlagBases() {
+        replacedFloor.forEach((block, original) -> block.setBlockData(original, false));
+        replacedFloor.clear();
+
+        Location redFlagLoc = getRedFlagLocation();
+        if (redFlagLoc != null) {
+            flagBaseLocations.put(TeamColor.RED, redFlagLoc);
+            placeFlagBlock(TeamColor.RED, redFlagLoc);
+        }
+        Location blueFlagLoc = getBlueFlagLocation();
+        if (blueFlagLoc != null) {
+            flagBaseLocations.put(TeamColor.BLUE, blueFlagLoc);
+            placeFlagBlock(TeamColor.BLUE, blueFlagLoc);
+        }
+    }
 
     /**
      * Marks a flag's spot: a gold block (or, with {@code gold-block.team-wool}, wool in the team's
@@ -561,7 +576,10 @@ public class CaptureTheFlagGamemode extends Gamemode {
         }
 
         Material material = cfg.isCTFGoldBlockTeamWool() ? (color == TeamColor.RED ? Material.RED_WOOL : Material.BLUE_WOOL) : Material.GOLD_BLOCK;
-        floor.getRelative(BlockFace.UP, cfg.getCTFGoldBlockHeightOffset()).setType(material, false);
+        Block block = floor.getRelative(BlockFace.UP, cfg.getCTFGoldBlockHeightOffset());
+        replacedFloor.putIfAbsent(block, block.getBlockData());
+        block.setType(material, false);
+        flagBlocks.put(color, block);
     }
 
     private Location getRedFlagLocation() {
@@ -765,6 +783,8 @@ public class CaptureTheFlagGamemode extends Gamemode {
             FlagState flag = flagStates.get(color);
             Player carrier = flag != null && flag.isHeld() ? Bukkit.getPlayer(flag.holder()) : null;
             flagBaseLocations.put(color, LocationUtils.copyToWorld(spot, session.getGameWorld()));
+            Block oldSpot = flagBlocks.get(color);
+            if (oldSpot != null) oldSpot.setType(Material.COAL_BLOCK, false);
             placeFlagBlock(color, flagBaseLocations.get(color));
             returnFlagToBase(color.getTeamNumber());
             if (carrier != null) {
