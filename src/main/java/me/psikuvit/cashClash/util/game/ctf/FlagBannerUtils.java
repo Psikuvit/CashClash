@@ -1,6 +1,5 @@
 package me.psikuvit.cashClash.util.game.ctf;
 
-import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.gamemode.impl.FlagState;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
@@ -23,6 +22,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,7 +35,7 @@ public class FlagBannerUtils {
     private static final double BANNER_ANGULAR_SPEED = 0.03;
     private static final double CARRIED_BANNER_HEIGHT = 2.0;
     private static final double CARRIED_BANNER_BEHIND_DISTANCE = 0.5;
-    private static final int CARRIER_HAT_RESEND_TICKS = 20;
+    private static final int CARRIER_HAT_RESEND_TICKS = 5;
 
     private FlagBannerUtils() {
         throw new AssertionError("Utility class");
@@ -154,15 +154,12 @@ public class FlagBannerUtils {
     }
 
     /**
-     * Move a banner to follow a player (attach to player's head)
-     * Uses direct teleport approach for instant rotation with player. The carrier doesn't see
-     * this one - riding just behind their head, it filled their first-person screen. They see the
-     * banner on their own head instead, sent to them alone as their helmet: the server can't
-     * tell which camera view a player is in, but Minecraft never draws your own helmet in first
-     * person, so it shows in both third-person views only. It's re-sent every
-     * {@value #CARRIER_HAT_RESEND_TICKS} ticks in case the client's inventory resyncs, and their
-     * real helmet goes back on their screen when they stop carrying it. A carried banner doesn't
-     * glow.
+     * Has a player carry a banner: everyone in the game sees it on their head as if it were their
+     * helmet, while the banner display itself follows them unseen, not glowing. Their real helmet
+     * stays on and only looks replaced. Minecraft never draws your own helmet in first person, so
+     * it isn't in the carrier's way. It's re-sent every {@value #CARRIER_HAT_RESEND_TICKS} ticks,
+     * as the server sends the real helmet again whenever it changes or the carrier comes into
+     * view, and everyone sees that again once they stop carrying it.
      *
      * @param banner The banner to move
      * @param player The player to follow
@@ -170,7 +167,7 @@ public class FlagBannerUtils {
      * @return The BukkitTask for banner carrying
      */
     public static BukkitTask createCarryingTask(BlockDisplay banner, Player player, Runnable onTaskComplete) {
-        player.hideEntity(CashClashPlugin.getInstance(), banner);
+        banner.setVisibleByDefault(false);
         banner.setGlowing(false);
         ItemStack carrierHat = new ItemStack(banner.getBlock().getMaterial());
 
@@ -190,7 +187,7 @@ public class FlagBannerUtils {
                 }
 
                 if (ticks++ % CARRIER_HAT_RESEND_TICKS == 0) {
-                    player.sendEquipmentChange(player, EquipmentSlot.HEAD, carrierHat);
+                    player.getWorld().getPlayers().forEach(viewer -> viewer.sendEquipmentChange(player, EquipmentSlot.HEAD, carrierHat));
                 }
 
                 // Position banner behind the carrying player's head and rotate with player
@@ -226,16 +223,16 @@ public class FlagBannerUtils {
      }
 
     /**
-     * Undoes {@link #createCarryingTask}'s view: the banner glows again, and whoever was carrying
-     * it - the one player it's hidden from - sees it again and gets their real helmet back on
-     * their own screen.
+     * Undoes {@link #createCarryingTask}'s view: the banner shows and glows again, and everyone
+     * sees real helmets again (the other flag's carrier is back in theirs a few ticks later).
      */
     private static void releaseFromCarrier(BlockDisplay banner) {
         banner.setGlowing(true);
-        for (Player viewer : banner.getWorld().getPlayers()) {
-            if (viewer.canSee(banner)) continue;
-            viewer.showEntity(CashClashPlugin.getInstance(), banner);
-            viewer.sendEquipmentChange(viewer, EquipmentSlot.HEAD, viewer.getInventory().getHelmet());
+        if (banner.isVisibleByDefault()) return;
+        banner.setVisibleByDefault(true);
+        List<Player> players = banner.getWorld().getPlayers();
+        for (Player viewer : players) {
+            players.forEach(p -> viewer.sendEquipmentChange(p, EquipmentSlot.HEAD, p.getInventory().getHelmet()));
         }
     }
 
