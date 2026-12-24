@@ -11,8 +11,9 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * GUI for displaying player statistics.
@@ -22,6 +23,7 @@ import java.util.List;
 public class StatsGUI extends AbstractGui {
 
     private static final String GUI_ID = "player_stats";
+    private static final int[] SEPARATOR_SLOTS = {21, 23, 30, 32};
     private final Player target;
     private final PlayerData data;
 
@@ -30,7 +32,7 @@ public class StatsGUI extends AbstractGui {
         this.target = target;
         this.data = CashClashPlugin.getInstance().getPlayerDataManager().getData(target.getUniqueId());
         setTitle("<gold><bold>Player Statistics</bold></gold>");
-        setRows(5);
+        setRows(6);
         setFillMaterial(Material.GRAY_STAINED_GLASS_PANE);
     }
 
@@ -50,21 +52,27 @@ public class StatsGUI extends AbstractGui {
 
     @Override
     protected void build() {
-        // Player head with overview
         setButton(4, createOverviewButton());
 
-        // Combat stats section
-        setButton(19, createKillsButton());
-        setButton(20, createDeathsButton());
-        setButton(21, createKDRButton());
+        setButton(20, createStatButton(Material.IRON_SWORD, "red", "Kills", data.getKills(),
+                "Total enemies eliminated", "in all games played."));
+        setButton(22, createStatButton(Material.EMERALD, "green", "Wins", data.getWins(),
+                "Total games won", "with your team."));
+        setButton(24, createStatButton(Material.EXPERIENCE_BOTTLE, "aqua", "Duel Wins", data.getDuelWins(),
+                "Total duels won"));
 
-        // Game stats section
-        setButton(23, createWinsButton());
-        setButton(24, createLossesButton());
-        setButton(25, createWinRateButton());
+        setButton(29, createStatButton(Material.SKELETON_SKULL, "dark_red", "Deaths", data.getDeaths(),
+                "Total times eliminated", "in all games played."));
+        setButton(31, createStatButton(Material.REDSTONE, "red", "Losses", data.getLosses(),
+                "Total games lost", "against opponents."));
+        setButton(33, createStatButton(Material.GLISTERING_MELON_SLICE, "gold", "Duel Losses", data.getDuelLosses(),
+                "Total duels lost"));
 
-        // Close button
-        setCloseButton(40);
+        for (int slot : SEPARATOR_SLOTS) {
+            setItem(slot, createPane(Material.LIGHT_BLUE_STAINED_GLASS_PANE));
+        }
+
+        setCloseButton(49);
     }
 
     private GuiButton createOverviewButton() {
@@ -72,86 +80,14 @@ public class StatsGUI extends AbstractGui {
                 "<gold><bold>" + target.getName() + "'s Stats</bold></gold>",
                 List.of(
                         "<gray>Total Games: <white>" + (data.getWins() + data.getLosses()) + "</white></gray>",
-                        "<gray>Win Rate: <white>" + calculateWinRate() + "%</white></gray>",
-                        "<gray>K/D Ratio: <white>" + calculateKDR() + "</white></gray>",
                         "",
                         "<yellow>View detailed stats below!</yellow>"));
         return GuiButton.of(skull);
     }
 
-    private GuiButton createKillsButton() {
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Total enemies eliminated</gray>"));
-        lore.add(Messages.parse("<gray>in all games played.</gray>"));
-
-        return GuiButton.of(Material.IRON_SWORD, Messages.parse("<red><bold>Kills:</bold> <white>" + data.getKills() + "</white></red>"), lore);
-    }
-
-    private GuiButton createDeathsButton() {
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Total times eliminated</gray>"));
-        lore.add(Messages.parse("<gray>in all games played.</gray>"));
-
-        return GuiButton.of(Material.SKELETON_SKULL, Messages.parse("<dark_red><bold>Deaths:</bold> <white>" + data.getDeaths() + "</white></dark_red>"), lore);
-    }
-
-    private GuiButton createKDRButton() {
-        String kdr = calculateKDR();
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Kill/Death ratio</gray>"));
-        lore.add(Messages.parse("<gray>Formula: Kills ÷ Deaths</gray>"));
-
-        return GuiButton.of(Material.TARGET, Messages.parse("<gold><bold>K/D Ratio:</bold> <white>" + kdr + "</white></gold>"), lore);
-    }
-
-    private GuiButton createWinsButton() {
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Total games won</gray>"));
-        lore.add(Messages.parse("<gray>with your team.</gray>"));
-
-        return GuiButton.of(Material.EMERALD, Messages.parse("<green><bold>Wins:</bold> <white>" + data.getWins() + "</white></green>"), lore);
-    }
-
-    private GuiButton createLossesButton() {
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Total games lost</gray>"));
-        lore.add(Messages.parse("<gray>against opponents.</gray>"));
-
-        return GuiButton.of(Material.REDSTONE, Messages.parse("<red><bold>Losses:</bold> <white>" + data.getLosses() + "</white></red>"), lore);
-    }
-
-    private GuiButton createWinRateButton() {
-        String winRate = calculateWinRate();
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.empty());
-        lore.add(Messages.parse("<gray>Percentage of games won</gray>"));
-        lore.add(Messages.parse("<gray>Formula: (Wins ÷ Total) × 100</gray>"));
-
-        return GuiButton.of(Material.GOLDEN_APPLE, Messages.parse("<yellow><bold>Win Rate:</bold> <white>" + winRate + "%</white></yellow>"), lore);
-    }
-
-    // ==================== UTILITY METHODS ====================
-
-    private String calculateKDR() {
-        if (data.getDeaths() == 0) {
-            return data.getKills() > 0 ? data.getKills() + ".00" : "0.00";
-        }
-        double kdr = (double) data.getKills() / data.getDeaths();
-        return String.format("%.2f", kdr);
-    }
-
-    private String calculateWinRate() {
-        int totalGames = data.getWins() + data.getLosses();
-        if (totalGames == 0) {
-            return "0.0";
-        }
-        double winRate = ((double) data.getWins() / totalGames) * 100;
-        return String.format("%.1f", winRate);
+    private static GuiButton createStatButton(Material icon, String color, String name, int value, String... description) {
+        List<Component> lore = Stream.concat(Stream.of(Component.<Component>empty()),
+                Arrays.stream(description).map(line -> Messages.parse("<gray>" + line + "</gray>"))).toList();
+        return GuiButton.of(icon, Messages.parse("<" + color + "><bold>" + name + ":</bold> <white>" + value + "</white></" + color + ">"), lore);
     }
 }
-
