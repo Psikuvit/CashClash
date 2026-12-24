@@ -368,6 +368,21 @@ public final class PDCDetection {
     }
 
     /**
+     * Check if an entity is the hub villager that opens the duels menu.
+     */
+    public static boolean isDuelsNPC(Entity entity) {
+        if (entity == null) return false;
+        return entity.getPersistentDataContainer().has(Keys.DUELS_NPC_KEY, PersistentDataType.BYTE);
+    }
+
+    /**
+     * Check if an entity is any of the hub's NPCs.
+     */
+    public static boolean isHubNPC(Entity entity) {
+        return isArenaNPC(entity) || isComingSoonNPC(entity) || isSpectateNPC(entity) || isDuelsNPC(entity);
+    }
+
+    /**
      * Check if an entity is one of the practice range's target mobs (its enemies: skeletons,
      * zombie dummies and the boss).
      */

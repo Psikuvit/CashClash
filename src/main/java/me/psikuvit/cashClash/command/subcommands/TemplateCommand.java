@@ -9,11 +9,11 @@ import me.psikuvit.cashClash.command.AbstractArgCommand;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.command.CommandValidation;
 import me.psikuvit.cashClash.util.enums.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -161,7 +161,7 @@ public class TemplateCommand extends AbstractArgCommand {
                     for (String t : List.of("teamred", "teamblue")) if (t.startsWith(last)) out.add(t);
                 }
                 case "villager" -> {
-                    for (String t : villagerTypes()) if (t.startsWith(last)) out.add(t);
+                    for (String t : CommandValidation.villagerTypes()) if (t.startsWith(last)) out.add(t);
                 }
                 case "ctf", "minishop", "finalstandflag", "payloadspawn" -> {
                     for (String t : List.of("red", "blue")) if (t.startsWith(last)) out.add(t);
@@ -219,10 +219,6 @@ public class TemplateCommand extends AbstractArgCommand {
         }
 
         return Collections.emptyList();
-    }
-
-    private static List<String> villagerTypes() {
-        return Registry.VILLAGER_TYPE.stream().map(type -> type.getKey().getKey()).sorted().toList();
     }
 
     private void templateRegister(CommandSender sender, String[] args) {
@@ -631,10 +627,9 @@ public class TemplateCommand extends AbstractArgCommand {
             }
             case "villager" -> {
                 if (args.length >= 4) {
-                    Villager.Type villagerType = Registry.VILLAGER_TYPE.stream()
-                            .filter(t -> t.getKey().getKey().equalsIgnoreCase(args[3])).findFirst().orElse(null);
+                    Villager.Type villagerType = CommandValidation.parseVillagerType(args[3]);
                     if (villagerType == null) {
-                        Messages.send(player, "template.invalid-villager-type", "type", args[3], "types", String.join(", ", villagerTypes()));
+                        Messages.send(player, "template.invalid-villager-type", "type", args[3], "types", String.join(", ", CommandValidation.villagerTypes()));
                         return;
                     }
                     tpl.setVillagerType(villagerType);

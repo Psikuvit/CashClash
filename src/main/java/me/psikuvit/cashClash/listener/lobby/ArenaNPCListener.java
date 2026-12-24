@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 
 import me.psikuvit.cashClash.gui.ArenaSelectionGUI;
 import me.psikuvit.cashClash.gui.ComingSoonGui;
+import me.psikuvit.cashClash.gui.DuelsGUI;
 import me.psikuvit.cashClash.gui.SpectateGUI;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import org.bukkit.entity.Player;
@@ -37,6 +38,12 @@ public class ArenaNPCListener implements Listener {
             return;
         }
 
+        if (PDCDetection.isDuelsNPC(mannequin)) {
+            event.setCancelled(true);
+            DuelsGUI.open(event.getPlayer());
+            return;
+        }
+
         // Check if this is an arena NPC
         if (!PDCDetection.isArenaNPC(mannequin)) return;
 
@@ -56,8 +63,7 @@ public class ArenaNPCListener implements Listener {
      */
     @EventHandler(ignoreCancelled = true)
     public void onNpcTransform(EntityTransformEvent event) {
-        if (PDCDetection.isArenaNPC(event.getEntity()) || PDCDetection.isComingSoonNPC(event.getEntity())
-                || PDCDetection.isSpectateNPC(event.getEntity())) {
+        if (PDCDetection.isHubNPC(event.getEntity())) {
             event.setCancelled(true);
         }
     }

@@ -6,6 +6,7 @@ import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
+import me.psikuvit.cashClash.util.command.CommandValidation;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
 import me.psikuvit.cashClash.util.items.PDCDetection;
 import me.psikuvit.cashClash.util.items.PDCSetter;
@@ -33,6 +34,7 @@ import java.util.logging.Level;
 public class MannequinManager implements Shutdownable {
 
     private static final String SPECTATE_TYPE = "spectate";
+    private static final String DUELS_TYPE = "duels";
 
     private final CashClashPlugin plugin;
     private final File dataFile;
@@ -91,8 +93,8 @@ public class MannequinManager implements Shutdownable {
             Location loc = LocationUtils.deserializeLocation(section.getConfigurationSection("loc"));
             if (loc == null) continue;
 
-            if (SPECTATE_TYPE.equals(type)) {
-                spawnMannequin(loc, id, Keys.SPECTATE_NPC_KEY);
+            if (SPECTATE_TYPE.equals(type) || DUELS_TYPE.equals(type)) {
+                spawnMannequin(loc, id, SPECTATE_TYPE.equals(type) ? Keys.SPECTATE_NPC_KEY : Keys.DUELS_NPC_KEY);
             } else if (count >= configManager.getMaxLobbyNpcs()) {
                 continue;
             } else if ("arena".equals(type)) {
@@ -121,7 +123,7 @@ public class MannequinManager implements Shutdownable {
         // Also remove any orphaned mannequins with our key
         for (World world : Bukkit.getWorlds()) {
             for (Villager mannequin : world.getEntitiesByClass(Villager.class)) {
-                if (PDCDetection.isArenaNPC(mannequin) || PDCDetection.isComingSoonNPC(mannequin) || PDCDetection.isSpectateNPC(mannequin)) {
+                if (PDCDetection.isHubNPC(mannequin)) {
                     mannequin.remove();
                 }
             }
@@ -161,11 +163,30 @@ public class MannequinManager implements Shutdownable {
     /**
      * Create and save the villager that opens the list of games to watch. It doesn't count toward
      * {@code npc.max-lobby-npcs}.
+     *
+     * @param look the villager's biome look, or null for the biome's own
      */
-    public void createSpectateMannequin(Location loc, Player creator) {
-        String id = save(SPECTATE_TYPE, loc, creator);
-        spawnMannequin(loc, id, Keys.SPECTATE_NPC_KEY);
+    public void createSpectateMannequin(Location loc, Villager.Type look, Player creator) {
+        String id = createLookingMannequin(SPECTATE_TYPE, Keys.SPECTATE_NPC_KEY, loc, look, creator);
         Messages.send(creator, "spectate.npc-spawned", "id", id);
+    }
+
+    /**
+     * Create and save the villager that opens the duels menu, like the spectate one.
+     */
+    public void createDuelsMannequin(Location loc, Villager.Type look, Player creator) {
+        String id = createLookingMannequin(DUELS_TYPE, Keys.DUELS_NPC_KEY, loc, look, creator);
+        Messages.send(creator, "duels.npc-spawned", "id", id);
+    }
+
+    private String createLookingMannequin(String type, NamespacedKey key, Location loc, Villager.Type look, Player creator) {
+        String id = save(type, loc, creator);
+        if (look != null) {
+            data.set("mannequins." + id + ".villager-type", look.getKey().getKey());
+            saveData();
+        }
+        spawnMannequin(loc, id, key);
+        return id;
     }
 
     private String save(String type, Location loc, Player creator) {
@@ -186,7 +207,7 @@ public class MannequinManager implements Shutdownable {
         int max = configManager.getMaxLobbyNpcs();
         ConfigurationSection mannequins = data.getConfigurationSection("mannequins");
         if (mannequins == null || mannequins.getKeys(false).stream()
-                .filter(id -> !SPECTATE_TYPE.equals(mannequins.getString(id + ".type"))).count() < max) return false;
+                .filter(id -> !List.of(SPECTATE_TYPE, DUELS_TYPE).contains(mannequins.getString(id + ".type", "arena"))).count() < max) return false;
         Messages.send(creator, "lobby.npc-limit-reached", "max", String.valueOf(max));
         return true;
     }
@@ -197,9 +218,11 @@ public class MannequinManager implements Shutdownable {
      * loaded during a reload would come back next to the new one.
      */
     private void spawnMannequin(Location loc, String id, NamespacedKey key) {
-        // the spectate NPC faces the direction it was made with
-        if (!key.equals(Keys.SPECTATE_NPC_KEY)) loc.setYaw(90);
+        // the spectate and duels NPCs face the direction they were made with
+        if (!key.equals(Keys.SPECTATE_NPC_KEY) && !key.equals(Keys.DUELS_NPC_KEY)) loc.setYaw(90);
         loc.setPitch(0);
+        String look = data.getString("mannequins." + id + ".villager-type");
+        Villager.Type villagerType = look == null ? null : CommandValidation.parseVillagerType(look);
 
         loc.getWorld().spawn(loc, Villager.class, mannequin -> {
             // Remove display name (no "arenanpc" above them)
@@ -207,6 +230,7 @@ public class MannequinManager implements Shutdownable {
             mannequin.setAI(false);
             mannequin.setSilent(true);
             mannequin.setPersistent(false);
+            if (villagerType != null) mannequin.setVillagerType(villagerType);
             PDCSetter.of(mannequin).set(key, PersistentDataType.BYTE, (byte) 1).apply();
             spawnedMannequins.add(mannequin);
         });
