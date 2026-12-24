@@ -66,6 +66,13 @@ public class GuardianVestHandler extends ArmorSetHandler {
         SoundUtils.play(p, Sound.ITEM_TOTEM_USE, 0.5f, 1.5f);
     }
 
+    /**
+     * Gives a player all their uses back.
+     */
+    public void forget(UUID playerId) {
+        guardianUsesThisRound.remove(playerId);
+    }
+
     @Override
     public void cleanup() {
         guardianUsesThisRound.clear();

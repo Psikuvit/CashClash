@@ -366,6 +366,10 @@ messages:
     # Sent when the line above is clicked
     key: "<yellow>⚡ Damage</yellow>  <green>⚔ Kills</green>  <aqua>★ Assists</aqua>  <red>☠ Deaths</red>"
     show-match: "<yellow><bold>Click to view match summary</bold></yellow>"
+    # The same for a duel, with every player's damage and kills
+    duel-title: "<gold><bold>Duel Summary</bold></gold>"
+    duel-stats: "<gray>{player_name}</gray>  <yellow>{damage}⚡</yellow> <green>{kills}⚔</green>"
+    duel-key: "<yellow>⚡ Damage</yellow>  <green>⚔ Kills</green>"
 
   # ============================================
   # WATCHING A GAME (/cc spawnnpc spectate, /spectatematch)
@@ -1370,6 +1374,35 @@ messages:
     force-started: "<green>Starting a game with everyone in the queue.</green>"
     force-start-empty: "<red>Nobody is in the queue.</red>"
     start-disabled: "<red>/start is turned off on this server.</red>"
+
+  # ============================================
+  # DUELS (/cc spawnnpc duels). The titles shown inside a duel are in sequences.yml.
+  # ============================================
+  duels:
+    menu:
+      title: "<gold><bold>Duels</bold></gold>"
+      sword-name: "<aqua><bold>Sword Duel</bold></aqua>"
+      sword-lore: "<gray>1v1 with full diamond and a diamond sword.</gray>"
+      uhc-name: "<gold><bold>UHC Duel</bold></gold>"
+      uhc-lore: "<gray>1v1 with the shieldless UHC kit.</gray>"
+      standard-name: "<yellow><bold>Standard Shop Duel</bold></yellow>"
+      standard-lore: "<gray>2v2: buy your gear, then fight. No mythics.</gray>"
+      op-name: "<light_purple><bold>OP Shop Duel</bold></light_purple>"
+      op-lore: "<gray>2v2: buy your gear, every mythic included, then fight.</gray>"
+      queued: "<gray>In queue: <white>{current}/{max}</white></gray>"
+      click-join: "<yellow>Click to queue!</yellow>"
+      click-leave: "<red>Click to leave the queue!</red>"
+    npc-spawned: "<green>Duels NPC spawned and saved! <gray>ID: {id}</gray></green>"
+    joined: "<green>You queued for a {duel} duel!</green> <gray>Use <yellow>/leave</yellow> or the bed to leave.</gray>"
+    no-arena: "<red>No map is ready for this duel. Ask an admin to set one up.</red>"
+    waiting-action-bar: "<yellow>{duel} duel: {current}/{max} players are waiting...</yellow>"
+    match-found-title: "<green><bold>Match Found</bold></green>"
+    match-found-subtitle: "<yellow>starting in {seconds}...</yellow>"
+    match-cancelled: "<yellow>Someone left before the duel started - you're back at the front of the queue.</yellow>"
+    countdown: "<yellow>The duel starts in <gold>{seconds}</gold>...</yellow>"
+    fight: "<red><bold>Fight!</bold></red>"
+    objective: "Win the duel"
+    left: "<yellow>You left the duel.</yellow>"
 
   # ============================================
   # PRACTICE RANGE MESSAGES

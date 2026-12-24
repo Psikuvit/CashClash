@@ -175,6 +175,15 @@ Example: "Time Remaining: {time} seconds"
   - Use Case: Competitive display
 
 ================================================================================
+                        DUEL SPECIFIC PLACEHOLDERS
+================================================================================
+
+{duel}
+  - Shows which duel is being played
+  - Returns: "Sword", "UHC", "Standard" or "OP"
+  - Use Case: Duels only
+
+================================================================================
                CAPTURE THE FLAG (CTF) SPECIFIC PLACEHOLDERS
 ================================================================================
 

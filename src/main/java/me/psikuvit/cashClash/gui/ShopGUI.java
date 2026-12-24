@@ -86,12 +86,11 @@ public class ShopGUI extends AbstractGui {
      */
     private void addMythicItems() {
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(viewer);
-        if (session == null) {
-            if (CashClashPlugin.getInstance().getPracticeRangeManager().isPracticing(viewer)) {
-                addPracticeMythics();
-            }
+        if (CashClashPlugin.getInstance().getShopService().sellsEveryMythic(viewer)) {
+            addEveryMythic();
             return;
         }
+        if (session == null) return;
 
         for (int slot : MYTHIC_SEPARATOR_SLOTS) {
             setItem(slot, createPane(Material.BLACK_STAINED_GLASS_PANE));
@@ -120,15 +119,15 @@ public class ShopGUI extends AbstractGui {
     }
 
     /**
-     * The practice range's shop sells every mythic, one of each per player: a bought mythic's
-     * slot turns into a barrier for that player.
+     * The practice range's and OP duels' shop sells every mythic, one of each per player: a
+     * bought mythic's slot turns into a barrier for that player.
      */
-    private void addPracticeMythics() {
+    private void addEveryMythic() {
         for (int slot : MYTHIC_SEPARATOR_SLOTS) {
             setItem(slot, createPane(Material.BLACK_STAINED_GLASS_PANE));
         }
 
-        Set<MythicItem> owned = CashClashPlugin.getInstance().getPracticeRangeManager().getPracticeMythics(viewer);
+        Set<MythicItem> owned = CashClashPlugin.getInstance().getShopService().getBoughtMythics(viewer);
         MythicItem[] mythics = MythicItem.values();
         for (int i = 0; i < mythics.length && i < PRACTICE_MYTHIC_SLOTS.length; i++) {
             MythicItem mythic = mythics[i];

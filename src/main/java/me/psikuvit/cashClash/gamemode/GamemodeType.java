@@ -9,7 +9,8 @@ public enum GamemodeType {
     PROTECT_THE_PRESIDENT("Protect the President"),
     CAPTURE_THE_FLAG("Capture the Flag"),
     KILL_CONFIRM("Kill Confirm"),
-    PAYLOAD("Payload");
+    PAYLOAD("Payload"),
+    DUEL("Duel");
 
     private final String displayName;
 

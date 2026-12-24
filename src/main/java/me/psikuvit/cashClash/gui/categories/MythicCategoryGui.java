@@ -6,9 +6,9 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gui.ShopGUI;
 import me.psikuvit.cashClash.gui.builder.AbstractGui;
 import me.psikuvit.cashClash.manager.items.mythic.WardenGlovesHandler;
-import me.psikuvit.cashClash.manager.lobby.PracticeRangeManager;
 import me.psikuvit.cashClash.player.CashClashPlayer;
 import me.psikuvit.cashClash.shop.DiscountService;
+import me.psikuvit.cashClash.shop.ShopService;
 import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.shop.items.WeaponItem;
 import me.psikuvit.cashClash.util.Messages;
@@ -42,17 +42,19 @@ public final class MythicCategoryGui {
      */
     public static void handleMythicPurchase(Player player, MythicItem mythic, AbstractGui parentGui) {
         GameSession sess = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
-        if (sess == null) {
-            PracticeRangeManager practiceRange = CashClashPlugin.getInstance().getPracticeRangeManager();
-            if (practiceRange.getPracticeMythics(player).contains(mythic)) {
+        ShopService shopService = CashClashPlugin.getInstance().getShopService();
+        if (shopService.sellsEveryMythic(player)) {
+            if (shopService.getBoughtMythics(player).contains(mythic)) {
                 Messages.send(player, "shop.practice-mythic-owned", "mythic_name", mythic.getDisplayName());
                 SoundUtils.play(player, Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-            } else if (practiceRange.isPracticing(player)) {
-                buyMythic(player, mythic, parentGui, null);
             } else {
-                Messages.send(player, "shop.must-be-in-game");
-                player.closeInventory();
+                buyMythic(player, mythic, parentGui, null);
             }
+            return;
+        }
+        if (sess == null) {
+            Messages.send(player, "shop.must-be-in-game");
+            player.closeInventory();
             return;
         }
 
@@ -88,7 +90,7 @@ public final class MythicCategoryGui {
     /**
      * Charges for and hands over a mythic. In a game the purchase is registered against the
      * session, which is what limits each mythic to one owner and each player to one mythic; the
-     * practice range ({@code session} null) has no such limits.
+     * practice range and OP duels ({@code session} null) have no such limits.
      */
     private static void buyMythic(Player player, MythicItem mythic, AbstractGui parentGui, GameSession session) {
         long price = DiscountService.getFinalPrice(player, mythic, 1);

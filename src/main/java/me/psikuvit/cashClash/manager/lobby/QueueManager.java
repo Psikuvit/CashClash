@@ -407,7 +407,7 @@ public class QueueManager implements Shutdownable, Listener {
         reserveMap();
         if (reservedSession == null) {
             if (!waitingForArenaNotified) {
-                Messages.debug(DebugCategory.LOBBY, "Queue can't start a game - " + gameManager.getActiveSessions().size() + " of "
+                Messages.debug(DebugCategory.LOBBY, "Queue can't start a game - " + gameManager.countSessions(false) + " of "
                         + configManager.getQueueMaxConcurrentGames() + " games running, next gamemode " + nextGamemode + ", next map " + nextMapTemplate);
                 Messages.broadcast(queue, hasReadyArena() ? "queue.waiting-for-arena" : "queue.no-arena");
                 waitingForArenaNotified = true;
@@ -464,7 +464,7 @@ public class QueueManager implements Shutdownable, Listener {
      */
     private void reserveMap() {
         if (reservedSession != null) return;
-        if (gameManager.getActiveSessions().size() >= configManager.getQueueMaxConcurrentGames()) return;
+        if (gameManager.countSessions(false) >= configManager.getQueueMaxConcurrentGames()) return;
 
         List<Integer> free = new ArrayList<>();
         for (Map.Entry<Integer, Arena> entry : arenaManager.getAllArenas().entrySet()) {

@@ -2,6 +2,7 @@ package me.psikuvit.cashClash.scoreboard.placeholder;
 
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
+import me.psikuvit.cashClash.gamemode.impl.DuelGamemode;
 import me.psikuvit.cashClash.gamemode.impl.KillConfirmGamemode;
 import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
@@ -36,6 +37,8 @@ public class PlaceholderRegistry {
             registry.registerProvider(new KCPlaceholderProvider(kc));
         } else if (session.getGamemode() instanceof PayloadGamemode payload) {
             registry.registerProvider(new PayloadPlaceholderProvider(payload));
+        } else if (session.getGamemode() instanceof DuelGamemode duel) {
+            registry.registerProvider(new DuelPlaceholderProvider(duel));
         }
 
         return registry;
@@ -119,6 +122,8 @@ public class PlaceholderRegistry {
                 addKCPlaceholders(supported);
             } else if (provider instanceof PayloadPlaceholderProvider) {
                 addPayloadPlaceholders(supported);
+            } else if (provider instanceof DuelPlaceholderProvider) {
+                supported.add("{duel}");
             } else if (provider instanceof LobbyPlaceholderProvider) {
                 addLobbyPlaceholders(supported);
             }

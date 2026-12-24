@@ -11,7 +11,9 @@ import me.psikuvit.cashClash.config.ConfigManager;
 import me.psikuvit.cashClash.event.PlayerBackToGameEvent;
 import me.psikuvit.cashClash.game.round.RoundData;
 import me.psikuvit.cashClash.gamemode.Gamemode;
+import me.psikuvit.cashClash.gamemode.impl.DuelGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
+import me.psikuvit.cashClash.kit.DuelKits;
 import me.psikuvit.cashClash.kit.Kit;
 import me.psikuvit.cashClash.kit.KitService;
 import me.psikuvit.cashClash.listener.BlockListener;
@@ -24,7 +26,10 @@ import me.psikuvit.cashClash.manager.game.RespawnManager;
 import me.psikuvit.cashClash.manager.game.RoundManager;
 import me.psikuvit.cashClash.manager.game.TeamOutlineManager;
 import me.psikuvit.cashClash.manager.items.armor.CustomArmorManager;
+import me.psikuvit.cashClash.manager.items.armor.GuardianVestHandler;
 import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
+import me.psikuvit.cashClash.manager.items.custom.InvisCloakHandler;
+import me.psikuvit.cashClash.manager.items.custom.RespawnAnchorHandler;
 import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
 import me.psikuvit.cashClash.manager.lobby.LobbyManager;
@@ -43,6 +48,7 @@ import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.SchedulerUtils;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.DuelMode;
 import me.psikuvit.cashClash.util.game.SummaryUtils;
 import me.psikuvit.cashClash.util.items.GuideBooks;
 import net.kyori.adventure.title.Title;
@@ -80,7 +86,11 @@ public class GameSession {
     // Re-sent every second, so it stays a little past the next one and reads as one steady title
     private static final long PAUSE_TITLE_STAY_MS = 1500;
 
+    // How long the last death stays on screen before a duel's ending starts
+    private static final long DUEL_END_DELAY_TICKS = 20L;
+
     private final UUID sessionId;
+    private final DuelMode duelMode;
     private final int arenaNumber;
     private final World gameWorld;
     private final GameStateMachine stateMachine;
@@ -133,6 +143,14 @@ public class GameSession {
     private final Set<UUID> lateJoiners = new HashSet<>();
 
     public GameSession(int arenaNumber, CashClashPlugin plugin) {
+        this(arenaNumber, plugin, null);
+    }
+
+    /**
+     * @param duelMode the duel this session plays, or null for a normal game
+     */
+    public GameSession(int arenaNumber, CashClashPlugin plugin, DuelMode duelMode) {
+        this.duelMode = duelMode;
         this.sessionId = UUID.randomUUID();
         this.arenaNumber = arenaNumber;
         this.gamemodeManager = plugin.getGamemodeManager();
@@ -183,6 +201,24 @@ public class GameSession {
 
     public UUID getSessionId() {
         return sessionId;
+    }
+
+    /**
+     * The duel this session plays, or null for a normal game.
+     */
+    public DuelMode getDuelMode() {
+        return duelMode;
+    }
+
+    public boolean isDuel() {
+        return duelMode != null;
+    }
+
+    /**
+     * Whether a duel is over and its players are looking at the result, free to queue again or leave.
+     */
+    public boolean isDuelOver() {
+        return isDuel() && getState() == GameState.ENDING;
     }
 
     public int getArenaNumber() {
@@ -436,6 +472,7 @@ public class GameSession {
      * has to - until that many rounds have been won with one team ahead.
      */
     public boolean hasRoundsLeft() {
+        if (isDuel()) return false;
         int redWins = getRoundWins(1);
         int blueWins = getRoundWins(2);
         return redWins + blueWins < configManager.getTotalRounds() || redWins == blueWins;
@@ -478,7 +515,7 @@ public class GameSession {
         if (gameWorld == null) throw new IllegalStateException("Game world is null for session " + sessionId);
 
         // Play game start sound (warden sonic boom)
-        SoundUtils.playTo(players.keySet(), Sound.ENTITY_WARDEN_SONIC_BOOM, 1.0f, 1.0f);
+        if (!isDuel()) SoundUtils.playTo(players.keySet(), Sound.ENTITY_WARDEN_SONIC_BOOM, 1.0f, 1.0f);
 
         stateMachine.transitionTo(GameState.SHOPPING);
 
@@ -488,10 +525,14 @@ public class GameSession {
 
         roundManager = new RoundManager(this);
         //cashQuakeManager = new CashQuakeManager(this);
-        bonusManager = new BonusManager(this);
+        if (!isDuel()) bonusManager = new BonusManager(this);
 
         // Select a random gamemode for this session
         gamemode = gamemodeManager.selectGamemode(this);
+        if (isDuel()) {
+            startDuel();
+            return;
+        }
 
         // Get players to the shop area before the round-start sequence freezes/blinds them
         roundManager.teleportToBuyPhase();
@@ -514,6 +555,134 @@ public class GameSession {
         });
 
         Messages.debug(DebugCategory.GAME, "GameSession " + sessionId + " started in Arena " + arenaNumber);
+    }
+
+    /**
+     * A kit duel puts everyone at their spawn with their kit, frozen for a chat countdown. A shop
+     * duel plays its reveal in the shopping area, then hands out the coins and opens the buy phase.
+     */
+    private void startDuel() {
+        scoreboardManager.createBoardForSession(this);
+        Messages.debug(DebugCategory.GAME, "Duel " + sessionId + " (" + duelMode + ") started in arena " + arenaNumber);
+
+        if (duelMode.hasShop()) {
+            roundManager.teleportToBuyPhase();
+            sequenceManager.play(Sequences.duelReveal(duelMode), true, () -> {
+                if (roundEnding) return;
+                players.keySet().forEach(this::applyKit);
+                players.values().forEach(ccp -> ccp.setCoins(configManager.getDuelCoins(duelMode)));
+                roundManager.startShoppingPhase(currentRound);
+            });
+            return;
+        }
+
+        getOnlinePlayers().forEach(player -> {
+            player.setGameMode(GameMode.SURVIVAL);
+            teleportPlayerToSpawn(player, player.getUniqueId());
+            roundManager.resetCooldowns(player);
+            DuelKits.give(player, duelMode);
+        });
+        healAllPlayers();
+        sequenceManager.play(Sequences.duelCountdown(), true, () -> {
+            if (roundEnding) return;
+            startCombatPhase();
+            roundManager.startCombatPhase();
+            Messages.broadcast(getPlayers(), "duels.fight");
+        });
+    }
+
+    /**
+     * Settles a duel for {@code winningTeam} (0 for a draw) and starts its ending a moment later.
+     * Only the first result counts.
+     */
+    public void decideDuel(int winningTeam) {
+        if (roundEnding || getState() == GameState.WAITING || getState() == GameState.ENDING) return;
+        roundEnding = true;
+        roundWinner = winningTeam;
+        roundManager.cleanup();
+        Messages.debug(DebugCategory.GAME, "Duel " + sessionId + " decided for team " + winningTeam);
+        SchedulerUtils.runTaskLater(() -> endDuel(true), DUEL_END_DELAY_TICKS);
+    }
+
+    /**
+     * The duel's ending: everyone's gear goes, the stats are shown and players can queue again or
+     * leave, until the fireworks are over and {@link #finishDuel} sends them back.
+     *
+     * @param countsForStats false when it was cut short: nobody wins or loses it, and everyone
+     *                       goes back at once
+     */
+    private void endDuel(boolean countsForStats) {
+        boolean alreadyEnding = getState() == GameState.ENDING;
+        if (alreadyEnding && countsForStats) return;
+        if (!alreadyEnding) {
+            stopPause();
+            stateMachine.transitionTo(GameState.ENDING);
+            cleanupDuelItems();
+            SummaryUtils.sendDuelSummary(this, countsForStats ? roundWinner : SummaryUtils.NO_RESULT);
+        }
+        if (!countsForStats) {
+            sequenceManager.cleanup();
+            finishDuel();
+            return;
+        }
+
+        recordDuelStats();
+        getOnlinePlayers().forEach(player -> {
+            clearPlayerKit(player);
+            player.closeInventory();
+            player.setFoodLevel(20);
+            if (player.getGameMode() != GameMode.SURVIVAL) {
+                player.setGameMode(GameMode.SURVIVAL);
+                teleportPlayerToSpawn(player, player.getUniqueId());
+            }
+            lobbyManager.giveDuelOverItems(player);
+        });
+        sequenceManager.playDamageDisabled(Sequences.duelOver(roundWinner), this::finishDuel);
+    }
+
+    private void finishDuel() {
+        Location lobby = determineFinalSpawn();
+        getOnlinePlayers().forEach(player -> {
+            if (lobby != null) player.teleport(lobby);
+            preparePlayerForGameEnd(player);
+        });
+        cleanupArena();
+        cleanupPlayers();
+        releaseGamemode();
+    }
+
+    /**
+     * Stops whatever the duelists' items still have running. The item managers can only be
+     * cleared for every game at once, so that's left for when no other game is on.
+     */
+    private void cleanupDuelItems() {
+        if (gameManager.getActiveSessions().size() == 1) {
+            cleanupManagers();
+        } else {
+            teamOutlineManager.clearOutlines(this);
+            roundManager.cleanup();
+        }
+        for (Player player : getOnlinePlayers()) {
+            customItemManager.getHandler(InvisCloakHandler.class).clearInvisCloakOnDeath(player);
+            customItemManager.getHandler(RespawnAnchorHandler.class).forget(player.getUniqueId());
+            customArmorManager.getHandler(GuardianVestHandler.class).forget(player.getUniqueId());
+            mythicItemManager.cleanupOnQuit(player);
+            roundManager.resetCooldowns(player);
+        }
+    }
+
+    /**
+     * A duel only counts as a duel won or lost, for everyone who started it: its kills, deaths
+     * and coins aren't added to anyone's stats.
+     */
+    private void recordDuelStats() {
+        if (roundWinner == 0) return;
+        ((DuelGamemode) gamemode).getFighters().forEach((uuid, team) -> {
+            PlayerData duel = new PlayerData(uuid);
+            if (team == roundWinner) duel.incDuelWins();
+            else duel.incDuelLosses();
+            playerDataManager.addMatchStats(duel);
+        });
     }
 
     /**
@@ -566,8 +735,9 @@ public class GameSession {
             gamemode.onCombatPhaseStart();
         }
 
-        // Prepare all players for combat
-        preparePlayers();
+        // Prepare all players for combat - a kit duel's already stand at their spawns
+        if (!isDuel() || duelMode.hasShop()) preparePlayers();
+        if (isDuel() && duelMode.hasShop()) roundManager.playCombatStart();
     }
 
     /**
@@ -784,6 +954,10 @@ public class GameSession {
      *                       down): nothing done in it is added to anyone's stats
      */
     public void end(boolean countsForStats) {
+        if (isDuel() && gamemode != null) {
+            endDuel(false);
+            return;
+        }
         stopPause();
         if (getState() != GameState.ENDING) {
             SummaryUtils.sendRoundSummaries(this, roundWinner, true);

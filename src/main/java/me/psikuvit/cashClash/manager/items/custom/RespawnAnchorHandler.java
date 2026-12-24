@@ -218,6 +218,14 @@ public class RespawnAnchorHandler extends CustomItemHandler {
         return !playersRevivedThisRound.contains(target.getUniqueId());
     }
 
+    /**
+     * Forgets a player's anchor uses, and that they were revived.
+     */
+    public void forget(UUID playerId) {
+        respawnAnchorsUsedThisRound.remove(playerId);
+        playersRevivedThisRound.remove(playerId);
+    }
+
     @Override
     public void cleanup() {
         respawnAnchorTasks.values().forEach(BukkitTask::cancel);

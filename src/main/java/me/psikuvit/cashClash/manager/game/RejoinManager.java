@@ -65,7 +65,7 @@ public class RejoinManager implements Shutdownable {
      */
     public boolean leaveGame(Player player, GameSession session, boolean disconnecting) {
         Bukkit.getPluginManager().callEvent(new PlayerLeaveGameEvent(player, session));
-        lastLeftSessions.put(player.getUniqueId(), session.getSessionId());
+        if (!session.isDuel()) lastLeftSessions.put(player.getUniqueId(), session.getSessionId());
 
         boolean kept = saveRejoinData(player, session);
         respawnManager.cancel(player.getUniqueId());
@@ -161,7 +161,7 @@ public class RejoinManager implements Shutdownable {
      * @return true if data was saved successfully
      */
     public boolean saveRejoinData(Player player, GameSession session) {
-        if (!configManager.isRejoinEnabled()) {
+        if (!configManager.isRejoinEnabled() || session.isDuel()) {
             return false;
         }
 

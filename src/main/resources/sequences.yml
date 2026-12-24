@@ -53,6 +53,14 @@ sudden-death:
   title: "<red><bold>SUDDEN DEATH</bold></red>"
   subtitle: "<light_green>{objective} to win the game!</light_green>"
 
+duel:
+  # A Standard or OP duel's name, before its buy phase
+  reveal-title: "<gold><bold>{duel} Duels!</bold></gold>"
+  reveal-subtitle: "<yellow>Gear up and fight</yellow>"
+  # As its players are sent to the map to fight
+  start-title: "<gold><bold>DUEL!</bold></gold>"
+  start-subtitle: "<red>Fight!</red>"
+
 victory:
   win-title: "<green><bold>VICTORY!</bold></green>"
   lose-title: "<red><bold>DEFEAT</bold></red>"

@@ -179,7 +179,7 @@ public class RoundManager {
      * in the practice range would otherwise carry into a match. A Taunt, Tidy Up or spin still
      * running is ended first, as its cooldown starts when it ends.
      */
-    private void resetCooldowns(Player p) {
+    public void resetCooldowns(Player p) {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
         plugin.getMythicItemManager().getHandler(AlchemistWandHandler.class).cleanupPlayer(p);
         plugin.getMythicItemManager().getHandler(CarlsBattleaxeHandler.class).stopSpin(p);
@@ -247,7 +247,7 @@ public class RoundManager {
         if (phaseType == GameState.BUFF_SELECTION) {
             timeRemaining = config.getBuffSelectionDuration();
         } else {
-            timeRemaining = config.getShoppingPhaseDuration();
+            timeRemaining = session.isDuel() ? config.getDuelBuySeconds() : config.getShoppingPhaseDuration();
         }
         Messages.debug(DebugCategory.GAME, "Round " + roundNumber + " " + phaseType + " phase: " + timeRemaining + "s");
 
@@ -257,11 +257,12 @@ public class RoundManager {
                 "round", String.valueOf(roundNumber));
             Messages.broadcast(session.getPlayers(), "round.buff-selection-time");
         } else {
-            Messages.broadcast(session.getPlayers(), "round.shopping-phase-title",
+            if (!session.isDuel()) Messages.broadcast(session.getPlayers(), "round.shopping-phase-title",
                 "round", String.valueOf(roundNumber));
             Messages.broadcast(session.getPlayers(), "round.shopping-phase-time",
                 "time_remaining", String.valueOf(timeRemaining));
-            EconomyManager.payRoundShare(session);
+            // A duel hands out its coins once, up front
+            if (!session.isDuel()) EconomyManager.payRoundShare(session);
         }
 
         // Players are already teleported to their team's shop area by teleportToBuyPhase()
@@ -286,7 +287,7 @@ public class RoundManager {
                 p.setSaturation(0.0f);
                 KitService.restoreStarterArmor(p);
                 if (roundNumber > 1) KitService.restoreBuckets(p);
-                EconomyManager.sendRoundEarnings(session, p);
+                if (!session.isDuel()) EconomyManager.sendRoundEarnings(session, p);
             }
             SchedulerUtils.runTaskLater(this::refreshEquipment, EQUIPMENT_REFRESH_DELAY_TICKS);
         }
@@ -467,10 +468,10 @@ public class RoundManager {
     }
 
     /**
-     * "ROUND N" with "Fight!" under it, and the goat horn.
+     * "ROUND N" - "DUEL!" in a duel - with "Fight!" under it, and the goat horn.
      */
     public void playCombatStart() {
-        session.getSequenceManager().playUntracked(Sequences.combatStart(session.getCurrentRound()));
+        session.getSequenceManager().playUntracked(session.isDuel() ? Sequences.duelStart() : Sequences.combatStart(session.getCurrentRound()));
         float volume = CashClashPlugin.getInstance().getConfigManager().getRoundStartHornVolume();
         // a tick after the combat teleport, and from each player's own body: a sound left at the
         // spot they were teleported away from goes silent
@@ -517,9 +518,11 @@ public class RoundManager {
     /**
      * Ends the round once the gamemode has a result - its win condition, or a draw when both
      * teams met it on the same tick - or once a team is out of lives. Both teams out at once
-     * (e.g. trading the last kills on the same tick) is a draw too.
+     * (e.g. trading the last kills on the same tick) is a draw too. A duel settles itself
+     * ({@link GameSession#decideDuel}).
      */
     private void checkWinCondition() {
+        if (session.isDuel()) return;
         if (session.getGamemode() != null && session.getGamemode().checkGameWinner()) {
             int winnerTeam = session.getGamemode().getWinningTeam();
             if (winnerTeam > 0) {

@@ -168,9 +168,11 @@ public class EconomyManager {
      * Moves the kill transfer off the victim's payout at the next buy phase and onto the killer's
      * and any assisting teammates': a percentage of that buy phase's pool. Nobody's balance
      * changes during the round, and a kill never creates money. The victim can't lose more than
-     * that payout; each assist takes its configured share and the killer keeps the rest.
+     * that payout; each assist takes its configured share and the killer keeps the rest. A duel
+     * has no next buy phase, so nothing moves in one.
      */
     public static void transferKillMoney(GameSession session, Player victim, Player killer) {
+        if (session.isDuel()) return;
         Team killerTeam = session.getPlayerTeam(killer);
         if (session.getCashClashPlayer(victim.getUniqueId()) == null || killerTeam == null
                 || killerTeam == session.getPlayerTeam(victim)) return;

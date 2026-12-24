@@ -4,6 +4,7 @@ import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.game.Team;
 import me.psikuvit.cashClash.game.round.RoundData;
+import me.psikuvit.cashClash.gamemode.impl.DuelGamemode;
 import me.psikuvit.cashClash.util.ChatCenterUtils;
 import me.psikuvit.cashClash.util.Messages;
 import net.kyori.adventure.text.Component;
@@ -75,6 +76,44 @@ public final class SummaryUtils {
         lines.add(Component.empty());
         lines.add(clickable("summary.show-key", List.of(message("summary.key"))));
         return close(lines);
+    }
+
+    /**
+     * A duel's stats, sent to everyone still in it as it ends: each player's damage and kills,
+     * their own team first.
+     *
+     * @param winningTeam 0 for a draw or {@link #NO_RESULT}
+     */
+    public static void sendDuelSummary(GameSession session, int winningTeam) {
+        RoundData round = session.getCurrentRoundData();
+        if (round == null || !(session.getGamemode() instanceof DuelGamemode duel)) return;
+
+        for (UUID uuid : session.getPlayers()) {
+            Player player = Bukkit.getPlayer(uuid);
+            Team team = session.getPlayerTeam(uuid);
+            if (player == null || team == null) continue;
+
+            List<Component> lines = header("summary.duel-title", team, winningTeam);
+            addDuelists(lines, duel, round, team);
+            Team enemy = session.getOpposingTeam(team);
+            lines.add(Component.empty());
+            lines.add(message("summary.team", "team", enemy.getColoredName()));
+            addDuelists(lines, duel, round, enemy);
+            lines.add(Component.empty());
+            lines.add(clickable("summary.show-key", List.of(message("summary.duel-key"))));
+            send(player, close(lines));
+        }
+    }
+
+    private static void addDuelists(List<Component> lines, DuelGamemode duel, RoundData round, Team team) {
+        duel.getFighters().forEach((uuid, teamNumber) -> {
+            if (teamNumber != team.getTeamNumber()) return;
+            String name = Bukkit.getOfflinePlayer(uuid).getName();
+            lines.add(message("summary.duel-stats",
+                    "player_name", name == null ? "?" : name,
+                    "damage", String.format("%,d", Math.round(round.getDamage(uuid))),
+                    "kills", String.valueOf(round.getKills(uuid))));
+        });
     }
 
     private static List<Component> header(String titleKey, Team team, int winningTeam) {

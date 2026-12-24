@@ -2,10 +2,12 @@ package me.psikuvit.cashClash.listener.lobby;
 
 
 import me.psikuvit.cashClash.config.ConfigManager;
+import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gui.LayoutKitSelectorGUI;
 import me.psikuvit.cashClash.gui.StatsGUI;
 import me.psikuvit.cashClash.listener.BlockListener;
 import me.psikuvit.cashClash.manager.game.GameManager;
+import me.psikuvit.cashClash.manager.lobby.DuelManager;
 import me.psikuvit.cashClash.manager.lobby.LayoutManager;
 import me.psikuvit.cashClash.manager.lobby.LobbyManager;
 import me.psikuvit.cashClash.manager.lobby.LobbyManager.LobbyItemType;
@@ -43,15 +45,26 @@ public class LobbyListener implements Listener {
     private final ConfigManager configManager;
     private final QueueManager queueManager;
     private final PracticeRangeManager practiceRangeManager;
+    private final DuelManager duelManager;
 
     public LobbyListener(GameManager gameManager, LobbyManager lobbyManager, LayoutManager layoutManager,
-                         ConfigManager configManager, QueueManager queueManager, PracticeRangeManager practiceRangeManager) {
+                         ConfigManager configManager, QueueManager queueManager, PracticeRangeManager practiceRangeManager,
+                         DuelManager duelManager) {
         this.gameManager = gameManager;
         this.lobbyManager = lobbyManager;
         this.layoutManager = layoutManager;
         this.configManager = configManager;
         this.queueManager = queueManager;
         this.practiceRangeManager = practiceRangeManager;
+        this.duelManager = duelManager;
+    }
+
+    /**
+     * Whether a player is in a game, which has no lobby items. A duel that's over does.
+     */
+    private boolean isPlaying(Player player) {
+        GameSession session = gameManager.getPlayerSession(player);
+        return session != null && !session.isDuelOver();
     }
 
     /**
@@ -89,7 +102,7 @@ public class LobbyListener implements Listener {
         if (item == null) return;
 
         // Only handle if player is NOT in a game
-        if (gameManager.getPlayerSession(player) != null) return;
+        if (isPlaying(player)) return;
 
         LobbyItemType type = lobbyManager.getLobbyItemType(item);
         if (type == null) return;
@@ -106,7 +119,11 @@ public class LobbyListener implements Listener {
             case JOIN_QUEUE -> queueManager.join(player);
             case PRACTICE_RANGE -> practiceRangeManager.enter(player);
             case LAYOUT_CONFIGURATOR -> handleLayoutConfiguratorItem(player);
-            case LEAVE_QUEUE -> queueManager.leave(player);
+            case LEAVE_QUEUE -> {
+                if (!duelManager.leave(player)) queueManager.leave(player);
+            }
+            case DUEL_AGAIN -> duelManager.queueAgain(player);
+            case LEAVE_DUEL -> duelManager.leaveFinishedDuel(player);
             case LEAVE_PRACTICE -> {
                 if (practiceRangeManager.leave(player)) Messages.send(player, "practice.left");
             }
@@ -142,7 +159,7 @@ public class LobbyListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
         // Only protect if player is NOT in a game
-        if (gameManager.getPlayerSession(player) != null) return;
+        if (isPlaying(player)) return;
 
         // Allow clicks when editing a layout
         if (layoutManager.isEditing(player)) return;
@@ -175,7 +192,7 @@ public class LobbyListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (gameManager.getPlayerSession(player) != null || layoutManager.isEditing(player)) return;
+        if (isPlaying(player) || layoutManager.isEditing(player)) return;
 
         if (isFixed(event.getOldCursor())) {
             event.setCancelled(true);
@@ -188,7 +205,7 @@ public class LobbyListener implements Listener {
         Player player = event.getPlayer();
 
         // Only protect if player is NOT in a game
-        if (gameManager.getPlayerSession(player) != null) return;
+        if (isPlaying(player)) return;
 
         ItemStack dropped = event.getItemDrop().getItemStack();
 
@@ -203,7 +220,7 @@ public class LobbyListener implements Listener {
         Player player = event.getPlayer();
 
         // Only protect if player is NOT in a game
-        if (gameManager.getPlayerSession(player) != null) return;
+        if (isPlaying(player)) return;
 
         ItemStack mainHand = event.getMainHandItem();
         ItemStack offHand = event.getOffHandItem();

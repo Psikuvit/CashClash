@@ -10,6 +10,7 @@ import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.effects.SoundUtils;
+import me.psikuvit.cashClash.util.enums.DuelMode;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
@@ -17,6 +18,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -256,12 +258,78 @@ public final class Sequences {
                 .waitSeconds(resultHoldSeconds);
     }
 
+    /**
+     * A shop duel's reveal, the same shape as the map title and {@link #suddenDeath}: blind and
+     * freeze everyone, then the duel's name with "Gear up and fight" under it.
+     */
+    public static Sequence duelReveal(DuelMode mode) {
+        var cfg = CashClashPlugin.getInstance().getConfigManager();
+        return Sequence.create()
+                .run(s -> SequenceEffects.applyBlindness(s.getPlayers()))
+                .waitSeconds(cfg.getSuddenDeathPreAnnouncementHoldSeconds())
+                .run(s -> {
+                    SequenceEffects.showTitle(s.getPlayers(),
+                            component(MSG.getMessage("duel.reveal-title", "duel", mode.getDisplayName())),
+                            component(MSG.getRaw("duel.reveal-subtitle")), suddenDeathTimes());
+                    SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+                })
+                .pause((cfg.getSuddenDeathTitleFadeInMs() + cfg.getSuddenDeathTitleStayMs()) / 50L)
+                .run(Sequences::clearLock);
+    }
+
+    /**
+     * A kit duel's countdown at the spawns: chat lines and note block pings, no title.
+     */
+    public static Sequence duelCountdown() {
+        return Sequence.create()
+                .countdown(CashClashPlugin.getInstance().getConfigManager().getDuelCountdownSeconds(),
+                        count -> s -> Messages.broadcast(s.getPlayers(), "duels.countdown", "seconds", String.valueOf(count)))
+                .pause(20L);
+    }
+
+    /**
+     * A shop duel's fight starting: "DUEL!" with "Fight!" under it.
+     */
+    public static Sequence duelStart() {
+        return Sequence.create()
+                .run(s -> SequenceEffects.showTitle(s.getPlayers(),
+                        component(MSG.getRaw("duel.start-title")), component(MSG.getRaw("duel.start-subtitle"))));
+    }
+
+    /**
+     * A duel's ending: the result on screen and repeating fireworks, until both the fireworks and
+     * {@code duels.over-seconds} are over.
+     *
+     * @param winningTeam 0 for a draw
+     */
+    public static Sequence duelOver(int winningTeam) {
+        var cfg = CashClashPlugin.getInstance().getConfigManager();
+        double interval = cfg.getDuelFireworkIntervalSeconds();
+        double lasting = cfg.getDuelFireworkSeconds();
+        int fireworks = interval > 0 ? (int) Math.floor(lasting / interval) : 0;
+
+        Sequence sequence = Sequence.create().run(s -> {
+            for (Team team : List.of(s.getTeamRed(), s.getTeamBlue())) {
+                String key = winningTeam == 0 ? "round-end.draw-title"
+                        : team.getTeamNumber() == winningTeam ? "victory.win-title" : "victory.lose-title";
+                SequenceEffects.showTitle(team.getPlayers(), component(MSG.getRaw(key)), Component.empty(), victoryTimes());
+            }
+        });
+        for (int i = 0; i < fireworks; i++) {
+            sequence.run(s -> SoundUtils.playTo(s.getPlayers(), Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, cfg.getDuelFireworkVolume(), 1.0f))
+                    .waitSeconds(interval);
+        }
+        return sequence.waitSeconds(Math.max(0, cfg.getDuelOverSeconds() - fireworks * interval))
+                .run(s -> SequenceEffects.clearTitle(s.getPlayers()));
+    }
+
     private static String subtitleKeySuffixFor(GamemodeType type) {
         return switch (type) {
             case CAPTURE_THE_FLAG -> "selected-subtitle-ctf";
             case PROTECT_THE_PRESIDENT -> "selected-subtitle-ptp";
             case KILL_CONFIRM -> "selected-subtitle-kc";
             case PAYLOAD -> "selected-subtitle-payload-attackers";
+            case DUEL -> throw new IllegalArgumentException("Duels don't reveal a gamemode");
         };
     }
 

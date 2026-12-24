@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.gamemode.Gamemode;
 import me.psikuvit.cashClash.gamemode.GamemodeType;
 import me.psikuvit.cashClash.gamemode.impl.CaptureTheFlagGamemode;
+import me.psikuvit.cashClash.gamemode.impl.DuelGamemode;
 import me.psikuvit.cashClash.gamemode.impl.KillConfirmGamemode;
 import me.psikuvit.cashClash.gamemode.impl.PayloadGamemode;
 import me.psikuvit.cashClash.gamemode.impl.ProtectThePresidentGamemode;
@@ -38,6 +39,7 @@ public class GamemodeManager implements Shutdownable {
         registry.put(GamemodeType.CAPTURE_THE_FLAG, CaptureTheFlagGamemode::new);
         registry.put(GamemodeType.KILL_CONFIRM, KillConfirmGamemode::new);
         registry.put(GamemodeType.PAYLOAD, PayloadGamemode::new);
+        registry.put(GamemodeType.DUEL, DuelGamemode::new);
     }
 
     /**
@@ -48,7 +50,7 @@ public class GamemodeManager implements Shutdownable {
     }
 
     /**
-     * Create and select the session's gamemode: Payload on a payload map, whatever was asked for
+     * Create and select the session's gamemode: a duel's own, Payload on a payload map, whatever was asked for
      * otherwise, or a random one. A gamemode with maps of its own is never picked for another map.
      */
     public Gamemode selectGamemode(GameSession session) {
@@ -57,7 +59,9 @@ public class GamemodeManager implements Shutdownable {
         GamemodeType requested = nextGamemode.remove(session.getSessionId());
 
         Gamemode gamemode;
-        if (payloadMap) {
+        if (session.isDuel()) {
+            gamemode = createGamemode(session, GamemodeType.DUEL);
+        } else if (payloadMap) {
             gamemode = createGamemode(session, GamemodeType.PAYLOAD);
         } else if (requested != null && !requested.needsOwnMap()) {
             gamemode = createGamemode(session, requested);
@@ -99,7 +103,8 @@ public class GamemodeManager implements Shutdownable {
      * Create a random gamemode
      */
     private Gamemode createRandomGamemode(GameSession session) {
-        List<GamemodeType> types = Arrays.stream(GamemodeType.values()).filter(type -> !type.needsOwnMap()).toList();
+        List<GamemodeType> types = Arrays.stream(GamemodeType.values())
+               .filter(type -> !type.needsOwnMap() && type != GamemodeType.DUEL).toList();
         GamemodeType selected = types.get(random.nextInt(types.size()));
 
         return createGamemode(session, selected);

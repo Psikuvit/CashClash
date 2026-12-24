@@ -832,6 +832,27 @@ lobby-items:
     slot: 8
     practice-slot: 7
 
+  # Queue Again and Leave - in a duel's players' hotbars once it's over
+  duel-again:
+    material: PAPER
+    name: "<green><bold>Queue Again</bold></green>"
+    lore:
+      - ""
+      - "<gray>Look for another duel</gray>"
+      - "<gray>like this one.</gray>"
+      - ""
+      - "<yellow>Right-click to queue!</yellow>"
+    slot: 0
+  leave-duel:
+    material: RED_BED
+    name: "<red><bold>Leave</bold></red>"
+    lore:
+      - ""
+      - "<gray>Go back to the hub.</gray>"
+      - ""
+      - "<yellow>Right-click to leave!</yellow>"
+    slot: 8
+
 
 # ============================================
 # ITEM LORE CONFIGURATION

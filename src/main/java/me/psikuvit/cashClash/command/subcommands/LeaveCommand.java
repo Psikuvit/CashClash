@@ -32,7 +32,8 @@ public class LeaveCommand extends AbstractArgCommand {
             Messages.send(player, "gamestate.left-game");
             return true;
         }
-        if (CashClashPlugin.getInstance().getSpectatorManager().stop(player, "spectate.stopped")) {
+        if (CashClashPlugin.getInstance().getSpectatorManager().stop(player, "spectate.stopped")
+                || CashClashPlugin.getInstance().getDuelManager().leave(player)) {
             return true;
         }
         if (CashClashPlugin.getInstance().getQueueManager().leave(player) != LeaveResult.NOT_QUEUED) {

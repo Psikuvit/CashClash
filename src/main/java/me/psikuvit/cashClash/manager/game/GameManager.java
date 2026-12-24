@@ -5,6 +5,7 @@ import me.psikuvit.cashClash.game.GameSession;
 import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.DuelMode;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -43,6 +44,24 @@ public class GameManager implements Shutdownable {
         arenaToSession.put(arenaNumber, session);
         Messages.debug(DebugCategory.GAME,"Registered new session " + session.getSessionId() + " for arena " + arenaNumber);
         return session;
+    }
+
+    /**
+     * Loads a map for a duel. It plays in a world copy of its own, so it doesn't take the arena:
+     * a game can start on the same one, and {@link #getSessionForArena} never returns a duel.
+     */
+    public GameSession createDuel(int arenaNumber, DuelMode mode) {
+        GameSession session = new GameSession(arenaNumber, CashClashPlugin.getInstance(), mode);
+        activeSessions.put(session.getSessionId(), session);
+        Messages.debug(DebugCategory.GAME, "Registered " + mode + " duel " + session.getSessionId() + " on arena " + arenaNumber);
+        return session;
+    }
+
+    /**
+     * How many duels are running or loaded - or, with {@code duels} false, how many normal games.
+     */
+    public int countSessions(boolean duels) {
+        return (int) activeSessions.values().stream().filter(session -> session.isDuel() == duels).count();
     }
 
     public GameSession getSessionForArena(int arenaNumber) {

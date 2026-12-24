@@ -31,7 +31,9 @@ public class LobbyManager {
         PRACTICE_RANGE("practice_range"),
         LAYOUT_CONFIGURATOR("layout_configurator"),
         LEAVE_QUEUE("leave_queue"),
-        LEAVE_PRACTICE("leave_practice");
+        LEAVE_PRACTICE("leave_practice"),
+        DUEL_AGAIN("duel_again"),
+        LEAVE_DUEL("leave_duel");
 
         private final String id;
 
@@ -128,6 +130,25 @@ public class LobbyManager {
                 createConfiguredItem("practice-range", Material.TARGET, LobbyItemType.PRACTICE_RANGE), "practice-range");
         setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-queue"),
                 createConfiguredItem("leave-queue", Material.RED_BED, LobbyItemType.LEAVE_QUEUE), "leave-queue");
+    }
+
+    /**
+     * Swaps a player's lobby items for just Leave Queue, while they wait for a duel.
+     */
+    public void giveDuelQueueItems(Player player) {
+        clearLobbyItems(player);
+        setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-queue"),
+                createConfiguredItem("leave-queue", Material.RED_BED, LobbyItemType.LEAVE_QUEUE), "leave-queue");
+    }
+
+    /**
+     * Queue Again and Leave, once a player's duel is over.
+     */
+    public void giveDuelOverItems(Player player) {
+        setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("duel-again"),
+                createConfiguredItem("duel-again", Material.PAPER, LobbyItemType.DUEL_AGAIN), "duel-again");
+        setLobbyItemSafely(player, itemsConfig.getLobbyItemSlot("leave-duel"),
+                createConfiguredItem("leave-duel", Material.RED_BED, LobbyItemType.LEAVE_DUEL), "leave-duel");
     }
 
     /**

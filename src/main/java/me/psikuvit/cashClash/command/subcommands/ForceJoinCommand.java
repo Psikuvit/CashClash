@@ -10,10 +10,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * /cc forcejoin &lt;player&gt; &lt;red|blue&gt; - puts a player into a running game mid-match, from
@@ -62,6 +62,7 @@ public class ForceJoinCommand extends AbstractArgCommand {
         }
 
         plugin.getQueueManager().remove(target);
+        plugin.getDuelManager().leave(target);
         plugin.getPracticeRangeManager().remove(target);
         if (!session.forceJoin(target, teamNumber)) {
             Messages.send(sender, "forcejoin.no-game");
@@ -76,13 +77,13 @@ public class ForceJoinCommand extends AbstractArgCommand {
     }
 
     private static GameSession findSession(CommandSender sender, GameManager gameManager) {
-        Collection<GameSession> sessions = gameManager.getActiveSessions();
+        List<GameSession> sessions = gameManager.getActiveSessions().stream().filter(session -> !session.isDuel()).toList();
         if (sender instanceof Player player) {
             for (GameSession session : sessions) {
                 if (player.getWorld().equals(session.getGameWorld())) return session;
             }
         }
-        return sessions.size() == 1 ? sessions.iterator().next() : null;
+        return sessions.size() == 1 ? sessions.getFirst() : null;
     }
 
     @Override
@@ -92,7 +93,7 @@ public class ForceJoinCommand extends AbstractArgCommand {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName)
                     .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(last)).toList();
         }
-        if (args.length == 2) return List.of("red", "blue").stream().filter(s -> s.startsWith(last)).toList();
+        if (args.length == 2) return Stream.of("red", "blue").filter(s -> s.startsWith(last)).toList();
         return Collections.emptyList();
     }
 }

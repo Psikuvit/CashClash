@@ -16,6 +16,8 @@ public class PlayerData {
     // Matches won in a row, now and at most
     private int winStreak;
     private int bestWinStreak;
+    private int duelWins;
+    private int duelLosses;
     private long totalCoinsInvested;
     private long totalCoinsEarned;
     private long playtimeMillis;
@@ -76,6 +78,22 @@ public class PlayerData {
 
     public int getBestWinStreak() {
         return bestWinStreak;
+    }
+
+    public int getDuelWins() {
+        return duelWins;
+    }
+
+    public void incDuelWins() {
+        this.duelWins++;
+    }
+
+    public int getDuelLosses() {
+        return duelLosses;
+    }
+
+    public void incDuelLosses() {
+        this.duelLosses++;
     }
 
     public int getDeaths() {
@@ -145,6 +163,8 @@ public class PlayerData {
     public void addMatchStats(PlayerData match) {
         wins += match.wins;
         losses += match.losses;
+        duelWins += match.duelWins;
+        duelLosses += match.duelLosses;
         if (match.losses > 0) winStreak = 0;
         winStreak += match.wins;
         bestWinStreak = Math.max(bestWinStreak, winStreak);
@@ -163,6 +183,8 @@ public class PlayerData {
         losses = 0;
         winStreak = 0;
         bestWinStreak = 0;
+        duelWins = 0;
+        duelLosses = 0;
         deaths = 0;
         kills = 0;
         totalCoinsInvested = 0;

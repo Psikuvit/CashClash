@@ -12,7 +12,8 @@ import org.jspecify.annotations.NonNull;
 /**
  * Standalone /leave command - walks out of the player's game exactly as disconnecting would
  * (the last enemy to hit them gets the kill, their payouts wait for them, their spot is kept for
- * /rejoin), then puts them in the hub.
+ * /rejoin), then puts them in the hub. A duel can't be rejoined: leaving it is for good. Also
+ * leaves the duel queue.
  */
 public class LeaveCommand extends Command {
 
@@ -33,7 +34,7 @@ public class LeaveCommand extends Command {
         CashClashPlugin plugin = CashClashPlugin.getInstance();
         GameSession session = plugin.getGameManager().getPlayerSession(player);
         if (session == null) {
-            if (plugin.getSpectatorManager().stop(player, "spectate.stopped")) return true;
+            if (plugin.getSpectatorManager().stop(player, "spectate.stopped") || plugin.getDuelManager().leave(player)) return true;
             Messages.send(player, "rejoin.not-in-game");
             return true;
         }
@@ -46,7 +47,7 @@ public class LeaveCommand extends Command {
             Messages.send(player, "rejoin.left-game",
                     "timeout_seconds", String.valueOf(plugin.getConfigManager().getRejoinTimeoutSeconds()));
         } else {
-            Messages.send(player, "rejoin.left-game-for-good");
+            Messages.send(player, session.isDuel() ? "duels.left" : "rejoin.left-game-for-good");
         }
         return true;
     }

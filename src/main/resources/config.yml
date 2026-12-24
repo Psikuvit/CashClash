@@ -923,6 +923,19 @@ scoreboard:
       - "<blue>Blue wins:</blue> <white>{teamBlue_wins}"
       - ""
 
+  # Duel scoreboard. {duel} is Sword, UHC, Standard or OP.
+  duel:
+    enabled: true
+    title: "<gold><bold>{duel} Duel</bold></gold>"
+    lines:
+      - ""
+      - "<yellow>Time:</yellow> <white>{time}"
+      - "<yellow>Kills:</yellow> <white>{player_kills}"
+      - ""
+      - "<green>Your team:</green> <white>{your_team_alive} alive"
+      - "<red>Enemy team:</red> <white>{enemy_team_alive} alive"
+      - ""
+
   # Kill Confirm - Sudden Death scoreboard
   kill-confirm-sudden-death:
     enabled: true
@@ -1049,6 +1062,42 @@ queue:
       - "Goblin spear doesn't really know how he ended up in cash clash..."
       - "Overdrive potion can never seem to contain himself"
       - "Always play safe if you're the president!"
+
+# ============================================
+# DUELS
+# ============================================
+# Players queue at the duels villager (/cc spawnnpc duels). Sword and UHC are 1v1s with a fixed
+# kit; Standard and OP are 2v2s with one buy phase and one fight.
+duels:
+  # Which templates each duel can play on, e.g. ["3", "9"]. Empty = any map but the payload ones.
+  # A duel plays on a copy of its own, so it never keeps a normal game off the map.
+  maps:
+    sword: []
+    uhc: []
+    standard: []
+    op: []
+  # How many duels can run at the same time
+  max-concurrent: 4
+  # The "Match Found" countdown before players are teleported
+  match-found-seconds: 3
+  # The chat countdown at the spawns before a Sword or UHC duel's PvP turns on
+  countdown-seconds: 3
+  # Standard and OP duels' buy phase
+  buy-seconds: 45
+  # What every player gets to spend in it
+  coins:
+    standard: 35000
+    op: 80000
+  # A duel nobody has won after this long is a draw
+  max-fight-seconds: 600
+  # How long the stats show after a duel before its players go back to the hub (longer if the
+  # fireworks last longer)
+  over-seconds: 8
+  # The firework sounds meanwhile: for how long, the time between two, and how loud
+  fireworks:
+    last-seconds: 8
+    interval-seconds: 1.0
+    volume: 1.0
 
 # ============================================
 # PRACTICE RANGE

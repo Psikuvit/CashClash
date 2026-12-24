@@ -65,6 +65,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> CashClashPlugin.getInstance().getConfigManager().getPTPSuddenDeathScoreboardTitle();
                         case KILL_CONFIRM -> CashClashPlugin.getInstance().getConfigManager().getKCSuddenDeathScoreboardTitle();
                         case PAYLOAD -> CashClashPlugin.getInstance().getConfigManager().getPayloadScoreboardTitle();
+                        case DUEL -> CashClashPlugin.getInstance().getConfigManager().getDuelScoreboardTitle();
                     };
                 } else {
                     configTitle = switch (session.getGamemode().getType()) {
@@ -72,6 +73,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> CashClashPlugin.getInstance().getConfigManager().getPTPScoreboardTitle();
                         case KILL_CONFIRM -> CashClashPlugin.getInstance().getConfigManager().getKCScoreboardTitle();
                         case PAYLOAD -> CashClashPlugin.getInstance().getConfigManager().getPayloadScoreboardTitle();
+                        case DUEL -> CashClashPlugin.getInstance().getConfigManager().getDuelScoreboardTitle();
                     };
                 }
                 String filled = fillPlaceholders(configTitle, player, session);
@@ -86,6 +88,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> CashClashPlugin.getInstance().getConfigManager().getPTPSuddenDeathScoreboardLines();
                         case KILL_CONFIRM -> CashClashPlugin.getInstance().getConfigManager().getKCSuddenDeathScoreboardLines();
                         case PAYLOAD -> CashClashPlugin.getInstance().getConfigManager().getPayloadScoreboardLines();
+                        case DUEL -> CashClashPlugin.getInstance().getConfigManager().getDuelScoreboardLines();
                     };
                 } else {
                     return switch (session.getGamemode().getType()) {
@@ -93,6 +96,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> CashClashPlugin.getInstance().getConfigManager().getPTPScoreboardLines();
                         case KILL_CONFIRM -> CashClashPlugin.getInstance().getConfigManager().getKCScoreboardLines();
                         case PAYLOAD -> CashClashPlugin.getInstance().getConfigManager().getPayloadScoreboardLines();
+                        case DUEL -> CashClashPlugin.getInstance().getConfigManager().getDuelScoreboardLines();
                     };
                 }
             }
@@ -114,6 +118,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> ContextType.PTP_SUDDEN_DEATH;
                         case KILL_CONFIRM -> ContextType.KILL_CONFIRM_SUDDEN_DEATH;
                         case PAYLOAD -> ContextType.PAYLOAD;
+                        case DUEL -> ContextType.DUEL;
                     };
                 } else {
                     return switch (session.getGamemode().getType()) {
@@ -121,6 +126,7 @@ public class ScoreboardProvider {
                         case PROTECT_THE_PRESIDENT -> ContextType.PTP;
                         case KILL_CONFIRM -> ContextType.KILL_CONFIRM;
                         case PAYLOAD -> ContextType.PAYLOAD;
+                        case DUEL -> ContextType.DUEL;
                     };
                 }
             }

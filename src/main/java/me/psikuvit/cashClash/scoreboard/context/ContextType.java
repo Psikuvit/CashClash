@@ -13,7 +13,8 @@ public enum ContextType {
     CTF_SUDDEN_DEATH("CTF_SUDDEN_DEATH"),
     PTP_SUDDEN_DEATH("PTP_SUDDEN_DEATH"),
     KILL_CONFIRM_SUDDEN_DEATH("KILL_CONFIRM_SUDDEN_DEATH"),
-    PAYLOAD("PAYLOAD");
+    PAYLOAD("PAYLOAD"),
+    DUEL("DUEL");
 
     private final String displayName;
 

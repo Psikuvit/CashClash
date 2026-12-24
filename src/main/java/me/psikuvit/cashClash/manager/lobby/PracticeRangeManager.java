@@ -8,8 +8,6 @@ import me.psikuvit.cashClash.manager.Shutdownable;
 import me.psikuvit.cashClash.manager.game.GameManager;
 import me.psikuvit.cashClash.manager.items.mythic.GoblinSpearHandler;
 import me.psikuvit.cashClash.player.CashClashPlayer;
-import me.psikuvit.cashClash.player.PurchaseRecord;
-import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.util.Keys;
 import me.psikuvit.cashClash.util.LocationUtils;
 import me.psikuvit.cashClash.util.Messages;
@@ -71,7 +69,6 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -171,20 +168,6 @@ public class PracticeRangeManager implements Shutdownable, Listener {
 
     public CashClashPlayer getPracticePlayer(UUID uuid) {
         return practicing.get(uuid);
-    }
-
-    /**
-     * The mythics a practicing player has bought since entering - each can be bought once.
-     * Empty if none, or if they're not practicing.
-     */
-    public Set<MythicItem> getPracticeMythics(Player player) {
-        Set<MythicItem> owned = EnumSet.noneOf(MythicItem.class);
-        CashClashPlayer wallet = practicing.get(player.getUniqueId());
-        if (wallet == null) return owned;
-        for (PurchaseRecord record : wallet.getPurchaseHistory()) {
-            if (record.item() instanceof MythicItem mythic) owned.add(mythic);
-        }
-        return owned;
     }
 
     // ==================== ENTERING / LEAVING ====================

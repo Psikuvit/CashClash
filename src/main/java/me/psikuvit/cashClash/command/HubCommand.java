@@ -38,6 +38,8 @@ public class HubCommand extends Command {
             return true;
         }
 
+        CashClashPlugin.getInstance().getDuelManager().leave(player);
+
         GameSession session = CashClashPlugin.getInstance().getGameManager().getPlayerSession(player);
         if (session != null) {
             session.removePlayer(player);

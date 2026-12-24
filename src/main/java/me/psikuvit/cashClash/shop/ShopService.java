@@ -9,6 +9,7 @@ import me.psikuvit.cashClash.player.PurchaseRecord;
 import me.psikuvit.cashClash.shop.items.ArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomArmorItem;
 import me.psikuvit.cashClash.shop.items.CustomItem;
+import me.psikuvit.cashClash.shop.items.MythicItem;
 import me.psikuvit.cashClash.shop.items.Purchasable;
 import me.psikuvit.cashClash.shop.items.WeaponItem;
 import me.psikuvit.cashClash.shop.items.UtilityItem;
@@ -28,8 +29,10 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Service class for handling shop-related operations.
@@ -379,13 +382,36 @@ public class ShopService {
     }
 
     /**
-     * The round a purchase counts toward: the game's current round, or in the practice range the
-     * final round, so nothing is still locked behind an earlier one.
+     * The round a purchase counts toward: the game's current round, or in the practice range and
+     * duels the final round, so nothing is still locked behind an earlier one.
      */
     public int getShopRound(Player player) {
         GameSession session = gameManager.getPlayerSession(player);
-        if (session != null) return session.getCurrentRound();
+        if (session != null && !session.isDuel()) return session.getCurrentRound();
         return CashClashPlugin.getInstance().getConfigManager().getTotalRounds();
+    }
+
+    /**
+     * Whether a player's shop sells every mythic, one of each per player: in the practice range
+     * and in OP duels.
+     */
+    public boolean sellsEveryMythic(Player player) {
+        GameSession session = gameManager.getPlayerSession(player);
+        return session != null ? session.isDuel() && session.getDuelMode().sellsMythics()
+                : CashClashPlugin.getInstance().getPracticeRangeManager().isPracticing(player);
+    }
+
+    /**
+     * The mythics a player has bought where the shop {@link #sellsEveryMythic}.
+     */
+    public Set<MythicItem> getBoughtMythics(Player player) {
+        Set<MythicItem> bought = EnumSet.noneOf(MythicItem.class);
+        CashClashPlayer ccp = CashClashPlayer.from(player);
+        if (ccp == null) return bought;
+        for (PurchaseRecord record : ccp.getPurchaseHistory()) {
+            if (record.item() instanceof MythicItem mythic) bought.add(mythic);
+        }
+        return bought;
     }
 
     private void restoreReplacedItem(Player player, PurchaseRecord record) {

@@ -660,10 +660,10 @@ public class ArenaManager {
     }
 
     /**
-     * Whether a game - running, or loaded by the queue for its next game - is using the arena.
+     * Whether a game or duel - running, or loaded by the queue for its next game - is using the arena.
      */
     public boolean isArenaInUse(int arenaNumber) {
-        return gameManager.getSessionForArena(arenaNumber) != null;
+        return gameManager.getActiveSessions().stream().anyMatch(session -> session.getArenaNumber() == arenaNumber);
     }
 
     private FileConfiguration config() {

@@ -58,6 +58,7 @@ import me.psikuvit.cashClash.manager.items.custom.CustomItemManager;
 import me.psikuvit.cashClash.manager.items.mythic.MythicHudManager;
 import me.psikuvit.cashClash.manager.items.mythic.MythicItemManager;
 import me.psikuvit.cashClash.manager.items.weapon.WeaponItemManager;
+import me.psikuvit.cashClash.manager.lobby.DuelManager;
 import me.psikuvit.cashClash.manager.lobby.LaunchPadManager;
 import me.psikuvit.cashClash.manager.lobby.LayoutManager;
 import me.psikuvit.cashClash.manager.lobby.LeaderboardDisplayManager;
@@ -141,6 +142,7 @@ public final class CashClashPlugin extends JavaPlugin {
     private ReportManager reportManager;
     private ReportInputListener reportInputListener;
     private SpectatorManager spectatorManager;
+    private DuelManager duelManager;
     // Spawn rooms are paused (full version on the spawn-rooms-wip branch)
     //private SpawnRoomManager spawnRoomManager;
 
@@ -213,6 +215,7 @@ public final class CashClashPlugin extends JavaPlugin {
 
             // Tier 6: depend on tier 5 managers.
             spectatorManager = new SpectatorManager(this);
+            duelManager = new DuelManager(this);
 
             // Step 3: Initialize arena system
             getLogger().info("Arena system initialized (" + arenaManager.getAllArenas().size() + " arenas loaded)");
@@ -238,6 +241,7 @@ public final class CashClashPlugin extends JavaPlugin {
             practiceRangeManager.start();
 
             spectatorManager.start();
+            duelManager.start();
 
             // Step 4.87: Start drawing the maps' spawn lines
             spawnLineManager.start();
@@ -293,6 +297,7 @@ public final class CashClashPlugin extends JavaPlugin {
         managers.add(leaderboardManager);
         managers.add(leaderboardDisplayManager);
         managers.add(queueManager);
+        managers.add(duelManager);
         managers.add(practiceRangeManager);
         managers.add(spectatorManager);
         managers.add(gameManager);
@@ -388,6 +393,7 @@ public final class CashClashPlugin extends JavaPlugin {
     public ReportManager getReportManager() { return reportManager; }
     public ReportInputListener getReportInputListener() { return reportInputListener; }
     public SpectatorManager getSpectatorManager() { return spectatorManager; }
+    public DuelManager getDuelManager() { return duelManager; }
     //public SpawnRoomManager getSpawnRoomManager() { return spawnRoomManager; }
 
     private void registerEvents() {
@@ -403,7 +409,7 @@ public final class CashClashPlugin extends JavaPlugin {
                 new HungerListener(),
                 new SpeedStrengthListener(configManager),
                 new PlayerConnectionListener(configManager, gameManager, layoutManager, lobbyManager, mythicItemManager, partyManager, playerDataManager, rejoinManager, scoreboardManager, tabListManager, worldVisibilityManager),
-                new LobbyListener(gameManager, lobbyManager, layoutManager, configManager, queueManager, practiceRangeManager),
+                new LobbyListener(gameManager, lobbyManager, layoutManager, configManager, queueManager, practiceRangeManager, duelManager),
                 new AfkListener(),
                 new ArenaNPCListener(),
                 new ChatListener(),

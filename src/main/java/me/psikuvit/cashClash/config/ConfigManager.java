@@ -3,6 +3,7 @@ package me.psikuvit.cashClash.config;
 import me.psikuvit.cashClash.CashClashPlugin;
 import me.psikuvit.cashClash.util.Messages;
 import me.psikuvit.cashClash.util.enums.DebugCategory;
+import me.psikuvit.cashClash.util.enums.DuelMode;
 import me.psikuvit.cashClash.util.game.payload.PayloadModel;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -1244,6 +1245,14 @@ public class ConfigManager {
         return config.getStringList("scoreboard.payload.lines");
     }
 
+    public String getDuelScoreboardTitle() {
+        return config.getString("scoreboard.duel.title", "<gold><bold>{duel} Duel</bold></gold>");
+    }
+
+    public List<String> getDuelScoreboardLines() {
+        return config.getStringList("scoreboard.duel.lines");
+    }
+
     public String getKCScoreboardTitle() {
         return config.getString("scoreboard.kill-confirm.title", "<gold><bold>Kill Confirm</bold></gold>");
     }
@@ -1330,6 +1339,53 @@ public class ConfigManager {
 
     public int getQueueMaxConcurrentGames() {
         return config.getInt("queue.max-concurrent-games", 3);
+    }
+
+    /**
+     * The templates a duel plays on; empty for any map but the payload ones.
+     */
+    public List<String> getDuelMaps(DuelMode mode) {
+        return config.getStringList("duels.maps." + mode.getConfigKey());
+    }
+
+    public int getDuelMaxConcurrent() {
+        return config.getInt("duels.max-concurrent", 4);
+    }
+
+    public int getDuelMatchFoundSeconds() {
+        return config.getInt("duels.match-found-seconds", 3);
+    }
+
+    public int getDuelCountdownSeconds() {
+        return config.getInt("duels.countdown-seconds", 3);
+    }
+
+    public int getDuelBuySeconds() {
+        return config.getInt("duels.buy-seconds", 45);
+    }
+
+    public long getDuelCoins(DuelMode mode) {
+        return config.getLong("duels.coins." + mode.getConfigKey(), 0);
+    }
+
+    public int getDuelMaxFightSeconds() {
+        return config.getInt("duels.max-fight-seconds", 600);
+    }
+
+    public double getDuelOverSeconds() {
+        return config.getDouble("duels.over-seconds", 8);
+    }
+
+    public double getDuelFireworkSeconds() {
+        return config.getDouble("duels.fireworks.last-seconds", 8);
+    }
+
+    public double getDuelFireworkIntervalSeconds() {
+        return config.getDouble("duels.fireworks.interval-seconds", 1);
+    }
+
+    public float getDuelFireworkVolume() {
+        return (float) config.getDouble("duels.fireworks.volume", 1);
     }
 
     public int getQueueTipIntervalSeconds() {
